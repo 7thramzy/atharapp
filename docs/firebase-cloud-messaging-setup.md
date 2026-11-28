@@ -47,8 +47,8 @@ node scripts/set-admin-claims.mjs FIREBASE_AUTH_UID notification_manager
 4. Ask that user to sign out and sign in again so Firebase refreshes the custom claims.
 
 Roles:
-- `admin`: full notification administration.
-- `notification_manager`: create campaigns and view campaign history.
+- `admin`: create campaigns, view history, and target one specific Firebase Auth UID or all opted-in devices.
+- `notification_manager`: create broadcasts to all opted-in devices and view campaign history; individual-user targeting is denied by the server.
 
 The callable backend verifies the custom claim on every privileged operation. The client-side role check only controls the interface and is not the security boundary.
 
