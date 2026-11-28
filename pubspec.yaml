@@ -43,8 +43,8 @@ dependencies:
   timezone: ^0.11.1
   firebase_core: ^5.2.0
   firebase_messaging: ^17.1.0
-  firebase_auth: ^6.2.0
-  cloud_functions: ^6.0.5
+  firebase_auth: ^7.0.0
+  cloud_functions: ^7.1.0
 
 dev_dependencies:
   flutter_test:
