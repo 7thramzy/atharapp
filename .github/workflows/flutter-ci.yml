@@ -30,8 +30,8 @@ env:
   ATHAAR_VERSION: "0.3.0"
 
 jobs:
-  firebase-functions:
-    name: Build secure notification backend
+  notification-worker:
+    name: Validate free FCM notification worker
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -41,14 +41,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: functions/package.json
-      - name: Install Functions dependencies
-        working-directory: functions
-        run: npm install --no-audit --no-fund
-      - name: Compile Firebase Functions
-        working-directory: functions
-        run: npm run build
+      - name: Install worker dependencies
+        working-directory: worker/notifications
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Check worker syntax
+        working-directory: worker/notifications
+        run: node --check dispatch.mjs
 
   acquire-quran-source:
     name: Acquire official Tanzil Uthmani v1.1 source
