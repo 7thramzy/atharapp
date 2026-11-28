@@ -45,7 +45,8 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
 
   Future<void> _load() async {
     try {
-      final value = await ref.read(athaarFeatureStoreProvider)
+      final value = await ref
+          .read(athaarFeatureStoreProvider)
           .getAyahForShare(widget.surahNumber, widget.ayahNumber);
       if (!mounted) {
         return;
@@ -72,7 +73,9 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
     final tafsir = _tafsir.text.trim();
     final source = _source.text.trim();
     if ((translation.isNotEmpty || tafsir.isNotEmpty) && source.isEmpty) {
-      setState(() => _error = 'أدخل مصدر الترجمة أو التفسير قبل تضمينه في البطاقة.');
+      setState(
+        () => _error = 'أدخل مصدر الترجمة أو التفسير قبل تضمينه في البطاقة.',
+      );
       return;
     }
     final ayah = _ayah;
@@ -93,7 +96,9 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
         title: 'آية من القرآن الكريم',
         subtitle: 'سورة ${ayah['surah_name']} · الآية ${ayah['ayah']}',
         body: parts.join(),
-        footer: source.isEmpty ? 'النص القرآني · أثَر' : 'المصدر: $source · أثَر',
+        footer: source.isEmpty
+            ? 'النص القرآني · أثَر'
+            : 'المصدر: $source · أثَر',
       );
     } catch (error) {
       if (mounted) {
@@ -107,9 +112,9 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
   }
 
   Future<void> _markRead() async {
-    await ref.read(athaarFeatureStoreProvider).recordReadingCompletion(
-      '${widget.surahNumber}:${widget.ayahNumber}',
-    );
+    await ref
+        .read(athaarFeatureStoreProvider)
+        .recordReadingCompletion('${widget.surahNumber}:${widget.ayahNumber}');
     if (mounted) {
       setState(() => _readMarked = true);
     }
@@ -121,83 +126,97 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
     body: _loading
         ? const Center(child: CircularProgressIndicator())
         : _ayah == null
-            ? Center(child: Text(_error ?? 'تعذر تحميل الآية'))
-            : ListView(
-                padding: const EdgeInsets.all(16),
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(22),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(22),
+        ? Center(child: Text(_error ?? 'تعذر تحميل الآية'))
+        : ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(22),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      _ayah!['text'] as String,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(height: 2.0),
                     ),
-                    child: Column(
-                      children: [
-                        Text(
-                          _ayah!['text'] as String,
-                          textDirection: TextDirection.rtl,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(height: 2.0),
-                        ),
-                        const SizedBox(height: 12),
-                        Text('سورة ${_ayah!['surah_name']} · الآية ${_ayah!['ayah']}'),
-                      ],
+                    const SizedBox(height: 12),
+                    Text(
+                      'سورة ${_ayah!['surah_name']} · الآية ${_ayah!['ayah']}',
                     ),
-                  ),
-                  const SizedBox(height: 18),
-                  TextField(
-                    controller: _translation,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      labelText: 'الترجمة (اختياري)',
-                      hintText: 'أدخل نص الترجمة التي تملك حق استخدامها',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _tafsir,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'التفسير المختصر (اختياري)',
-                      hintText: 'أدخل مقتطفاً مرخصاً من تفسير موثوق',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _source,
-                    decoration: const InputDecoration(
-                      labelText: 'مصدر الترجمة / التفسير',
-                      hintText: 'اسم المصدر والمرجع أو رابط الترخيص',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  FilledButton.icon(
-                    onPressed: _sharing ? null : _share,
-                    icon: _sharing
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.image_outlined),
-                    label: const Text('إنشاء البطاقة ومشاركتها'),
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    onPressed: _readMarked ? null : _markRead,
-                    icon: const Icon(Icons.menu_book_outlined),
-                    label: Text(_readMarked ? 'تم تسجيل القراءة لهذا اليوم' : 'أنهيت قراءة هذه الآية'),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                   ],
-                  const SizedBox(height: 10),
-                  Text(
-                    'لا يضيف التطبيق ترجمة أو تفسيراً تلقائياً إلى البطاقة؛ لا يُدرج أي نص إضافي إلا مع مصدر يحدده المستخدم.',
-                    style: Theme.of(context).textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
-                ],
+                ),
               ),
+              const SizedBox(height: 18),
+              TextField(
+                controller: _translation,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'الترجمة (اختياري)',
+                  hintText: 'أدخل نص الترجمة التي تملك حق استخدامها',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _tafsir,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'التفسير المختصر (اختياري)',
+                  hintText: 'أدخل مقتطفاً مرخصاً من تفسير موثوق',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _source,
+                decoration: const InputDecoration(
+                  labelText: 'مصدر الترجمة / التفسير',
+                  hintText: 'اسم المصدر والمرجع أو رابط الترخيص',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: _sharing ? null : _share,
+                icon: _sharing
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.image_outlined),
+                label: const Text('إنشاء البطاقة ومشاركتها'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _readMarked ? null : _markRead,
+                icon: const Icon(Icons.menu_book_outlined),
+                label: Text(
+                  _readMarked
+                      ? 'تم تسجيل القراءة لهذا اليوم'
+                      : 'أنهيت قراءة هذه الآية',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 10),
+              Text(
+                'لا يضيف التطبيق ترجمة أو تفسيراً تلقائياً إلى البطاقة؛ لا يُدرج أي نص إضافي إلا مع مصدر يحدده المستخدم.',
+                style: Theme.of(context).textTheme.bodySmall,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
   );
 }

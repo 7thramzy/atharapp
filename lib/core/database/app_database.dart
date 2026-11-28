@@ -265,8 +265,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<String?> readMetadata(String key) async {
-    final row = await (select(appMetadata)..where((item) => item.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (select(
+      appMetadata,
+    )..where((item) => item.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 

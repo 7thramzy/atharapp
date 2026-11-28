@@ -67,7 +67,6 @@ Future<void> _ensureBundledQuran(AppDatabase database) async {
   await store.importQuranJson(sourceJson);
 }
 
-
 /// Seeds a small offline Quranic recitation collection from the already
 /// checksum-verified local Quran dataset. Hadith-based items are not inferred.
 Future<void> _ensureBundledAdhkar(AppDatabase database) async {

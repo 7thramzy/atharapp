@@ -67,19 +67,28 @@ void main() {
 
     final items = await store.listAdhkar();
     expect(items, hasLength(8));
-    expect(items.where((item) => item['category_id'] == 'morning'), hasLength(4));
-    expect(items.where((item) => item['category_id'] == 'evening'), hasLength(4));
+    expect(
+      items.where((item) => item['category_id'] == 'morning'),
+      hasLength(4),
+    );
+    expect(
+      items.where((item) => item['category_id'] == 'evening'),
+      hasLength(4),
+    );
     expect(items.every((item) => item['verified'] == true), isTrue);
     expect(items.every((item) => item['review_status'] == 'reviewed'), isTrue);
   });
 
-  test('reading completion awards points once per ayah per local day', () async {
-    await store.recordReadingCompletion('2:255');
-    await store.recordReadingCompletion('2:255');
-    final summary = await store.activityPointsSummary();
-    expect(summary['points'], 1);
-    expect(summary['events'], 1);
-  });
+  test(
+    'reading completion awards points once per ayah per local day',
+    () async {
+      await store.recordReadingCompletion('2:255');
+      await store.recordReadingCompletion('2:255');
+      final summary = await store.activityPointsSummary();
+      expect(summary['points'], 1);
+      expect(summary['events'], 1);
+    },
+  );
 
   test('activity points summary separates reading and memorization', () async {
     final source = await rootBundle.loadString(

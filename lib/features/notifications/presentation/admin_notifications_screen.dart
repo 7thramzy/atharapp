@@ -56,9 +56,12 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   }
 
   Future<void> _checkSession() async {
-    final supported = !kIsWeb &&
-        [TargetPlatform.android, TargetPlatform.iOS]
-            .contains(defaultTargetPlatform);
+    final supported =
+        !kIsWeb &&
+        [
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        ].contains(defaultTargetPlatform);
     if (!supported) {
       if (mounted) {
         setState(() {
@@ -99,8 +102,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       _error = null;
     });
     try {
-      final credential =
-          await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: _email.text.trim(),
         password: _password.text,
       );
@@ -125,12 +127,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   }
 
   String _authError(String code) => switch (code) {
-        'invalid-credential' || 'wrong-password' || 'user-not-found' =>
-          'بيانات الدخول غير صحيحة.',
-        'too-many-requests' => 'محاولات كثيرة. حاول لاحقاً.',
-        'network-request-failed' => 'تحقق من اتصال الإنترنت.',
-        _ => 'تعذر تسجيل الدخول ($code).',
-      };
+    'invalid-credential' ||
+    'wrong-password' ||
+    'user-not-found' => 'بيانات الدخول غير صحيحة.',
+    'too-many-requests' => 'محاولات كثيرة. حاول لاحقاً.',
+    'network-request-failed' => 'تحقق من اتصال الإنترنت.',
+    _ => 'تعذر تسجيل الدخول ($code).',
+  };
 
   Future<void> _loadCampaigns() async {
     try {
@@ -196,214 +199,210 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   }
 
   String _status(String? value) => switch (value) {
-        'queued' => 'قيد الانتظار',
-        'sending' => 'جارٍ الإرسال',
-        'completed' => 'اكتمل قبول الإرسال',
-        'completed_with_errors' => 'اكتمل مع أخطاء',
-        'failed' => 'فشل',
-        _ => value ?? 'غير معروف',
-      };
+    'queued' => 'قيد الانتظار',
+    'sending' => 'جارٍ الإرسال',
+    'completed' => 'اكتمل قبول الإرسال',
+    'completed_with_errors' => 'اكتمل مع أخطاء',
+    'failed' => 'فشل',
+    _ => value ?? 'غير معروف',
+  };
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('إدارة إشعارات أثَر'),
-          actions: [
-            if (_authorized)
-              IconButton(
-                tooltip: 'تسجيل الخروج',
-                onPressed: () async {
-                  await FirebaseAuth.instance.signOut();
-                  if (mounted) {
-                    setState(() {
-                      _authorized = false;
-                      _campaigns = [];
-                    });
-                  }
-                },
-                icon: const Icon(Icons.logout_rounded),
+    appBar: AppBar(
+      title: const Text('إدارة إشعارات أثَر'),
+      actions: [
+        if (_authorized)
+          IconButton(
+            tooltip: 'تسجيل الخروج',
+            onPressed: () async {
+              await FirebaseAuth.instance.signOut();
+              if (mounted) {
+                setState(() {
+                  _authorized = false;
+                  _campaigns = [];
+                });
+              }
+            },
+            icon: const Icon(Icons.logout_rounded),
+          ),
+      ],
+    ),
+    body: _checking
+        ? const Center(child: CircularProgressIndicator())
+        : !_supported
+        ? const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'لوحة إدارة الإشعارات متاحة حالياً على Android وiOS فقط.',
               ),
-          ],
-        ),
-        body: _checking
-            ? const Center(child: CircularProgressIndicator())
-            : !_supported
-                ? const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'لوحة إدارة الإشعارات متاحة حالياً على Android وiOS فقط.',
-                      ),
-                    ),
-                  )
-                : !_authorized
-                    ? _loginView()
-                    : _adminView(),
-      );
+            ),
+          )
+        : !_authorized
+        ? _loginView()
+        : _adminView(),
+  );
 
   Widget _loginView() => ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          const Icon(Icons.admin_panel_settings_outlined, size: 54),
-          const SizedBox(height: 12),
-          const Text(
-            'دخول فريق الإدارة',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'هذه الواجهة مخصصة للحسابات التي مُنحت صلاحية إدارية من الخادم.',
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 20),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(
-              labelText: 'البريد الإلكتروني',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _password,
-            obscureText: true,
-            decoration: const InputDecoration(
-              labelText: 'كلمة المرور',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _busy ? null : _login,
-            child: _busy
-                ? const CircularProgressIndicator()
-                : const Text('تسجيل الدخول'),
-          ),
-          if (_error != null) _errorText(),
-        ],
-      );
+    padding: const EdgeInsets.all(20),
+    children: [
+      const Icon(Icons.admin_panel_settings_outlined, size: 54),
+      const SizedBox(height: 12),
+      const Text(
+        'دخول فريق الإدارة',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+      ),
+      const SizedBox(height: 8),
+      const Text(
+        'هذه الواجهة مخصصة للحسابات التي مُنحت صلاحية إدارية من الخادم.',
+        textAlign: TextAlign.center,
+      ),
+      const SizedBox(height: 20),
+      TextField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        decoration: const InputDecoration(
+          labelText: 'البريد الإلكتروني',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _password,
+        obscureText: true,
+        decoration: const InputDecoration(
+          labelText: 'كلمة المرور',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 16),
+      FilledButton(
+        onPressed: _busy ? null : _login,
+        child: _busy
+            ? const CircularProgressIndicator()
+            : const Text('تسجيل الدخول'),
+      ),
+      if (_error != null) _errorText(),
+    ],
+  );
 
   Widget _adminView() => RefreshIndicator(
-        onRefresh: _loadCampaigns,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
+    onRefresh: _loadCampaigns,
+    child: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'إنشاء إشعار جديد',
+          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _title,
+          maxLength: 80,
+          decoration: const InputDecoration(
+            labelText: 'عنوان الإشعار',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _body,
+          maxLength: 500,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'نص الإشعار',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        DropdownButtonFormField<String>(
+          initialValue: _audience,
+          decoration: const InputDecoration(
+            labelText: 'الجمهور',
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: 'all_opted_in',
+              child: Text('كل الأجهزة التي وافقت على الاستقبال'),
+            ),
+            DropdownMenuItem(value: 'user', child: Text('مستخدم محدد')),
+          ],
+          onChanged: _busy
+              ? null
+              : (value) => setState(() => _audience = value ?? 'all_opted_in'),
+        ),
+        if (_audience == 'user') ...[
+          const SizedBox(height: 10),
+          TextField(
+            controller: _targetUid,
+            decoration: const InputDecoration(
+              labelText: 'Firebase Auth UID للمستخدم',
+              border: OutlineInputBorder(),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _busy ? null : _send,
+          icon: const Icon(Icons.send_rounded),
+          label: Text(_busy ? 'جارٍ المعالجة...' : 'إرسال الإشعار'),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'حالة «اكتمل» تعني قبول FCM للرسائل، ولا تثبت وصولها أو قراءتها على الأجهزة.',
+          style: TextStyle(fontSize: 12),
+        ),
+        if (_error != null) _errorText(),
+        const SizedBox(height: 24),
+        Row(
           children: [
-            const Text(
-              'إنشاء إشعار جديد',
-              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _title,
-              maxLength: 80,
-              decoration: const InputDecoration(
-                labelText: 'عنوان الإشعار',
-                border: OutlineInputBorder(),
+            const Expanded(
+              child: Text(
+                'سجل الإشعارات',
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
               ),
             ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: _body,
-              maxLength: 500,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'نص الإشعار',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<String>(
-              initialValue: _audience,
-              decoration: const InputDecoration(
-                labelText: 'الجمهور',
-                border: OutlineInputBorder(),
-              ),
-              items: const [
-                DropdownMenuItem(
-                  value: 'all_opted_in',
-                  child: Text('كل الأجهزة التي وافقت على الاستقبال'),
-                ),
-                DropdownMenuItem(
-                  value: 'user',
-                  child: Text('مستخدم محدد'),
-                ),
-              ],
-              onChanged: _busy
-                  ? null
-                  : (value) =>
-                      setState(() => _audience = value ?? 'all_opted_in'),
-            ),
-            if (_audience == 'user') ...[
-              const SizedBox(height: 10),
-              TextField(
-                controller: _targetUid,
-                decoration: const InputDecoration(
-                  labelText: 'Firebase Auth UID للمستخدم',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _busy ? null : _send,
-              icon: const Icon(Icons.send_rounded),
-              label: Text(_busy ? 'جارٍ المعالجة...' : 'إرسال الإشعار'),
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              'حالة «اكتمل» تعني قبول FCM للرسائل، ولا تثبت وصولها أو قراءتها على الأجهزة.',
-              style: TextStyle(fontSize: 12),
-            ),
-            if (_error != null) _errorText(),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'سجل الإشعارات',
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
-                  ),
-                ),
-                IconButton(
-                  onPressed: _loadCampaigns,
-                  icon: const Icon(Icons.refresh_rounded),
-                ),
-              ],
-            ),
-            if (_campaigns.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(20),
-                child: Text(
-                  'لا توجد حملات إشعار مسجلة بعد.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ..._campaigns.map(
-              (item) => Card(
-                child: ListTile(
-                  title: Text(item['title']?.toString() ?? 'إشعار'),
-                  subtitle: Text(
-                    '${_status(item['status']?.toString())}\n'
-                    'الأجهزة: ${item['targetCount'] ?? 0} · '
-                    'قبلها FCM: ${item['acceptedByFcm'] ?? 0} · '
-                    'أخفق: ${item['failedAtFcm'] ?? 0}',
-                  ),
-                  isThreeLine: true,
-                  trailing: const Icon(Icons.notifications_active_outlined),
-                ),
-              ),
+            IconButton(
+              onPressed: _loadCampaigns,
+              icon: const Icon(Icons.refresh_rounded),
             ),
           ],
         ),
-      );
+        if (_campaigns.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(20),
+            child: Text(
+              'لا توجد حملات إشعار مسجلة بعد.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ..._campaigns.map(
+          (item) => Card(
+            child: ListTile(
+              title: Text(item['title']?.toString() ?? 'إشعار'),
+              subtitle: Text(
+                '${_status(item['status']?.toString())}\n'
+                'الأجهزة: ${item['targetCount'] ?? 0} · '
+                'قبلها FCM: ${item['acceptedByFcm'] ?? 0} · '
+                'أخفق: ${item['failedAtFcm'] ?? 0}',
+              ),
+              isThreeLine: true,
+              trailing: const Icon(Icons.notifications_active_outlined),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _errorText() => Padding(
-        padding: const EdgeInsets.only(top: 12),
-        child: Text(
-          _error!,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
-      );
+    padding: const EdgeInsets.only(top: 12),
+    child: Text(
+      _error!,
+      style: TextStyle(color: Theme.of(context).colorScheme.error),
+    ),
+  );
 }

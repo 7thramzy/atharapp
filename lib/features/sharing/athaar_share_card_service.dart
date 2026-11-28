@@ -87,20 +87,13 @@ class AthaarShareCardService {
       );
     }
 
-    bodyPainter.paint(
-      canvas,
-      Offset((width - bodyPainter.width) / 2, 400),
-    );
+    bodyPainter.paint(canvas, Offset((width - bodyPainter.width) / 2, 400));
 
     final footerY = height - 160;
     final dividerPaint = Paint()
       ..color = const Color(0x99D7BD83)
       ..strokeWidth = 2;
-    canvas.drawLine(
-      Offset(330, footerY),
-      Offset(750, footerY),
-      dividerPaint,
-    );
+    canvas.drawLine(Offset(330, footerY), Offset(750, footerY), dividerPaint);
     _drawText(
       canvas,
       footer,
@@ -169,11 +162,7 @@ class AthaarShareCardService {
       footer: footer,
     );
     await SharePlus.instance.share(
-      ShareParams(
-        title: title,
-        files: [file],
-        fileNameOverrides: [file.name],
-      ),
+      ShareParams(title: title, files: [file], fileNameOverrides: [file.name]),
     );
   }
 }

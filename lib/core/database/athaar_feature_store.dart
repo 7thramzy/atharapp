@@ -135,12 +135,14 @@ class AthaarFeatureStore {
   }
 
   Future<Map<String, Object?>?> getAyahForShare(int surah, int ayah) async {
-    final rows = await db.customSelect(
-      '''SELECT a.text_uthmani, s.name_arabic
+    final rows = await db
+        .customSelect(
+          '''SELECT a.text_uthmani, s.name_arabic
          FROM quran_ayahs a JOIN quran_surahs s USING(surah_number)
          WHERE a.surah_number = ? AND a.ayah_number = ?''',
-      variables: [Variable.withInt(surah), Variable.withInt(ayah)],
-    ).get();
+          variables: [Variable.withInt(surah), Variable.withInt(ayah)],
+        )
+        .get();
     if (rows.isEmpty) {
       return null;
     }
@@ -311,21 +313,27 @@ class AthaarFeatureStore {
         if (ayahStart < 1 || ayahEnd < ayahStart || target < 1) {
           throw FormatException('Invalid Quran range in adhkar seed: $id');
         }
-        final sourceRows = await db.customSelect(
-          '''SELECT a.ayah_number, a.text_uthmani, s.name_arabic
+        final sourceRows = await db
+            .customSelect(
+              '''SELECT a.ayah_number, a.text_uthmani, s.name_arabic
              FROM quran_ayahs a JOIN quran_surahs s USING(surah_number)
              WHERE a.surah_number = ? AND a.ayah_number BETWEEN ? AND ?
              ORDER BY a.ayah_number''',
-          variables: [
-            Variable.withInt(surah),
-            Variable.withInt(ayahStart),
-            Variable.withInt(ayahEnd),
-          ],
-        ).get();
+              variables: [
+                Variable.withInt(surah),
+                Variable.withInt(ayahStart),
+                Variable.withInt(ayahEnd),
+              ],
+            )
+            .get();
         if (sourceRows.length != ayahEnd - ayahStart + 1) {
-          throw FormatException('Missing Quran range $surah:$ayahStart-$ayahEnd in adhkar seed.');
+          throw FormatException(
+            'Missing Quran range $surah:$ayahStart-$ayahEnd in adhkar seed.',
+          );
         }
-        final text = sourceRows.map((row) => row.read<String>('text_uthmani')).join(' ');
+        final text = sourceRows
+            .map((row) => row.read<String>('text_uthmani'))
+            .join(' ');
         final surahName = sourceRows.first.read<String>('name_arabic');
         await db.customStatement(
           'INSERT OR IGNORE INTO adhkar_categories(id, name_ar, name_en) VALUES(?, ?, ?)',
@@ -340,7 +348,14 @@ class AthaarFeatureStore {
                target_count = excluded.target_count,
                source_reference = excluded.source_reference,
                source_verified = 1''',
-          [id, categoryId, text, target, 'القرآن الكريم — سورة $surahName، الآيات $ayahStart-$ayahEnd', _now],
+          [
+            id,
+            categoryId,
+            text,
+            target,
+            'القرآن الكريم — سورة $surahName، الآيات $ayahStart-$ayahEnd',
+            _now,
+          ],
         );
         await db.customStatement(
           '''INSERT INTO adhkar_item_metadata(item_id, source_dataset, source_version, sort_order, is_favorite, review_status)
@@ -357,14 +372,20 @@ class AthaarFeatureStore {
   }
 
   Future<List<Map<String, Object?>>> listAdhkarCategories() async {
-    final rows = await db.customSelect(
-      'SELECT id, name_ar, name_en FROM adhkar_categories ORDER BY name_ar',
-    ).get();
-    return rows.map((r) => <String, Object?>{
-      'id': r.read<String>('id'),
-      'name': r.read<String>('name_ar'),
-      'name_en': r.read<String>('name_en'),
-    }).toList();
+    final rows = await db
+        .customSelect(
+          'SELECT id, name_ar, name_en FROM adhkar_categories ORDER BY name_ar',
+        )
+        .get();
+    return rows
+        .map(
+          (r) => <String, Object?>{
+            'id': r.read<String>('id'),
+            'name': r.read<String>('name_ar'),
+            'name_en': r.read<String>('name_en'),
+          },
+        )
+        .toList();
   }
 
   Future<void> toggleAdhkarFavorite(String id) async {
@@ -387,16 +408,14 @@ class AthaarFeatureStore {
   }
 
   Future<Map<String, int>> activityPointsSummary() async {
-    final rows = await db.customSelect(
-      '''SELECT
+    final rows = await db.customSelect('''SELECT
          COALESCE(SUM(points), 0) AS points,
          COUNT(*) AS events,
          COALESCE(SUM(CASE WHEN event_type = 'reading_completed' THEN points ELSE 0 END), 0) AS reading_points,
          COALESCE(SUM(CASE WHEN event_type = 'reading_completed' THEN 1 ELSE 0 END), 0) AS reading_events,
          COALESCE(SUM(CASE WHEN event_type = 'memorization_session_recorded' THEN points ELSE 0 END), 0) AS memorization_points,
          COALESCE(SUM(CASE WHEN event_type = 'memorization_session_recorded' THEN 1 ELSE 0 END), 0) AS memorization_events
-         FROM activity_events''',
-    ).get();
+         FROM activity_events''').get();
     final row = rows.first;
     return {
       'points': row.read<int>('points'),
@@ -476,7 +495,11 @@ class AthaarFeatureStore {
       );
       await db.customStatement(
         "INSERT OR IGNORE INTO activity_events(event_id, event_type, reference, points, created_at) VALUES(?, 'memorization_session_recorded', ?, 5, ?)",
-        ['memorization:$surah:$startAyah-$endAyah:$_today', '$surah:$startAyah-$endAyah', _now],
+        [
+          'memorization:$surah:$startAyah-$endAyah:$_today',
+          '$surah:$startAyah-$endAyah',
+          _now,
+        ],
       );
     });
   }

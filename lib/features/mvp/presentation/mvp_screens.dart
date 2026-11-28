@@ -842,11 +842,18 @@ class PersonalImpactScreen extends ConsumerWidget {
           children: [
             Card(
               child: ListTile(
-                leading: const Icon(Icons.stars_rounded, color: Color(0xFFB58A35)),
+                leading: const Icon(
+                  Icons.stars_rounded,
+                  color: Color(0xFFB58A35),
+                ),
                 title: const Text('نقاط النشاط'),
-                subtitle: const Text('نقاط القراءة وجلسات الحفظ المسجلة، وليست تقييماً لصحة التلاوة.'),
+                subtitle: const Text(
+                  'نقاط القراءة وجلسات الحفظ المسجلة، وليست تقييماً لصحة التلاوة.',
+                ),
                 trailing: FutureBuilder<Map<String, int>>(
-                  future: ref.read(athaarFeatureStoreProvider).activityPointsSummary(),
+                  future: ref
+                      .read(athaarFeatureStoreProvider)
+                      .activityPointsSummary(),
                   builder: (context, pointsSnapshot) => Text(
                     '${pointsSnapshot.data?['points'] ?? 0}',
                     style: Theme.of(context).textTheme.headlineSmall,
@@ -857,11 +864,14 @@ class PersonalImpactScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () async {
-                final points = await ref.read(athaarFeatureStoreProvider).activityPointsSummary();
+                final points = await ref
+                    .read(athaarFeatureStoreProvider)
+                    .activityPointsSummary();
                 await const AthaarShareCardService().share(
                   title: 'إنجازي في أثَر',
                   subtitle: 'رحلة قراءة وحفظ ومراجعة',
-                  body: 'إجمالي النقاط: ${points['points'] ?? 0}\nنقاط القراءة: ${points['reading_points'] ?? 0} من ${points['reading_events'] ?? 0} مواضع\nنقاط الحفظ: ${points['memorization_points'] ?? 0} من ${points['memorization_events'] ?? 0} جلسات\nكل خطوة صغيرة تقرّبني من الاستمرار.',
+                  body:
+                      'إجمالي النقاط: ${points['points'] ?? 0}\nنقاط القراءة: ${points['reading_points'] ?? 0} من ${points['reading_events'] ?? 0} مواضع\nنقاط الحفظ: ${points['memorization_points'] ?? 0} من ${points['memorization_events'] ?? 0} جلسات\nكل خطوة صغيرة تقرّبني من الاستمرار.',
                   footer: 'النقاط للنشاط المسجل فقط · لا تمثل حكماً على جودة التلاوة',
                 );
               },

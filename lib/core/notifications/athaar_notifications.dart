@@ -13,12 +13,12 @@ class AthaarNotifications {
 
   static const AndroidNotificationDetails _androidDetails =
       AndroidNotificationDetails(
-    'athaar_reminders',
-    'تذكيرات أثَر',
-    channelDescription: 'تذكيرات القراءة والأذكار التي يحددها المستخدم',
-    importance: Importance.defaultImportance,
-    priority: Priority.defaultPriority,
-  );
+        'athaar_reminders',
+        'تذكيرات أثَر',
+        channelDescription: 'تذكيرات القراءة والأذكار التي يحددها المستخدم',
+        importance: Importance.defaultImportance,
+        priority: Priority.defaultPriority,
+      );
 
   static const NotificationDetails _details = NotificationDetails(
     android: _androidDetails,
@@ -30,7 +30,12 @@ class AthaarNotifications {
     if (_initialized) {
       return;
     }
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.macOS].contains(defaultTargetPlatform)) {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
       _initialized = true;
       return;
     }
@@ -43,8 +48,10 @@ class AthaarNotifications {
       macOS: DarwinInitializationSettings(),
     );
     await _plugin.initialize(settings: settings);
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     await android?.createNotificationChannel(
       const AndroidNotificationChannel(
         'athaar_announcements',
@@ -57,27 +64,41 @@ class AthaarNotifications {
   }
 
   static Future<bool> requestPermission() async {
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.macOS].contains(defaultTargetPlatform)) {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
       return false;
     }
     await initialize();
-    final android = _plugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final androidGranted = await android?.requestNotificationsPermission();
-    final ios = _plugin.resolvePlatformSpecificImplementation<
-        IOSFlutterLocalNotificationsPlugin>();
-    final macos = _plugin.resolvePlatformSpecificImplementation<
-        MacOSFlutterLocalNotificationsPlugin>();
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final macos = _plugin
+        .resolvePlatformSpecificImplementation<
+          MacOSFlutterLocalNotificationsPlugin
+        >();
     final iosGranted = await ios?.requestPermissions(
       alert: true,
       badge: true,
       sound: true,
     );
-    return androidGranted ?? iosGranted ?? await macos?.requestPermissions(
-      alert: true,
-      badge: true,
-      sound: true,
-    ) ?? false;
+    return androidGranted ??
+        iosGranted ??
+        await macos?.requestPermissions(
+          alert: true,
+          badge: true,
+          sound: true,
+        ) ??
+        false;
   }
 
   static Future<void> showAdminBroadcast({
@@ -85,11 +106,12 @@ class AthaarNotifications {
     required String body,
   }) async {
     await initialize();
-    if (kIsWeb || ![
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-    ].contains(defaultTargetPlatform)) {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
       return;
     }
     await _plugin.show(
@@ -117,8 +139,15 @@ class AthaarNotifications {
     required int hour,
     required int minute,
   }) async {
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.macOS].contains(defaultTargetPlatform)) {
-      throw UnsupportedError('Local reminders are currently supported on Android and Apple devices.');
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
+      throw UnsupportedError(
+        'Local reminders are currently supported on Android and Apple devices.',
+      );
     }
     await initialize();
     if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
@@ -126,7 +155,12 @@ class AthaarNotifications {
     }
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(
-      tz.local, now.year, now.month, now.day, hour, minute,
+      tz.local,
+      now.year,
+      now.month,
+      now.day,
+      hour,
+      minute,
     );
     if (!scheduled.isAfter(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
@@ -143,7 +177,12 @@ class AthaarNotifications {
   }
 
   static Future<void> cancel(int id) async {
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.macOS].contains(defaultTargetPlatform)) {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
       return;
     }
     await initialize();
@@ -151,7 +190,12 @@ class AthaarNotifications {
   }
 
   static Future<List<PendingNotificationRequest>> pending() async {
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS, TargetPlatform.macOS].contains(defaultTargetPlatform)) {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
       return const [];
     }
     await initialize();
