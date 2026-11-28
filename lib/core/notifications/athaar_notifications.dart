@@ -43,6 +43,16 @@ class AthaarNotifications {
       macOS: DarwinInitializationSettings(),
     );
     await _plugin.initialize(settings: settings);
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'athaar_announcements',
+        'إعلانات أثَر',
+        description: 'الإعلانات والتنبيهات العامة من إدارة أثَر',
+        importance: Importance.high,
+      ),
+    );
     _initialized = true;
   }
 
