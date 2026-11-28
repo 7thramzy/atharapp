@@ -1,5 +1,5 @@
 import { initializeApp, applicationDefault } from "firebase-admin/app";
-import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 
 initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
@@ -74,7 +74,22 @@ const queued = await db.collection("notificationCampaigns")
 for (const doc of queued.docs) {
   if (!(await claim(doc.ref))) continue;
   try {
-    await sendCampaign(doc.ref, doc.data());
+    const campaign = doc.data();
+    const createdAfter = Timestamp.fromMillis(Date.now() - 24 * 60 * 60 * 1000);
+    const recentCampaigns = await db.collection("notificationCampaigns")
+      .where("createdBy", "==", campaign.createdBy)
+      .where("createdAt", ">=", createdAfter)
+      .limit(11)
+      .get();
+    if (recentCampaigns.size > 10) {
+      await doc.ref.update({
+        status: "failed",
+        completedAt: FieldValue.serverTimestamp(),
+        errorCode: "ADMIN_DAILY_LIMIT_EXCEEDED",
+      });
+      continue;
+    }
+    await sendCampaign(doc.ref, campaign);
     console.log("Processed campaign", doc.id);
   } catch (error) {
     console.error("Campaign failed", doc.id, error?.message ?? error);
