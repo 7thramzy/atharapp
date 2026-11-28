@@ -28,7 +28,7 @@ Opt-out marks all registered devices for that UID disabled. Re-enabling register
 - Do not send confidential personal data in notification text.
 - Preview Arabic title and body before sending.
 - Avoid sending duplicate or unnecessary announcements.
-- The backend enforces title/body length, one-campaign-per-15-second-per-admin throttling and a 10,000-device campaign ceiling.
+- Firestore rules enforce title/body length and administrator roles. The worker enforces the daily campaign limit and 10,000-device ceiling.
 - Keep Firebase project access restricted, enable MFA for console users, and monitor billing alerts.
 - Never commit Firebase Admin SDK keys, APNs keys, or other server-side secrets.
 
