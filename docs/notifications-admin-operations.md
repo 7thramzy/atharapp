@@ -11,8 +11,8 @@ The panel supports:
 
 ## Roles and authorization
 
-- `admin`: full notification administration.
-- `notification_manager`: create campaigns and read campaign history.
+- `admin`: create campaigns, read history, and target a specific Firebase Auth UID or all opted-in devices.
+- `notification_manager`: create all-opted-in broadcasts and read history; the server rejects individual-user targeting for this role.
 - All privileged calls verify Firebase Auth custom claims on the server.
 - Firestore client access to notification collections is denied by security rules.
 - Roles are assigned only by a trusted operator using the Admin SDK script described in `firebase-cloud-messaging-setup.md`.
