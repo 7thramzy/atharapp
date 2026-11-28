@@ -29,7 +29,7 @@ service cloud.firestore {
     }
 
     match /pushDevices/{deviceId} {
-      allow read: if false;
+      allow read: if signedIn() && resource.data.userUid == request.auth.uid;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
         && request.resource.data.userUid == request.auth.uid
