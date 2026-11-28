@@ -1,18 +1,11 @@
 {
-  "name": "athaar-notification-functions",
+  "name": "athaar-trusted-admin-tools",
   "private": true,
-  "main": "lib/index.js",
-  "engines": { "node": "22" },
+  "type": "module",
   "scripts": {
-    "build": "tsc",
-    "deploy": "npm run build && firebase deploy --only functions,firestore:rules,firestore:indexes"
+    "set-admin-claims": "node scripts/set-admin-claims.mjs"
   },
   "dependencies": {
-    "firebase-admin": "^13.6.0",
-    "firebase-functions": "^6.5.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.19.0",
-    "typescript": "^5.9.3"
+    "firebase-admin": "13.6.0"
   }
 }
