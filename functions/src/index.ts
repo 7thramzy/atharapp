@@ -54,8 +54,8 @@ export const registerPushDevice = onCall({ region }, async (request) => {
   const token = cleanText(request.data?.token, 4096, "token");
   const tokenHash = createHash("sha256").update(token).digest("hex");
   const preference = await db.doc(`pushPreferences/${uid}`).get();
-  if (preference.exists && preference.get("enabled") === false) {
-    throw new HttpsError("failed-precondition", "استقبال الإشعارات متوقف لهذا الحساب.");
+  if (!preference.exists || preference.get("enabled") !== true) {
+    throw new HttpsError("failed-precondition", "يجب تفعيل استقبال الإشعارات صراحةً قبل تسجيل الجهاز.");
   }
   await db.doc(`pushDevices/${tokenHash}`).set({
     token,
@@ -83,12 +83,14 @@ export const setPushPreference = onCall({ region }, async (request) => {
   }, { merge: true });
   if (!enabled) {
     const devices = await db.collection("pushDevices").where("userUid", "==", uid).get();
-    const batch = db.batch();
-    devices.docs.forEach((doc) => batch.update(doc.ref, {
-      enabled: false,
-      updatedAt: FieldValue.serverTimestamp(),
-    }));
-    if (!devices.empty) await batch.commit();
+    for (let offset = 0; offset < devices.docs.length; offset += 450) {
+      const batch = db.batch();
+      devices.docs.slice(offset, offset + 450).forEach((doc) => batch.update(doc.ref, {
+        enabled: false,
+        updatedAt: FieldValue.serverTimestamp(),
+      }));
+      await batch.commit();
+    }
   }
   return { enabled };
 });
@@ -182,7 +184,19 @@ export const deliverNotificationCampaign = onDocumentCreated(
     const campaign = event.data?.data();
     if (!campaignRef || !campaign || campaign.status !== "queued") return;
 
-    await campaignRef.update({ status: "sending", startedAt: FieldValue.serverTimestamp() });
+    const claimed = await db.runTransaction(async (transaction) => {
+      const current = await transaction.get(campaignRef);
+      if (!current.exists || current.get("status") !== "queued") {
+        return false;
+      }
+      transaction.update(campaignRef, {
+        status: "sending",
+        startedAt: FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!claimed) return;
+
     let accepted = 0;
     let failed = 0;
     let targetCount = 0;
