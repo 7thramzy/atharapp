@@ -1,6 +1,7 @@
 import 'package:athaar/features/home/presentation/home_screen.dart';
 import 'package:athaar/features/adhkar/presentation/adhkar_library_screen.dart';
 import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
+import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
 import 'package:athaar/features/sharing/presentation/ayah_share_screen.dart';
 import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
@@ -62,6 +63,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/notifications',
         name: 'notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/notifications',
+        name: 'admin-notifications',
+        builder: (context, state) => const AdminNotificationsScreen(),
       ),
       GoRoute(
         path: '/share-ayah/:surah/:ayah',
