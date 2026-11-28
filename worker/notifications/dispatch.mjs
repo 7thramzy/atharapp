@@ -27,19 +27,15 @@ async function sendCampaign(ref, campaign) {
     throw new Error("INVALID_AUDIENCE");
   }
 
-  let cursor;
-  while (true) {
-    let page = query.orderBy("__name__").limit(500);
-    if (cursor) page = page.startAfter(cursor);
-    const snapshot = await page.get();
-    if (snapshot.empty) break;
-    cursor = snapshot.docs.at(-1);
-    const devices = snapshot.docs.filter((doc) => typeof doc.get("token") === "string" && doc.get("token").length > 0);
-    if (targetCount + devices.length > MAX_DEVICES_PER_CAMPAIGN) throw new Error("AUDIENCE_LIMIT_EXCEEDED");
-    targetCount += devices.length;
+  const snapshot = await query.orderBy("__name__").limit(MAX_DEVICES_PER_CAMPAIGN + 1).get();
+  const devices = snapshot.docs.filter((doc) => typeof doc.get("token") === "string" && doc.get("token").length > 0);
+  if (devices.length > MAX_DEVICES_PER_CAMPAIGN) throw new Error("AUDIENCE_LIMIT_EXCEEDED");
+  targetCount = devices.length;
 
+  for (let offset = 0; offset < devices.length; offset += 500) {
+    const batchDocs = devices.slice(offset, offset + 500);
     const result = await messaging.sendEachForMulticast({
-      tokens: devices.map((doc) => doc.get("token")),
+      tokens: batchDocs.map((doc) => doc.get("token")),
       notification: { title: campaign.title, body: campaign.body },
       data: { campaignId: ref.id, type: "admin_announcement" },
       android: { priority: "high", notification: { channelId: "athaar_announcements" } },
@@ -52,7 +48,7 @@ async function sendCampaign(ref, campaign) {
     result.responses.forEach((response, index) => {
       const code = response.error?.code ?? "";
       if (code.includes("registration-token-not-registered") || code.includes("invalid-registration-token")) {
-        cleanup.delete(devices[index].ref);
+        cleanup.delete(batchDocs[index].ref);
         invalid += 1;
         hasCleanup = true;
       }
