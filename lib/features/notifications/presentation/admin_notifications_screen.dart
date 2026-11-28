@@ -24,7 +24,10 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   FirebaseFunctions get _functions => FirebaseFunctions.instanceFor(region: 'us-central1');
 
   @override
-  void initState() {\n    super.initState();\n    unawaited(_checkSession());\n  }
+  void initState() {
+    super.initState();
+    unawaited(_checkSession());
+  }
   @override
   void dispose() {
     _email.dispose(); _password.dispose(); _title.dispose(); _body.dispose(); _targetUid.dispose();
@@ -48,7 +51,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       final user = FirebaseAuth.instance.currentUser;
       final allowed = user != null && !user.isAnonymous && await _hasAdminRole(user);
-      if (!mounted) {\n        return;\n      }
+      if (!mounted) {
+        return;
+      }
       setState(() { _authorized = allowed; _checking = false; });
       if (allowed) await _loadCampaigns();
     } catch (_) {
@@ -70,9 +75,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       setState(() => _authorized = true);
       await _loadCampaigns();
     } on FirebaseAuthException catch (error) {
-      if (mounted) {\n        setState(() => _error = _authError(error.code));\n      }
+      if (mounted) {
+        setState(() => _error = _authError(error.code));
+      }
     } catch (error) {
-      if (mounted) {\n        setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));\n      }
+      if (mounted) {
+        setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -99,10 +108,12 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _send() async {
     if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) {
-      setState(() => _error = 'أدخل عنوان الإشعار ونصه.');\n      return;
+      setState(() => _error = 'أدخل عنوان الإشعار ونصه.');
+      return;
     }
     if (_audience == 'user' && _targetUid.text.trim().isEmpty) {
-      setState(() => _error = 'أدخل معرّف المستخدم المستهدف.');\n      return;
+      setState(() => _error = 'أدخل معرّف المستخدم المستهدف.');
+      return;
     }
     setState(() { _busy = true; _error = null; });
     try {
@@ -113,14 +124,19 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         'title': _title.text.trim(), 'body': _body.text.trim(), 'audience': audience,
       });
       _title.clear(); _body.clear(); _targetUid.clear();
-      if (mounted) {\n        ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تسجيل الإشعار في قائمة الإرسال.')),
       );
       await _loadCampaigns();
     } on FirebaseFunctionsException catch (error) {
-      if (mounted) {\n        setState(() => _error = error.message ?? 'رفض الخادم طلب الإرسال.');\n      }
+      if (mounted) {
+        setState(() => _error = error.message ?? 'رفض الخادم طلب الإرسال.');
+      }
     } catch (error) {
-      if (mounted) {\n        setState(() => _error = 'تعذر إنشاء الإشعار: $error');\n      }
+      if (mounted) {
+        setState(() => _error = 'تعذر إنشاء الإشعار: $error');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -214,7 +230,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         child: Text('لا توجد حملات إشعار مسجلة بعد.', textAlign: TextAlign.center)),
       ..._campaigns.map((item) => Card(child: ListTile(
         title: Text(item['title']?.toString() ?? 'إشعار'),
-        subtitle: Text('${_status(item['status']?.toString())}\n'
+        subtitle: Text('${_status(item['status']?.toString())}
+'
           'الأجهزة: ${item['targetCount'] ?? 0} · '
           'قبلها FCM: ${item['acceptedByFcm'] ?? 0} · '
           'أخفق: ${item['failedAtFcm'] ?? 0}'),
