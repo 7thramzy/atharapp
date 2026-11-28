@@ -101,8 +101,13 @@ export const createNotificationCampaign = onCall({ region }, async (request) => 
   if (!rawAudience || !["all_opted_in", "user"].includes(rawAudience.type)) {
     throw new HttpsError("invalid-argument", "الجمهور المحدد غير صالح.");
   }
+  const callerRoles = request.auth?.token.roles;
+  const isFullAdmin = Array.isArray(callerRoles) && callerRoles.includes("admin");
   let audience: Audience;
   if (rawAudience.type === "user") {
+    if (!isFullAdmin) {
+      throw new HttpsError("permission-denied", "توجيه الإشعار لمستخدم محدد يتطلب دور admin.");
+    }
     const targetUid = cleanText(rawAudience.uid, 128, "uid");
     if (targetUid === uid) {
       // Sending to self is allowed; the caller is still authenticated and authorized.
