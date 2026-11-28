@@ -34,7 +34,8 @@ M1 is merged to main. M2/M3 now include the offline Quran reader foundation (wai
 - [Content sources and licenses](docs/CONTENT_SOURCES.md)
 - [Security and governance](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Free notification backend setup](docs/free-notification-backend.md)\n- [Agent workflow](docs/AGENT_WORKFLOW.md)
+- [Free notification backend setup](docs/free-notification-backend.md)
+- [Agent workflow](docs/AGENT_WORKFLOW.md)
 - [Parallel work board](docs/agents/WORK_BOARD.md)
 - [Project status](docs/STATUS.md)
 
