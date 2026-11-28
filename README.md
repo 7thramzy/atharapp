@@ -70,4 +70,4 @@ See [Content sources](docs/CONTENT_SOURCES.md). Do not add religious content ass
 
 ## Project boundaries
 
-No Supabase project, cloud authentication, payment SDK, user-uploaded voice storage, signing credentials, or store submission is part of M1.
+No Supabase project, payment SDK, user-uploaded voice storage, signing credentials, or store submission is part of M1. Firebase Authentication, Firestore and FCM are used only for explicitly opted-in remote announcements; the local Quran and worship features remain usable without an account.
