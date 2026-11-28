@@ -19,7 +19,9 @@ class AthaarPushNotifications {
   static FirebaseFunctions get _functions => FirebaseFunctions.instanceFor(region: 'us-central1');
 
   static Future<bool> initialize() async {
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform)) {\n      return false;\n    }
+    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform)) {
+      return false;
+    }
     if (_ready) return true;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
@@ -54,12 +56,36 @@ class AthaarPushNotifications {
         _tokenSubscription = null;
         return true;
       }
-      if (FirebaseAuth.instance.currentUser == null) {\n        await FirebaseAuth.instance.signInAnonymously();\n      }
-      final settings = await messaging.requestPermission(alert: true, badge: true, sound: true, provisional: false);
-      if (settings.authorizationStatus != AuthorizationStatus.authorized) {\n        return false;\n      }
+      if (FirebaseAuth.instance.currentUser == null) {
+        await FirebaseAuth.instance.signInAnonymously();
+      }
+      final settings = await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+        provisional: false,
+      );
+      if (settings.authorizationStatus != AuthorizationStatus.authorized) {
+        return false;
+      }
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        String? apnsToken;
+        for (var attempt = 0; attempt < 20; attempt++) {
+          apnsToken = await messaging.getAPNSToken();
+          if (apnsToken != null) {
+            break;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+        if (apnsToken == null) {
+          return false;
+        }
+      }
       await _functions.httpsCallable('setPushPreference').call<void>({'enabled': true});
       final token = await messaging.getToken();
-      if (token == null || token.isEmpty) {\n        return false;\n      }
+      if (token == null || token.isEmpty) {
+        return false;
+      }
       await _registerToken(token);
       _enabled = true;
       await _tokenSubscription?.cancel();
