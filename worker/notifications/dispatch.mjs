@@ -1,0 +1,91 @@
+import { initializeApp, applicationDefault } from "firebase-admin/app";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
+
+initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
+const db = getFirestore();
+const messaging = getMessaging();
+const MAX_CAMPAIGNS_PER_RUN = 5;
+const MAX_DEVICES_PER_CAMPAIGN = 10000;
+
+async function claim(ref) {
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists || snap.get("status") !== "queued") return false;
+    tx.update(ref, { status: "sending", startedAt: FieldValue.serverTimestamp() });
+    return true;
+  });
+}
+
+async function sendCampaign(ref, campaign) {
+  let accepted = 0, failed = 0, targetCount = 0, invalid = 0;
+  const audience = campaign.audience ?? {};
+  let query = db.collection("pushDevices").where("enabled", "==", true);
+  if (audience.type === "user" && typeof audience.uid === "string") {
+    query = query.where("userUid", "==", audience.uid);
+  } else if (audience.type !== "all_opted_in") {
+    throw new Error("INVALID_AUDIENCE");
+  }
+
+  let cursor;
+  while (true) {
+    let page = query.orderBy("__name__").limit(500);
+    if (cursor) page = page.startAfter(cursor);
+    const snapshot = await page.get();
+    if (snapshot.empty) break;
+    cursor = snapshot.docs.at(-1);
+    const devices = snapshot.docs.filter((doc) => typeof doc.get("token") === "string" && doc.get("token").length > 0);
+    if (targetCount + devices.length > MAX_DEVICES_PER_CAMPAIGN) throw new Error("AUDIENCE_LIMIT_EXCEEDED");
+    targetCount += devices.length;
+
+    const result = await messaging.sendEachForMulticast({
+      tokens: devices.map((doc) => doc.get("token")),
+      notification: { title: campaign.title, body: campaign.body },
+      data: { campaignId: ref.id, type: "admin_announcement" },
+      android: { priority: "high", notification: { channelId: "athaar_announcements" } },
+      apns: { payload: { aps: { sound: "default" } } },
+    });
+    accepted += result.successCount;
+    failed += result.failureCount;
+    const cleanup = db.batch();
+    let hasCleanup = false;
+    result.responses.forEach((response, index) => {
+      const code = response.error?.code ?? "";
+      if (code.includes("registration-token-not-registered") || code.includes("invalid-registration-token")) {
+        cleanup.delete(devices[index].ref);
+        invalid += 1;
+        hasCleanup = true;
+      }
+    });
+    if (hasCleanup) await cleanup.commit();
+  }
+
+  await ref.update({
+    status: failed === 0 ? "completed" : "completed_with_errors",
+    targetCount, acceptedByFcm: accepted, failedAtFcm: failed,
+    invalidTokensRemoved: invalid, completedAt: FieldValue.serverTimestamp(),
+    deliverySemantics: "fcm_accepted_not_device_delivery_confirmed",
+    resultNote: "قبول FCM لا يثبت وصول الإشعار إلى الجهاز أو قراءته.",
+  });
+}
+
+const queued = await db.collection("notificationCampaigns")
+  .where("status", "==", "queued")
+  .orderBy("createdAt", "asc")
+  .limit(MAX_CAMPAIGNS_PER_RUN)
+  .get();
+
+for (const doc of queued.docs) {
+  if (!(await claim(doc.ref))) continue;
+  try {
+    await sendCampaign(doc.ref, doc.data());
+    console.log("Processed campaign", doc.id);
+  } catch (error) {
+    console.error("Campaign failed", doc.id, error?.message ?? error);
+    await doc.ref.update({
+      status: "failed",
+      completedAt: FieldValue.serverTimestamp(),
+      errorCode: String(error?.message ?? "").slice(0, 80) || "DELIVERY_FAILED",
+    });
+  }
+}
