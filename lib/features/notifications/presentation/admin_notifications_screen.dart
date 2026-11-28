@@ -24,7 +24,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   FirebaseFunctions get _functions => FirebaseFunctions.instanceFor(region: 'us-central1');
 
   @override
-  void initState() { super.initState(); unawaited(_checkSession()); }
+  void initState() {\n    super.initState();\n    unawaited(_checkSession());\n  }
   @override
   void dispose() {
     _email.dispose(); _password.dispose(); _title.dispose(); _body.dispose(); _targetUid.dispose();
@@ -48,7 +48,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       final user = FirebaseAuth.instance.currentUser;
       final allowed = user != null && !user.isAnonymous && await _hasAdminRole(user);
-      if (!mounted) return;
+      if (!mounted) {\n        return;\n      }
       setState(() { _authorized = allowed; _checking = false; });
       if (allowed) await _loadCampaigns();
     } catch (_) {
@@ -70,9 +70,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       setState(() => _authorized = true);
       await _loadCampaigns();
     } on FirebaseAuthException catch (error) {
-      if (mounted) setState(() => _error = _authError(error.code));
+      if (mounted) {\n        setState(() => _error = _authError(error.code));\n      }
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));
+      if (mounted) {\n        setState(() => _error = error.toString().replaceFirst('Bad state: ', ''));\n      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -87,7 +87,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _loadCampaigns() async {
     try {
-      final result = await _functions.httpsCallable('listNotificationCampaigns').call();
+      final result = await _functions.httpsCallable('listNotificationCampaigns').call<Map<String, dynamic>>();
       final data = Map<String, dynamic>.from(result.data as Map);
       final rows = (data['campaigns'] as List? ?? [])
           .map((item) => Map<String, dynamic>.from(item as Map)).toList();
@@ -99,28 +99,28 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _send() async {
     if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) {
-      setState(() => _error = 'أدخل عنوان الإشعار ونصه.'); return;
+      setState(() => _error = 'أدخل عنوان الإشعار ونصه.');\n      return;
     }
     if (_audience == 'user' && _targetUid.text.trim().isEmpty) {
-      setState(() => _error = 'أدخل معرّف المستخدم المستهدف.'); return;
+      setState(() => _error = 'أدخل معرّف المستخدم المستهدف.');\n      return;
     }
     setState(() { _busy = true; _error = null; });
     try {
       final audience = _audience == 'user'
           ? {'type': 'user', 'uid': _targetUid.text.trim()}
           : {'type': 'all_opted_in'};
-      await _functions.httpsCallable('createNotificationCampaign').call({
+      await _functions.httpsCallable('createNotificationCampaign').call<void>({
         'title': _title.text.trim(), 'body': _body.text.trim(), 'audience': audience,
       });
       _title.clear(); _body.clear(); _targetUid.clear();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      if (mounted) {\n        ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('تم تسجيل الإشعار في قائمة الإرسال.')),
       );
       await _loadCampaigns();
     } on FirebaseFunctionsException catch (error) {
-      if (mounted) setState(() => _error = error.message ?? 'رفض الخادم طلب الإرسال.');
+      if (mounted) {\n        setState(() => _error = error.message ?? 'رفض الخادم طلب الإرسال.');\n      }
     } catch (error) {
-      if (mounted) setState(() => _error = 'تعذر إنشاء الإشعار: $error');
+      if (mounted) {\n        setState(() => _error = 'تعذر إنشاء الإشعار: $error');\n      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -185,7 +185,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         decoration: const InputDecoration(labelText: 'نص الإشعار', border: OutlineInputBorder())),
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(
-        value: _audience,
+        initialValue: _audience,
         decoration: const InputDecoration(labelText: 'الجمهور', border: OutlineInputBorder()),
         items: const [
           DropdownMenuItem(value: 'all_opted_in', child: Text('كل الأجهزة التي وافقت على الاستقبال')),
