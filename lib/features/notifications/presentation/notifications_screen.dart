@@ -33,7 +33,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   Future<void> _initializePush() async {
     final ready = await AthaarPushNotifications.initialize();
-    if (mounted) setState(() => _pushReady = ready);
+    if (mounted) {
+      setState(() => _pushReady = ready);
+      if (ready && _adminBroadcastsEnabled) {
+        unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
+      }
+    }
   }
 
   Future<void> _loadPreferences() async {
