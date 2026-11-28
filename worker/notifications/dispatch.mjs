@@ -79,6 +79,7 @@ for (const doc of queued.docs) {
     const recentCampaigns = await db.collection("notificationCampaigns")
       .where("createdBy", "==", campaign.createdBy)
       .where("createdAt", ">=", createdAfter)
+      .where("createdAt", "<=", campaign.createdAt)
       .limit(11)
       .get();
     if (recentCampaigns.size > 10) {
