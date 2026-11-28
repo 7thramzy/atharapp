@@ -14,7 +14,7 @@
 | Local database | Drift + SQLite |
 | UI | Material 3, Athaar design tokens |
 | Languages | Arabic first, English next |
-| Backend | Deferred; no Supabase or Laravel integration yet |
+| Backend | Firebase Spark + Firestore + FCM; GitHub Actions OIDC dispatcher (no billing account) |
 | Development | GitHub Codespaces |
 | CI | GitHub Actions |
 | Store builds | Codemagic or equivalent cloud build service (later) |
@@ -34,7 +34,7 @@ M1 is merged to main. M2/M3 now include the offline Quran reader foundation (wai
 - [Content sources and licenses](docs/CONTENT_SOURCES.md)
 - [Security and governance](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Agent workflow](docs/AGENT_WORKFLOW.md)
+- [Free notification backend setup](docs/free-notification-backend.md)\n- [Agent workflow](docs/AGENT_WORKFLOW.md)
 - [Parallel work board](docs/agents/WORK_BOARD.md)
 - [Project status](docs/STATUS.md)
 
