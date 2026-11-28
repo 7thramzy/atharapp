@@ -1,0 +1,20 @@
+{
+  "name": "athaar-notification-functions",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "build": "tsc",
+    "lint": "eslint src",
+    "deploy": "npm run build && firebase deploy --only functions,firestore:rules,firestore:indexes"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.6.0",
+    "firebase-functions": "^6.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "eslint": "^9.39.0",
+    "typescript": "^5.9.3"
+  }
+}
