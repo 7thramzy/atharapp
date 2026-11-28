@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // All notification records, device tokens, and throttles are server-only.
+    // Callable Functions authenticate users and enforce custom-claim roles.
+    match /notificationCampaigns/{campaignId} {
+      allow read, write: if false;
+    }
+    match /pushDevices/{deviceId} {
+      allow read, write: if false;
+    }
+    match /notificationAdminThrottle/{uid} {
+      allow read, write: if false;
+    }
+    match /pushPreferences/{uid} {
+      allow read, write: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

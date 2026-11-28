@@ -114,12 +114,13 @@ class SettingsScreen extends ConsumerWidget {
           ),
           _SettingsRow(
             icon: Icons.notifications_none_rounded,
-            title: 'الإشعارات',
-            onTap: () => _showInfo(
-              context,
-              'الإشعارات',
-              'إعدادات الإشعارات قيد الإعداد.',
-            ),
+            title: 'الإشعارات والتذكيرات',
+            onTap: () => context.push('/notifications'),
+          ),
+          _SettingsRow(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'إدارة إشعارات أثَر',
+            onTap: () => context.push('/admin/notifications'),
           ),
           _SettingsRow(
             icon: Icons.verified_user_outlined,
@@ -127,7 +128,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _showInfo(
               context,
               'معلومات البيانات',
-              'الملاحظات والإشارات والتقدم الشخصي تُحفظ محلياً. عند طلب التفسير أو الترجمة أو التلاوة، يتصل التطبيق بمزود الخدمة المعني لجلب المحتوى. سياسة الخصوصية التفصيلية مؤجلة، وستُضاف قبل النشر العام.',
+              'الملاحظات والإشارات والتقدم الشخصي تُحفظ محلياً ولا تُرسل إلى خوادم أثَر. عند فتح شاشة الدراسة، يجلب التطبيق تلقائياً التفسير وقائمة الترجمات والترجمة الافتراضية وقائمة القرّاء من jsDelivr وQuranEnc وAlQuran Cloud. عند تشغيل التلاوة أو تنزيل السورة، يتصل بخوادم الصوت لجلب التسجيل. قد تستقبل هذه الخدمات عنوان IP وبيانات الطلب ورقم السورة والآية أو إصدار القارئ المطلوب. لا تتضمن هذه الطلبات ملاحظاتك أو تقدم الحفظ. ملفات التلاوة المنزلة تحفظ في مساحة التطبيق الخاصة ويمكن حذفها من شاشة الصوت. لا يوجد حالياً حساب أو مزامنة سحابية. سياسة الخصوصية النهائية لم تُنشر بعد.',
             ),
           ),
           _SettingsRow(
@@ -201,7 +202,7 @@ class SettingsScreen extends ConsumerWidget {
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Text(message),
+      content: SingleChildScrollView(child: Text(message)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),

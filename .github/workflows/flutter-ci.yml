@@ -8,17 +8,21 @@ on:
       - "agent/**"
       - "design/**"
       - "release/**"
+      - "feat/**"
   pull_request:
     branches:
       - main
       - "design/quran-study-multimedia"
+      - "agent/**"
+      - "release/**"
+      - "feat/**"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: athaar-flutter-ci-${{ github.workflow }}-${{ github.ref }}
+  group: athaar-flutter-ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -26,6 +30,26 @@ env:
   ATHAAR_VERSION: "0.3.0"
 
 jobs:
+  firebase-functions:
+    name: Build secure notification backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: functions/package.json
+      - name: Install Functions dependencies
+        working-directory: functions
+        run: npm install --no-audit --no-fund
+      - name: Compile Firebase Functions
+        working-directory: functions
+        run: npm run build
+
   acquire-quran-source:
     name: Acquire official Tanzil Uthmani v1.1 source
     runs-on: ubuntu-latest
