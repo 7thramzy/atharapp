@@ -5,7 +5,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function hasRole(role) {
-      return signedIn() &&
+      return signedIn() && request.auth.token.roles is list &&
         role in request.auth.token.roles;
     }
     function isAdmin() {
@@ -30,9 +30,19 @@ service cloud.firestore {
 
     match /pushDevices/{deviceId} {
       allow read: if false;
-      allow create, update: if signedIn()
+      allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
         && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.enabled is bool
+        && request.resource.data.platform in ['android', 'iOS', 'unknown']
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.userUid == request.auth.uid
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
         && request.resource.data.token is string
         && request.resource.data.token.size() >= 20
         && request.resource.data.token.size() <= 4096
