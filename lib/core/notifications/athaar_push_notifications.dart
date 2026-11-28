@@ -20,7 +20,6 @@ class AthaarPushNotifications {
     if (_ready) return true;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
-      if (FirebaseAuth.instance.currentUser == null) await FirebaseAuth.instance.signInAnonymously();
       final messaging = FirebaseMessaging.instance;
       await messaging.setForegroundNotificationPresentationOptions(alert: false, badge: false, sound: false);
       if (!_listening) {
@@ -51,6 +50,7 @@ class AthaarPushNotifications {
         _tokenSubscription = null;
         return true;
       }
+      if (FirebaseAuth.instance.currentUser == null) await FirebaseAuth.instance.signInAnonymously();
       final settings = await messaging.requestPermission(alert: true, badge: true, sound: true, provisional: false);
       if (settings.authorizationStatus != AuthorizationStatus.authorized) return false;
       await _functions.httpsCallable('setPushPreference').call({'enabled': true});
