@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 class AdminNotificationsScreen extends StatefulWidget {
@@ -16,7 +18,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   final _body = TextEditingController();
   final _targetUid = TextEditingController();
   String _audience = 'all_opted_in';
-  bool _checking = true, _authorized = false, _busy = false;
+  bool _checking = true, _authorized = false, _busy = false, _supported = true;
   String? _error;
   List<Map<String, dynamic>> _campaigns = [];
   FirebaseFunctions get _functions => FirebaseFunctions.instanceFor(region: 'us-central1');
@@ -36,7 +38,14 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   }
 
   Future<void> _checkSession() async {
+    final supported = !kIsWeb &&
+        [TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform);
+    if (!supported) {
+      if (mounted) setState(() { _supported = false; _checking = false; });
+      return;
+    }
     try {
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       final user = FirebaseAuth.instance.currentUser;
       final allowed = user != null && !user.isAnonymous && await _hasAdminRole(user);
       if (!mounted) return;
@@ -139,6 +148,10 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       ),
     ]),
     body: _checking ? const Center(child: CircularProgressIndicator())
+        : !_supported ? const Center(child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text('لوحة إدارة الإشعارات متاحة حالياً على Android وiOS فقط.'),
+          ))
         : !_authorized ? _loginView() : _adminView(),
   );
 
