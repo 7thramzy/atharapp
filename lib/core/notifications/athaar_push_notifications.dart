@@ -20,6 +20,7 @@ class AthaarPushNotifications {
     if (_ready) return true;
     try {
       if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      await AthaarNotifications.initialize();
       final messaging = FirebaseMessaging.instance;
       await messaging.setForegroundNotificationPresentationOptions(alert: false, badge: false, sound: false);
       if (!_listening) {
