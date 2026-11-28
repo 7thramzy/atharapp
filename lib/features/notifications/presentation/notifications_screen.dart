@@ -57,6 +57,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           minute: (value['eveningMinute'] as int?) ?? 0,
         );
       });
+      if (_adminBroadcastsEnabled && _pushReady) {
+        unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
+      }
     } catch (_) {
       // Invalid local preference data is ignored; defaults remain safe.
     }
@@ -248,7 +251,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   : (value) => setState(() => _adminBroadcastsEnabled = value),
             ),
             const Text(
-              'تُرسل الإدارة الإعلانات من لوحة Firebase الرسمية إلى موضوع athaar_all. لا توجد مفاتيح إرسال داخل التطبيق، ولا تُرسل بيانات شخصية إلى خادم خاص بأثر لهذا الغرض.',
+              'تُرسل الإدارة الإشعارات عبر خادم أثَر الآمن إلى الأجهزة التي وافقت على الاستقبال. تُدار الصلاحيات وسجل الإرسال على الخادم، ولا يحتوي التطبيق على مفاتيح إرسال إدارية.',
               style: TextStyle(fontSize: 12),
             ),
           ],
