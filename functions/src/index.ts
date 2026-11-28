@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, QueryDocumentSnapshot, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
-import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { logger } from "firebase-functions";
 
@@ -17,7 +17,7 @@ type Audience =
   | { type: "all_opted_in" }
   | { type: "user"; uid: string };
 
-function requireSignedIn(request: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
+function requireSignedIn(request: CallableRequest<unknown>): string {
   if (!request.auth?.uid) {
     throw new HttpsError("unauthenticated", "يجب تسجيل الدخول أولاً.");
   }
@@ -30,9 +30,9 @@ function hasNotificationRole(token: Record<string, unknown>): boolean {
     (roles.includes("admin") || roles.includes("notification_manager"));
 }
 
-function requireAdmin(request: { auth?: { uid: string; token: Record<string, unknown> } | null }): string {
+function requireAdmin(request: CallableRequest<unknown>): string {
   const uid = requireSignedIn(request);
-  if (!request.auth || !hasNotificationRole(request.auth.token)) {
+  if (!request.auth || !hasNotificationRole(request.auth.token as Record<string, unknown>)) {
     throw new HttpsError("permission-denied", "لا تملك صلاحية إدارة الإشعارات.");
   }
   return uid;
@@ -188,7 +188,7 @@ export const deliverNotificationCampaign = onDocumentCreated(
         ? db.collection("pushDevices").where("userUid", "==", audience.uid).where("enabled", "==", true)
         : db.collection("pushDevices").where("enabled", "==", true);
 
-      let cursor: FirebaseFirestore.QueryDocumentSnapshot | undefined;
+      let cursor: QueryDocumentSnapshot | undefined;
       while (true) {
         let page = query.orderBy("__name__").limit(500);
         if (cursor) page = page.startAfter(cursor);
@@ -198,6 +198,9 @@ export const deliverNotificationCampaign = onDocumentCreated(
         const tokens = devices.docs
           .map((doc) => ({ doc, token: doc.get("token") as string }))
           .filter((item) => typeof item.token === "string" && item.token.length > 0);
+        if (targetCount + tokens.length > 10_000) {
+          throw new Error("Audience exceeds the 10,000-device campaign safety limit.");
+        }
         targetCount += tokens.length;
         if (tokens.length === 0) continue;
 
@@ -211,18 +214,17 @@ export const deliverNotificationCampaign = onDocumentCreated(
         accepted += result.successCount;
         failed += result.failureCount;
         const batch = db.batch();
+        let pageInvalidTokens = 0;
         result.responses.forEach((response, index) => {
           const code = response.error?.code ?? "";
           if (code.includes("registration-token-not-registered") ||
               code.includes("invalid-registration-token")) {
             batch.delete(tokens[index].doc.ref);
             invalidTokens += 1;
+            pageInvalidTokens += 1;
           }
         });
-        if (invalidTokens > 0) await batch.commit();
-        if (targetCount > 10_000) {
-          throw new Error("Audience exceeds the 10,000-device campaign safety limit.");
-        }
+        if (pageInvalidTokens > 0) await batch.commit();
       }
 
       await campaignRef.update({
