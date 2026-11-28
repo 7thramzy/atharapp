@@ -61,14 +61,16 @@ class AthaarPushNotifications {
           });
           final devices = await FirebaseFirestore.instance.collection('pushDevices')
               .where('userUid', isEqualTo: user.uid).get();
-          final batch = FirebaseFirestore.instance.batch();
-          for (final device in devices.docs) {
-            batch.update(device.reference, {
-              'enabled': false,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
+          for (var offset = 0; offset < devices.docs.length; offset += 450) {
+            final batch = FirebaseFirestore.instance.batch();
+            for (final device in devices.docs.skip(offset).take(450)) {
+              batch.update(device.reference, {
+                'enabled': false,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            await batch.commit();
           }
-          if (devices.docs.isNotEmpty) await batch.commit();
         }
         _enabled = false;
         await _tokenSubscription?.cancel();
