@@ -213,7 +213,7 @@ export const deliverNotificationCampaign = onDocumentCreated(
           tokens: tokens.map((item) => item.token),
           notification: { title: campaign.title, body: campaign.body },
           data: { campaignId: event.params.campaignId, type: "admin_announcement" },
-          android: { priority: "high", notification: { channelId: "athaar_admin" } },
+          android: { priority: "high", notification: { channelId: "athaar_announcements" } },
           apns: { payload: { aps: { sound: "default" } } },
         });
         accepted += result.successCount;
