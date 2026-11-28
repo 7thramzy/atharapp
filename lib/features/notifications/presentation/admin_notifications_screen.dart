@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -29,8 +29,6 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   String? _error;
   List<Map<String, dynamic>> _campaigns = [];
 
-  FirebaseFunctions get _functions =>
-      FirebaseFunctions.instanceFor(region: 'us-central1');
 
   @override
   void initState() {
@@ -137,12 +135,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _loadCampaigns() async {
     try {
-      final result = await _functions
-          .httpsCallable('listNotificationCampaigns')
-          .call<Map<String, dynamic>>();
-      final data = Map<String, dynamic>.from(result.data);
-      final rows = (data['campaigns'] as List? ?? [])
-          .map((item) => Map<String, dynamic>.from(item as Map))
+      final snapshot = await FirebaseFirestore.instance
+          .collection('notificationCampaigns')
+          .orderBy('createdAt', descending: true)
+          .limit(50)
+          .get();
+      final rows = snapshot.docs
+          .map((doc) => <String, dynamic>{'id': doc.id, ...doc.data()})
           .toList();
       if (mounted) setState(() => _campaigns = rows);
     } catch (error) {
@@ -170,10 +169,19 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       final audience = _audience == 'user'
           ? {'type': 'user', 'uid': _targetUid.text.trim()}
           : {'type': 'all_opted_in'};
-      await _functions.httpsCallable('createNotificationCampaign').call<void>({
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
+      await FirebaseFirestore.instance.collection('notificationCampaigns').add({
         'title': _title.text.trim(),
         'body': _body.text.trim(),
         'audience': audience,
+        'status': 'queued',
+        'createdBy': user.uid,
+        'createdAt': FieldValue.serverTimestamp(),
+        'acceptedByFcm': 0,
+        'failedAtFcm': 0,
+        'targetCount': 0,
+        'resultNote': 'قبول FCM لا يثبت وصول الإشعار إلى الجهاز أو قراءته.',
       });
       _title.clear();
       _body.clear();
@@ -184,10 +192,6 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           const SnackBar(content: Text('تم تسجيل الإشعار في قائمة الإرسال.')),
         );
         await _loadCampaigns();
-      }
-    } on FirebaseFunctionsException catch (error) {
-      if (mounted) {
-        setState(() => _error = error.message ?? 'رفض الخادم طلب الإرسال.');
       }
     } catch (error) {
       if (mounted) {
