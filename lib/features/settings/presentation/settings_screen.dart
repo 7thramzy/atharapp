@@ -118,6 +118,11 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => context.push('/notifications'),
           ),
           _SettingsRow(
+            icon: Icons.admin_panel_settings_outlined,
+            title: 'إدارة إشعارات أثَر',
+            onTap: () => context.push('/admin/notifications'),
+          ),
+          _SettingsRow(
             icon: Icons.verified_user_outlined,
             title: 'الخصوصية والأمان',
             onTap: () => _showInfo(
