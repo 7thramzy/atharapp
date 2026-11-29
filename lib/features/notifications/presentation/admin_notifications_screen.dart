@@ -19,7 +19,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   final _password = TextEditingController();
   final _title = TextEditingController();
   final _body = TextEditingController();
-  final _targetUid = TextEditingController();
+  String? _targetUid;
+  List<Map<String, dynamic>> _recipients = [];
 
   String _audience = 'all_opted_in';
   bool _checking = true;
@@ -42,7 +43,6 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     _password.dispose();
     _title.dispose();
     _body.dispose();
-    _targetUid.dispose();
     super.dispose();
   }
 
@@ -90,7 +90,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         _authorized = allowed;
         _checking = false;
       });
-      if (allowed) await _loadCampaigns();
+      if (allowed) { await _loadCampaigns(); await _loadRecipients(); }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -118,6 +118,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       if (!mounted) return;
       setState(() => _authorized = true);
       await _loadCampaigns();
+      await _loadRecipients();
     } on FirebaseAuthException catch (error) {
       if (mounted) setState(() => _error = _authError(error.code));
     } catch (error) {
@@ -158,12 +159,52 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     }
   }
 
+  Future<void> _loadRecipients() async {
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('notificationRecipients').orderBy('label').limit(500).get();
+      if (!mounted) return;
+      setState(() => _recipients = snapshot.docs
+          .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()}).toList());
+    } catch (error) {
+      if (mounted) setState(() => _error = 'تعذر تحميل قائمة المستخدمين: $error');
+    }
+  }
+
+  Future<void> _cancelCampaign(Map<String, dynamic> campaign) async {
+    final id = campaign['id']?.toString();
+    if (id == null || campaign['status'] != 'queued') return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إلغاء الحملة؟'),
+        content: const Text('لن تُرسل هذه الحملة إذا بقيت في قائمة الانتظار.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إلغاء الحملة')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await FirebaseFirestore.instance.collection('notificationCampaigns').doc(id).update({
+        'status': 'cancelled', 'cancelledAt': FieldValue.serverTimestamp(),
+      });
+      await _loadCampaigns();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تم إلغاء الحملة قبل بدء إرسالها.')),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = 'تعذر إلغاء الحملة: $error');
+    }
+  }
+
   Future<void> _send() async {
     if (_title.text.trim().isEmpty || _body.text.trim().isEmpty) {
       setState(() => _error = 'أدخل عنوان الإشعار ونصه.');
       return;
     }
-    if (_audience == 'user' && _targetUid.text.trim().isEmpty) {
+    if (_audience == 'user' && (_targetUid == null || _targetUid!.isEmpty)) {
       setState(() => _error = 'أدخل معرّف المستخدم المستهدف.');
       return;
     }
@@ -174,7 +215,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     });
     try {
       final audience = _audience == 'user'
-          ? {'type': 'user', 'uid': _targetUid.text.trim()}
+          ? {'type': 'user', 'uid': _targetUid!}
           : {'type': 'all_opted_in'};
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) {
@@ -194,7 +235,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       });
       _title.clear();
       _body.clear();
-      _targetUid.clear();
+      _targetUid = null;
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -217,6 +258,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     'completed' => 'اكتمل قبول الإرسال',
     'completed_with_errors' => 'اكتمل مع أخطاء',
     'failed' => 'فشل',
+    'cancelled' => 'أُلغيت',
     _ => value ?? 'غير معروف',
   };
 
@@ -372,13 +414,18 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         ),
         if (_audience == 'user') ...[
           const SizedBox(height: 10),
-          TextField(
-            controller: _targetUid,
-            decoration: const InputDecoration(
-              labelText: 'Firebase Auth UID للمستخدم',
-              border: OutlineInputBorder(),
-            ),
+          DropdownButtonFormField<String>(
+            value: _targetUid,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'اختر المستخدم', border: OutlineInputBorder()),
+            items: _recipients.map((recipient) {
+              final uid = recipient['uid'] as String;
+              return DropdownMenuItem(value: uid, child: Text(recipient['label']?.toString() ?? uid, overflow: TextOverflow.ellipsis));
+            }).toList(),
+            onChanged: _busy ? null : (value) => setState(() => _targetUid = value),
           ),
+          if (_recipients.isEmpty)
+            const Padding(padding: EdgeInsets.only(top: 6), child: Text('لا توجد حسابات لديها أجهزة وافقت على استقبال الإشعارات بعد.')),
         ],
         const SizedBox(height: 12),
         FilledButton.icon(
@@ -426,7 +473,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                 'أخفق: ${item['failedAtFcm'] ?? 0}',
               ),
               isThreeLine: true,
-              trailing: const Icon(Icons.notifications_active_outlined),
+              trailing: item['status'] == 'queued' ? IconButton(tooltip: 'إلغاء الحملة', onPressed: () => _cancelCampaign(item), icon: const Icon(Icons.cancel_outlined)) : const Icon(Icons.notifications_active_outlined),
             ),
           ),
         ),
