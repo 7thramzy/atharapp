@@ -79,6 +79,58 @@ void main() {
     expect(items.every((item) => item['review_status'] == 'reviewed'), isTrue);
   });
 
+  test('OpenDua import includes every chapter and preserves repeat counts', () async {
+    final catalogue = <String, dynamic>{
+      'dataVersion': '0.0.4',
+      'counts': {'entries': 267},
+      'chapters': [
+        {'id': 'chapter-000081', 'title': 'دعاء الأسرة'},
+        {'id': 'chapter-000001', 'title': 'أذكار متنوعة'},
+      ],
+      'entries': List.generate(267, (index) {
+        final entryNumber = index + 1;
+        return <String, dynamic>{
+          'id': 'entry-${entryNumber.toString().padLeft(6, '0')}',
+          'chapterId': index == 0 ? 'chapter-000081' : 'chapter-000001',
+          'sourceReference': '$entryNumber',
+          'tags': ['home-and-family'],
+          'variations': [
+            {
+              'id': 'standard',
+              'steps': [
+                {
+                  'type': 'recitation',
+                  'items': [
+                    {
+                      'dua': {
+                        'id': 'dua-${entryNumber.toString().padLeft(6, '0')}',
+                        'arabic': 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                      },
+                      'times': 3,
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        };
+      }),
+    };
+
+    final imported = await store.importOpenDuaCatalogue(catalogue);
+    final items = await store.listAdhkar();
+
+    expect(imported, 267);
+    expect(items, hasLength(267));
+    final familyInvocation = items.firstWhere(
+      (item) => item['id'] == 'opendua-entry-000001-standard-dua-000001',
+    );
+    expect(familyInvocation['target'], 3);
+    expect(familyInvocation['verified'], isFalse);
+    expect(familyInvocation['review_status'], 'unreviewed');
+    expect(familyInvocation['source'], contains('دعاء الأسرة'));
+  });
+
   test(
     'reading completion awards points once per ayah per local day',
     () async {
