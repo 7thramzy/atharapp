@@ -473,7 +473,7 @@ class AthaarFeatureStore {
         );
         await db.customStatement(
           '''INSERT INTO adhkar_item_metadata(item_id, source_dataset, source_version, sort_order, is_favorite, review_status)
-             VALUES(?, 'OpenDua / Hisn al-Muslim', '0.0.4', ?, 0, 'sourced')
+             VALUES(?, 'OpenDua / Hisn al-Muslim', '0.0.4', ?, 0, 'unreviewed')
              ON CONFLICT(item_id) DO UPDATE SET source_dataset=excluded.source_dataset,
              source_version=excluded.source_version, sort_order=excluded.sort_order,
              review_status=excluded.review_status''',
