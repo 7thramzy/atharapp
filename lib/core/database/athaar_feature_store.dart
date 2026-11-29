@@ -465,7 +465,7 @@ class AthaarFeatureStore {
         );
         await db.customStatement(
           '''INSERT INTO adhkar_items(id, category_id, text_ar, target_count, source_reference, source_verified, created_at)
-             VALUES(?, ?, ?, ?, ?, 1, ?)
+             VALUES(?, ?, ?, ?, ?, 0, ?)
              ON CONFLICT(id) DO UPDATE SET category_id=excluded.category_id,
              text_ar=excluded.text_ar, source_reference=excluded.source_reference,
              source_verified=0''',
