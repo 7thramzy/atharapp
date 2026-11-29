@@ -84,7 +84,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       final user = FirebaseAuth.instance.currentUser;
       final allowed =
           user != null && !user.isAnonymous && await _hasAdminRole(user);
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
 
       setState(() {
         _authorized = allowed;
@@ -118,12 +120,16 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         await FirebaseAuth.instance.signOut();
         throw StateError('هذا الحساب لا يملك صلاحية إدارة الإشعارات.');
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _authorized = true);
       await _loadCampaigns();
       await _loadRecipients();
     } on FirebaseAuthException catch (error) {
-      if (mounted) setState(() => _error = _authError(error.code));
+      if (mounted) {
+        setState(() => _error = _authError(error.code));
+      }
     } catch (error) {
       if (mounted) {
         setState(() {
@@ -131,7 +137,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         });
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
   }
 
@@ -154,7 +162,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       final rows = snapshot.docs
           .map((doc) => <String, dynamic>{'id': doc.id, ...doc.data()})
           .toList();
-      if (mounted) setState(() => _campaigns = rows);
+      if (mounted) {
+        setState(() => _campaigns = rows);
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = 'تعذر تحميل سجل الإشعارات: $error');
@@ -166,7 +176,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     try {
       final snapshot = await FirebaseFirestore.instance
           .collection('notificationRecipients').orderBy('label').limit(500).get();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _recipients = snapshot.docs
           .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()}).toList());
     } catch (error) {
@@ -261,7 +273,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         setState(() => _error = 'تعذر إنشاء الإشعار: $error');
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() => _busy = false);
+      }
     }
   }
 
