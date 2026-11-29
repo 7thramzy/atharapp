@@ -88,3 +88,33 @@ Settings → Secrets and variables → Actions → New repository secret.
 - لا ترسل بيانات شخصية أو حساسة داخل نصوص الإشعارات.
 - تخضع الخدمة لحصص Spark وFCM وGitHub Actions. لا يوجد ضمان إرسال فوري أو غير محدود.
 - اختبر Android وiOS على أجهزة فعلية. إشعارات iOS لن تعمل قبل إعداد APNs.
+
+
+## إعداد لوحة إدارة الويب (من دون Web Push)
+
+لوحة الويب مخصصة للإدارة فقط. حملات الإشعارات التي تنشئها تُكتب في مجموعة `notificationCampaigns` نفسها، ثم يعالجها GitHub Actions ويرسلها إلى أجهزة Android وiOS عبر Firebase Cloud Messaging. لا يحتاج هذا المسار إلى VAPID أو Browser Service Worker.
+
+1. سجّل تطبيق Web في مشروع Firebase الحالي `qrcode-4be6b` وانسخ قيم SDK Config العامة.
+2. فعّل Email/Password من Authentication → Sign-in method.
+3. أضف نطاق الموقع المنشور و`localhost` إلى Authentication → Settings → Authorized domains عند الحاجة.
+4. في GitHub افتح Settings → Secrets and variables → Actions → Variables، وأضف متغيرات المستودع التالية من إعدادات تطبيق Firebase Web:
+
+| GitHub Variable | Firebase Web Config |
+| --- | --- |
+| `ATHAAR_FIREBASE_API_KEY` | `apiKey` |
+| `ATHAAR_FIREBASE_APP_ID` | `appId` |
+| `ATHAAR_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId` |
+| `ATHAAR_FIREBASE_PROJECT_ID` | `projectId` |
+| `ATHAAR_FIREBASE_AUTH_DOMAIN` | `authDomain` |
+| `ATHAAR_FIREBASE_STORAGE_BUCKET` | `storageBucket` (اختياري) |
+| `ATHAAR_FIREBASE_MEASUREMENT_ID` | `measurementId` (اختياري) |
+
+هذه قيم إعداد عميل Firebase العامة، وليست Service Account credentials. لا تضف أي JSON خاص أو private key إلى متغيرات البناء.
+
+5. بعد إضافة المتغيرات، أعد تشغيل Flutter CI. سينتج artifact باسم `athaar-web-build`.
+6. أنشئ حساب المدير في Firebase Authentication، ثم امنحه custom claim إداريًا من بيئة موثوقة باستخدام Admin SDK. لا يمكن للمستخدم منح نفسه الصلاحية من الواجهة.
+7. انشر قواعد Firestore والفهارس من ملفات المستودع بعد مراجعتها، ثم اختبر تسجيل الدخول وإنشاء حملة وظهورها في السجل.
+
+يتطلب بناء Drift على الويب ملفي `sqlite3.wasm` و`drift_worker.js` المطابقين لإصدار Drift المثبت في `pubspec.lock`. يجلبهما CI من إصدار Drift المثبت بدل حفظ ملفات ثنائية كبيرة في المستودع.
+
+لا يتم تفعيل Browser Push في هذه المرحلة؛ المتصفح هنا لوحة إدارة، وليس جهاز استقبال لحملات FCM.
