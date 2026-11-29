@@ -30,7 +30,6 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   String? _error;
   List<Map<String, dynamic>> _campaigns = [];
 
-
   @override
   void initState() {
     super.initState();
@@ -259,7 +258,6 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         ? _loginView()
         : _adminView(),
   );
-
 
   Widget _configurationView() => ListView(
     padding: const EdgeInsets.all(24),
