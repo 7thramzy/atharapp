@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/athaar_feature_store.dart';
@@ -74,5 +76,27 @@ Future<void> _ensureBundledQuran(AppDatabase database) async {
 Future<void> _ensureBundledAdhkar(AppDatabase database) async {
   const assetPath = 'assets/content/adhkar/seed-v1.json';
   final sourceJson = await rootBundle.loadString(assetPath);
-  await AthaarFeatureStore(database).importBundledAdhkar(sourceJson);
+  final store = AthaarFeatureStore(database);
+  await store.importBundledAdhkar(sourceJson);
+
+  const version = '0.0.4';
+  if (await database.readMetadata('opendua_version') == version) return;
+
+  // First online launch downloads the complete, version-pinned catalogue.
+  // Drift keeps it locally so the library remains available offline afterward.
+  try {
+    final response = await http
+        .get(Uri.parse('https://opendua.org/v0.0.4/catalogue.json'))
+        .timeout(const Duration(seconds: 12));
+    if (response.statusCode != 200) {
+      throw HttpException('OpenDua returned HTTP ${response.statusCode}.');
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes))
+        as Map<String, dynamic>;
+    await store.importOpenDuaCatalogue(decoded);
+    await database.saveMetadata(key: 'opendua_version', value: version);
+  } catch (error) {
+    // Keep startup available offline; retry the import on the next launch.
+    debugPrint('OpenDua import deferred until an internet connection is available: $error');
+  }
 }
