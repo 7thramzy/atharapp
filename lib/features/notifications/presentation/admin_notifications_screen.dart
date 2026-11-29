@@ -90,7 +90,10 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         _authorized = allowed;
         _checking = false;
       });
-      if (allowed) { await _loadCampaigns(); await _loadRecipients(); }
+      if (allowed) {
+        await _loadCampaigns();
+        await _loadRecipients();
+      }
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -167,13 +170,17 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       setState(() => _recipients = snapshot.docs
           .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()}).toList());
     } catch (error) {
-      if (mounted) setState(() => _error = 'تعذر تحميل قائمة المستخدمين: $error');
+      if (mounted) {
+        setState(() => _error = 'تعذر تحميل قائمة المستخدمين: $error');
+      }
     }
   }
 
   Future<void> _cancelCampaign(Map<String, dynamic> campaign) async {
     final id = campaign['id']?.toString();
-    if (id == null || campaign['status'] != 'queued') return;
+    if (id == null || campaign['status'] != 'queued') {
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -185,17 +192,23 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true) {
+      return;
+    }
     try {
       await FirebaseFirestore.instance.collection('notificationCampaigns').doc(id).update({
         'status': 'cancelled', 'cancelledAt': FieldValue.serverTimestamp(),
       });
       await _loadCampaigns();
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم إلغاء الحملة قبل بدء إرسالها.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تم إلغاء الحملة قبل بدء إرسالها.')),
+        );
+      }
     } catch (error) {
-      if (mounted) setState(() => _error = 'تعذر إلغاء الحملة: $error');
+      if (mounted) {
+        setState(() => _error = 'تعذر إلغاء الحملة: $error');
+      }
     }
   }
 
