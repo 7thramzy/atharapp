@@ -373,9 +373,10 @@ class AthaarFeatureStore {
 
   /// Imports the pinned OpenDua catalogue into the offline Drift store.
   Future<int> importOpenDuaCatalogue(Map<String, dynamic> decoded) async {
+    final counts = decoded['counts'];
     if (decoded['dataVersion'] != '0.0.4' ||
-        decoded['counts'] is! Map ||
-        (decoded['counts']['entries'] as num?) != 267 ||
+        counts is! Map<String, dynamic> ||
+        counts['entries'] != 267 ||
         decoded['entries'] is! List ||
         decoded['chapters'] is! List) {
       throw const FormatException('Unsupported OpenDua catalogue version or shape.');
@@ -405,8 +406,6 @@ class AthaarFeatureStore {
     var imported = 0;
     await db.transaction(() async {
       for (final entry in (decoded['entries'] as List).cast<Map<String, dynamic>>()) {
-        // Exclude the adult-only chapter from this general-audience app.
-        if (entry['chapterId'] == 'chapter-000081') continue;
         final parts = <String>[];
         void addArabic(Object? value) {
           if (value is String && value.trim().isNotEmpty &&
@@ -448,14 +447,14 @@ class AthaarFeatureStore {
             ? (entry['tags'] as List).whereType<String>().toList()
             : <String>[];
         final tag = tags.isEmpty ? 'general' : tags.first;
-        final categoryId = 'opendua-' + tag;
+        final categoryId = 'opendua-$tag';
         final categoryAr = categoryNames[tag] ?? 'أذكار متنوعة';
         final chapter = chapters[entry['chapterId']];
         final chapterTitle = chapter?['title']?.toString() ?? 'أذكار متنوعة';
         final sourceNumber = entry['sourceReference']?.toString() ?? '';
-        final source = 'حصن المسلم، ' + chapterTitle +
-            (sourceNumber.isEmpty ? '' : ' — رقم ' + sourceNumber);
-        final id = 'opendua-' + (entry['id']?.toString() ?? '');
+        final source = 'حصن المسلم، $chapterTitle'
+            '${sourceNumber.isEmpty ? '' : ' — رقم $sourceNumber'}';
+        final id = 'opendua-${entry['id']?.toString() ?? ''}';
         final body = parts.join('\n\n');
         await db.customStatement(
           'INSERT OR IGNORE INTO adhkar_categories(id, name_ar, name_en) VALUES(?, ?, ?)',
@@ -480,7 +479,9 @@ class AthaarFeatureStore {
         imported++;
       }
     });
-    if (imported < 150) throw FormatException('OpenDua import unexpectedly small: ' + imported.toString());
+    if (imported < 150) {
+      throw FormatException('OpenDua import unexpectedly small: $imported');
+    }
     return imported;
   }
 
