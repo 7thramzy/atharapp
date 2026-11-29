@@ -456,8 +456,7 @@ class AthaarFeatureStore {
         final source = 'حصن المسلم، ' + chapterTitle +
             (sourceNumber.isEmpty ? '' : ' — رقم ' + sourceNumber);
         final id = 'opendua-' + (entry['id']?.toString() ?? '');
-        final title = entry['title']?.toString() ?? chapterTitle;
-        final body = title + '\n\n' + parts.join('\n');
+        final body = parts.join('\n\n');
         await db.customStatement(
           'INSERT OR IGNORE INTO adhkar_categories(id, name_ar, name_en) VALUES(?, ?, ?)',
           [categoryId, categoryAr, tag],
