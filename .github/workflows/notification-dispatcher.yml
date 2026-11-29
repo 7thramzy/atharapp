@@ -1,0 +1,40 @@
+name: Athaar notification dispatcher
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: athaar-notification-dispatcher
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Authenticate to Google Cloud without service-account keys
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install worker dependencies
+        working-directory: worker/notifications
+        run: npm install --omit=dev
+      - name: Dispatch queued FCM campaigns
+        working-directory: worker/notifications
+        env:
+          FIREBASE_PROJECT_ID: qrcode-4be6b
+        run: npm run dispatch

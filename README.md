@@ -14,7 +14,7 @@
 | Local database | Drift + SQLite |
 | UI | Material 3, Athaar design tokens |
 | Languages | Arabic first, English next |
-| Backend | Deferred; no Supabase or Laravel integration yet |
+| Backend | Firebase Spark + Firestore + FCM; GitHub Actions OIDC dispatcher (no billing account) |
 | Development | GitHub Codespaces |
 | CI | GitHub Actions |
 | Store builds | Codemagic or equivalent cloud build service (later) |
@@ -34,6 +34,7 @@ M1 is merged to main. M2/M3 now include the offline Quran reader foundation (wai
 - [Content sources and licenses](docs/CONTENT_SOURCES.md)
 - [Security and governance](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
+- [Free notification backend setup](docs/free-notification-backend.md)
 - [Agent workflow](docs/AGENT_WORKFLOW.md)
 - [Parallel work board](docs/agents/WORK_BOARD.md)
 - [Project status](docs/STATUS.md)
@@ -69,4 +70,4 @@ See [Content sources](docs/CONTENT_SOURCES.md). Do not add religious content ass
 
 ## Project boundaries
 
-No Supabase project, cloud authentication, payment SDK, user-uploaded voice storage, signing credentials, or store submission is part of M1.
+No Supabase project, payment SDK, user-uploaded voice storage, signing credentials, or store submission is part of M1. Firebase Authentication, Firestore and FCM are used only for explicitly opted-in remote announcements; the local Quran and worship features remain usable without an account.

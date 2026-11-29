@@ -30,8 +30,8 @@ env:
   ATHAAR_VERSION: "0.3.0"
 
 jobs:
-  firebase-functions:
-    name: Build secure notification backend
+  notification-worker:
+    name: Validate free FCM notification worker
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -41,14 +41,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: functions/package.json
-      - name: Install Functions dependencies
-        working-directory: functions
-        run: npm install --no-audit --no-fund
-      - name: Compile Firebase Functions
-        working-directory: functions
-        run: npm run build
+      - name: Install worker dependencies
+        working-directory: worker/notifications
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Check worker syntax
+        working-directory: worker/notifications
+        run: node --check dispatch.mjs
 
   acquire-quran-source:
     name: Acquire official Tanzil Uthmani v1.1 source
@@ -565,3 +563,105 @@ jobs:
           path: build/web/
           if-no-files-found: error
           retention-days: 14
+
+  web-build:
+    name: Flutter Web build
+    runs-on: ubuntu-latest
+    needs: [quality, acquire-quran-source]
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download official Quran dataset for build
+        uses: actions/download-artifact@v4
+        with:
+          name: athaar-tanzil-uthmani-v1.1-source
+          path: build/tanzil-acquisition
+      - name: Stage bundled Quran asset
+        run: |
+          mkdir -p assets/content/quran
+          cp build/tanzil-acquisition/tanzil-uthmani-v1.1.json assets/content/quran/
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Download Drift web runtime matching pubspec.lock
+        run: |
+          set -euo pipefail
+          mkdir -p web
+          curl --fail --location --retry 3 \
+            https://github.com/simolus3/drift/releases/download/drift-2.35.4/sqlite3.wasm \
+            --output web/sqlite3.wasm
+          curl --fail --location --retry 3 \
+            https://github.com/simolus3/drift/releases/download/drift-2.35.4/drift_worker.js \
+            --output web/drift_worker.js
+      - name: Resolve dependencies and generate Drift code
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+      - name: Build browser application
+        run: |
+          flutter build web --release \
+            --dart-define=FIREBASE_API_KEY="${{ vars.ATHAAR_FIREBASE_API_KEY }}" \
+            --dart-define=FIREBASE_APP_ID="${{ vars.ATHAAR_FIREBASE_APP_ID }}" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="${{ vars.ATHAAR_FIREBASE_MESSAGING_SENDER_ID }}" \
+            --dart-define=FIREBASE_PROJECT_ID="${{ vars.ATHAAR_FIREBASE_PROJECT_ID }}" \
+            --dart-define=FIREBASE_AUTH_DOMAIN="${{ vars.ATHAAR_FIREBASE_AUTH_DOMAIN }}" \
+            --dart-define=FIREBASE_STORAGE_BUCKET="${{ vars.ATHAAR_FIREBASE_STORAGE_BUCKET }}" \
+            --dart-define=FIREBASE_MEASUREMENT_ID="${{ vars.ATHAAR_FIREBASE_MEASUREMENT_ID }}"
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: athaar-web-build
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 14
+
+  deploy-web:
+    name: Deploy Athaar admin web to Firebase Hosting
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    needs: [web-build]
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Download built web app
+        uses: actions/download-artifact@v4
+        with:
+          name: athaar-web-build
+          path: build/web/
+      - name: Verify Firebase Web configuration is present
+        env:
+          FIREBASE_API_KEY: ${{ vars.ATHAAR_FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.ATHAAR_FIREBASE_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ vars.ATHAAR_FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.ATHAAR_FIREBASE_PROJECT_ID }}
+          FIREBASE_AUTH_DOMAIN: ${{ vars.ATHAAR_FIREBASE_AUTH_DOMAIN }}
+        run: |
+          set -euo pipefail
+          for name in FIREBASE_API_KEY FIREBASE_APP_ID FIREBASE_MESSAGING_SENDER_ID FIREBASE_PROJECT_ID FIREBASE_AUTH_DOMAIN; do
+            if [[ -z "${!name}" ]]; then
+              echo "Missing GitHub Actions variable: ATHAAR_${name}"
+              exit 1
+            fi
+          done
+      - name: Authenticate to Google Cloud using Workload Identity Federation
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          create_credentials_file: true
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Deploy static web app to Firebase Hosting
+        run: |
+          npm install --global firebase-tools
+          firebase deploy --only hosting --project qrcode-4be6b --non-interactive

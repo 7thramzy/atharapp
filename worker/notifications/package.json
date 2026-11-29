@@ -1,0 +1,8 @@
+{
+  "name": "athaar-free-notification-dispatcher",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22" },
+  "scripts": { "dispatch": "node dispatch.mjs" },
+  "dependencies": { "firebase-admin": "13.6.0" }
+}

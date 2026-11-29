@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:athaar/core/firebase/athaar_firebase.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,11 +26,10 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   bool _authorized = false;
   bool _busy = false;
   bool _supported = true;
+  bool _configurationMissing = false;
   String? _error;
   List<Map<String, dynamic>> _campaigns = [];
 
-  FirebaseFunctions get _functions =>
-      FirebaseFunctions.instanceFor(region: 'us-central1');
 
   @override
   void initState() {
@@ -57,7 +56,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _checkSession() async {
     final supported =
-        !kIsWeb &&
+        kIsWeb ||
         [
           TargetPlatform.android,
           TargetPlatform.iOS,
@@ -73,8 +72,15 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     }
 
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
+      final firebaseReady = await AthaarFirebase.initialize();
+      if (!firebaseReady) {
+        if (mounted) {
+          setState(() {
+            _configurationMissing = true;
+            _checking = false;
+          });
+        }
+        return;
       }
       final user = FirebaseAuth.instance.currentUser;
       final allowed =
@@ -137,12 +143,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _loadCampaigns() async {
     try {
-      final result = await _functions
-          .httpsCallable('listNotificationCampaigns')
-          .call<Map<String, dynamic>>();
-      final data = Map<String, dynamic>.from(result.data);
-      final rows = (data['campaigns'] as List? ?? [])
-          .map((item) => Map<String, dynamic>.from(item as Map))
+      final snapshot = await FirebaseFirestore.instance
+          .collection('notificationCampaigns')
+          .orderBy('createdAt', descending: true)
+          .limit(50)
+          .get();
+      final rows = snapshot.docs
+          .map((doc) => <String, dynamic>{'id': doc.id, ...doc.data()})
           .toList();
       if (mounted) setState(() => _campaigns = rows);
     } catch (error) {
@@ -170,10 +177,21 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       final audience = _audience == 'user'
           ? {'type': 'user', 'uid': _targetUid.text.trim()}
           : {'type': 'all_opted_in'};
-      await _functions.httpsCallable('createNotificationCampaign').call<void>({
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
+      }
+      await FirebaseFirestore.instance.collection('notificationCampaigns').add({
         'title': _title.text.trim(),
         'body': _body.text.trim(),
         'audience': audience,
+        'status': 'queued',
+        'createdBy': user.uid,
+        'createdAt': FieldValue.serverTimestamp(),
+        'acceptedByFcm': 0,
+        'failedAtFcm': 0,
+        'targetCount': 0,
+        'resultNote': 'قبول FCM لا يثبت وصول الإشعار إلى الجهاز أو قراءته.',
       });
       _title.clear();
       _body.clear();
@@ -184,10 +202,6 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           const SnackBar(content: Text('تم تسجيل الإشعار في قائمة الإرسال.')),
         );
         await _loadCampaigns();
-      }
-    } on FirebaseFunctionsException catch (error) {
-      if (mounted) {
-        setState(() => _error = error.message ?? 'رفض الخادم طلب الإرسال.');
       }
     } catch (error) {
       if (mounted) {
@@ -235,13 +249,37 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                'لوحة إدارة الإشعارات متاحة حالياً على Android وiOS فقط.',
+                'لوحة إدارة الإشعارات متاحة على الويب وAndroid وiOS.',
               ),
             ),
           )
+        : _configurationMissing
+        ? _configurationView()
         : !_authorized
         ? _loginView()
         : _adminView(),
+  );
+
+
+  Widget _configurationView() => ListView(
+    padding: const EdgeInsets.all(24),
+    children: const [
+      Icon(Icons.cloud_off_outlined, size: 52),
+      SizedBox(height: 16),
+      Text(
+        'إعداد Firebase Web غير مكتمل',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+      ),
+      SizedBox(height: 12),
+      Text(
+        'أضف إعدادات تطبيق Firebase Web إلى متغيرات البناء '
+        'FIREBASE_API_KEY وFIREBASE_APP_ID و'
+        'FIREBASE_MESSAGING_SENDER_ID وFIREBASE_PROJECT_ID '
+        'وFIREBASE_AUTH_DOMAIN، ثم أعد بناء الموقع.',
+        textAlign: TextAlign.center,
+      ),
+    ],
   );
 
   Widget _loginView() => ListView(

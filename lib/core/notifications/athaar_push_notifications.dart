@@ -1,57 +1,51 @@
-// FCM registration tokens are required by the Admin SDK multicast sender.
-// The newer Firebase Installation ID is not accepted by that send API yet.
 // ignore_for_file: deprecated_member_use
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:athaar/core/notifications/athaar_notifications.dart';
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-/// Optional remote announcements. Device tokens are registered only after opt-in.
+/// Optional remote announcements. Registration occurs only after explicit opt-in.
 class AthaarPushNotifications {
   AthaarPushNotifications._();
   static bool _ready = false;
   static bool _enabled = false;
   static bool _listening = false;
   static StreamSubscription<String>? _tokenSubscription;
-  static FirebaseFunctions get _functions =>
-      FirebaseFunctions.instanceFor(region: 'us-central1');
 
   static Future<bool> initialize() async {
-    if (kIsWeb ||
-        ![
-          TargetPlatform.android,
-          TargetPlatform.iOS,
-        ].contains(defaultTargetPlatform)) {
+    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform)) {
       return false;
     }
-    if (_ready) return true;
+    if (_ready) {
+      return true;
+    }
     try {
-      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp();
+      }
       try {
         await AthaarNotifications.initialize();
       } catch (_) {
-        /* FCM remains usable without local foreground rendering. */
+        // FCM remains usable without local foreground rendering.
       }
       final messaging = FirebaseMessaging.instance;
-      await messaging.setForegroundNotificationPresentationOptions(
-        alert: false,
-        badge: false,
-        sound: false,
-      );
+      await messaging.setForegroundNotificationPresentationOptions(alert: false, badge: false, sound: false);
       if (!_listening) {
         FirebaseMessaging.onMessage.listen((message) {
           final notification = message.notification;
-          if (notification == null) return;
-          unawaited(
-            AthaarNotifications.showAdminBroadcast(
-              title: notification.title ?? 'إشعار من أثَر',
-              body: notification.body ?? '',
-            ),
-          );
+          if (notification == null) {
+            return;
+          }
+          unawaited(AthaarNotifications.showAdminBroadcast(
+            title: notification.title ?? 'إشعار من أثَر',
+            body: notification.body ?? '',
+          ));
         });
         _listening = true;
       }
@@ -63,28 +57,41 @@ class AthaarPushNotifications {
   }
 
   static Future<bool> setBroadcastEnabled(bool enabled) async {
-    if (!_ready && !await initialize()) return false;
+    if (!_ready && !await initialize()) {
+      return false;
+    }
     try {
       final messaging = FirebaseMessaging.instance;
       if (!enabled) {
-        await _functions.httpsCallable('setPushPreference').call<void>({
-          'enabled': false,
-        });
-        await messaging.unsubscribeFromTopic('athaar_all');
+        final user = FirebaseAuth.instance.currentUser;
+        if (user != null) {
+          await FirebaseFirestore.instance.collection('pushPreferences').doc(user.uid).set({
+            'enabled': false,
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+          final devices = await FirebaseFirestore.instance.collection('pushDevices')
+              .where('userUid', isEqualTo: user.uid).get();
+          for (var offset = 0; offset < devices.docs.length; offset += 450) {
+            final batch = FirebaseFirestore.instance.batch();
+            for (final device in devices.docs.skip(offset).take(450)) {
+              batch.update(device.reference, {
+                'enabled': false,
+                'updatedAt': FieldValue.serverTimestamp(),
+              });
+            }
+            await batch.commit();
+          }
+        }
         _enabled = false;
         await _tokenSubscription?.cancel();
         _tokenSubscription = null;
         return true;
       }
+
       if (FirebaseAuth.instance.currentUser == null) {
         await FirebaseAuth.instance.signInAnonymously();
       }
-      final settings = await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-        provisional: false,
-      );
+      final settings = await messaging.requestPermission(alert: true, badge: true, sound: true, provisional: false);
       if (settings.authorizationStatus != AuthorizationStatus.authorized) {
         return false;
       }
@@ -101,8 +108,11 @@ class AthaarPushNotifications {
           return false;
         }
       }
-      await _functions.httpsCallable('setPushPreference').call<void>({
+
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+      await FirebaseFirestore.instance.collection('pushPreferences').doc(uid).set({
         'enabled': true,
+        'updatedAt': FieldValue.serverTimestamp(),
       });
       final token = await messaging.getToken();
       if (token == null || token.isEmpty) {
@@ -112,7 +122,9 @@ class AthaarPushNotifications {
       _enabled = true;
       await _tokenSubscription?.cancel();
       _tokenSubscription = messaging.onTokenRefresh.listen((nextToken) {
-        if (_enabled) unawaited(_registerToken(nextToken));
+        if (_enabled) {
+          unawaited(_registerToken(nextToken));
+        }
       });
       return true;
     } catch (_) {
@@ -121,9 +133,17 @@ class AthaarPushNotifications {
   }
 
   static Future<void> _registerToken(String token) async {
-    await _functions.httpsCallable('registerPushDevice').call<void>({
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      throw StateError('Push registration requires an authenticated user.');
+    }
+    final tokenId = sha256.convert(utf8.encode(token)).toString();
+    await FirebaseFirestore.instance.collection('pushDevices').doc(tokenId).set({
       'token': token,
+      'userUid': user.uid,
+      'enabled': true,
       'platform': defaultTargetPlatform.name,
-    });
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
   }
 }
