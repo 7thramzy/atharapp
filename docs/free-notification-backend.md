@@ -118,3 +118,22 @@ Settings → Secrets and variables → Actions → New repository secret.
 يتطلب بناء Drift على الويب ملفي `sqlite3.wasm` و`drift_worker.js` المطابقين لإصدار Drift المثبت في `pubspec.lock`. يجلبهما CI من إصدار Drift المثبت بدل حفظ ملفات ثنائية كبيرة في المستودع.
 
 لا يتم تفعيل Browser Push في هذه المرحلة؛ المتصفح هنا لوحة إدارة، وليس جهاز استقبال لحملات FCM.
+
+
+## Firebase Hosting deployment for the web admin
+
+Firebase Hosting is the selected host for the browser admin console because it keeps hosting, Authentication and Firestore within the existing Firebase project. The Flutter Web build is deployed only when a maintainer manually runs the Flutter CI workflow on `main`.
+
+Before the first deployment:
+
+1. Register the Firebase Web app and add the public Web SDK values as GitHub Actions repository variables:
+   `ATHAAR_FIREBASE_API_KEY`, `ATHAAR_FIREBASE_APP_ID`,
+   `ATHAAR_FIREBASE_MESSAGING_SENDER_ID`, `ATHAAR_FIREBASE_PROJECT_ID`,
+   `ATHAAR_FIREBASE_AUTH_DOMAIN`. Optional values:
+   `ATHAAR_FIREBASE_STORAGE_BUCKET` and `ATHAAR_FIREBASE_MEASUREMENT_ID`.
+2. Add `roles/firebasehosting.admin` to the existing WIF-bound deployment service account. Keep the existing narrowly scoped Firestore/FCM permissions needed by the notification worker.
+3. Ensure the WIF provider permits the repository's `main` branch, and set repository secrets `GCP_WIF_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+4. Enable Firebase Hosting for project `qrcode-4be6b` if the Console prompts for initial setup.
+5. In GitHub Actions, run **Flutter CI** using the `main` branch. The deploy job is manual-only and will stop if required Web config variables are missing.
+
+The site is a management console, not a Web Push client. It creates Firestore campaigns; the existing GitHub Actions dispatcher sends FCM notifications to opted-in Android/iOS devices. No VAPID key or browser push service worker is part of this deployment.
