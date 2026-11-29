@@ -64,7 +64,7 @@ class AboutScreen extends StatelessWidget {
             title: 'الأذكار والأوراد — OpenDua / حصن المسلم v0.0.4',
             status: 'مُدمج محلياً بعد أول تنزيل ناجح؛ متاح دون اتصال بعد الاستيراد',
             statusColor: Colors.green,
-            description: 'تعتمد مكتبة الأذكار على بيانات OpenDua المبنية على حصن المسلم لسعيد بن علي بن وهف القحطاني. يضم الإصدار 267 مدخلاً ضمن 132 باباً؛ يستورد أثَر النصوص العربية القابلة للقراءة ويخزنها في قاعدة Drift المحلية. لا يستخدم التطبيق تسجيلات OpenDua الصوتية حالياً. استُبعد باب الدعاء الخاص بالعلاقة الزوجية من مكتبة التطبيق العامة. لا يدّعي OpenDua ملكية النصوص الدينية الأصلية.',
+            description: 'تعتمد مكتبة الأذكار على بيانات OpenDua المبنية على حصن المسلم لسعيد بن علي بن وهف القحطاني. يضم الإصدار 267 مدخلاً ضمن 132 باباً؛ يستورد أثَر النصوص العربية القابلة للقراءة ويخزنها في قاعدة Drift المحلية. لا يستخدم التطبيق تسجيلات OpenDua الصوتية حالياً. يشمل الإصدار جميع الأبواب، بما فيها باب الدعاء الخاص بالحياة الزوجية، مع عرض نص الدعاء العربي دون تفاصيل غير لازمة. لا يدّعي OpenDua ملكية النصوص الدينية الأصلية.',
             attribution: 'OpenDua dataset v0.0.4 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa\'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.',
             onOpen: () => _open(context, 'https://opendua.org/licence/data'),
             secondaryUrl: 'https://opendua.org/v0.0.4/catalogue.json',
