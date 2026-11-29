@@ -415,7 +415,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         if (_audience == 'user') ...[
           const SizedBox(height: 10),
           DropdownButtonFormField<String>(
-            value: _targetUid,
+            initialValue: _targetUid,
             isExpanded: true,
             decoration: const InputDecoration(labelText: 'اختر المستخدم', border: OutlineInputBorder()),
             items: _recipients.map((recipient) {
