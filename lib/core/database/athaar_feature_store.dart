@@ -371,6 +371,120 @@ class AthaarFeatureStore {
     });
   }
 
+  /// Imports the pinned OpenDua catalogue into the offline Drift store.
+  Future<int> importOpenDuaCatalogue(Map<String, dynamic> decoded) async {
+    if (decoded['dataVersion'] != '0.0.4' ||
+        decoded['counts'] is! Map ||
+        (decoded['counts']['entries'] as num?) != 267 ||
+        decoded['entries'] is! List ||
+        decoded['chapters'] is! List) {
+      throw const FormatException('Unsupported OpenDua catalogue version or shape.');
+    }
+    const categoryNames = <String, String>{
+      'morning-and-evening': 'أذكار الصباح والمساء',
+      'sleep-and-waking': 'أذكار النوم والاستيقاظ',
+      'prayer-and-the-masjid': 'أذكار الصلاة والمسجد',
+      'wudu-and-purification': 'أذكار الطهارة والوضوء',
+      'home-and-family': 'أذكار المنزل والأسرة',
+      'food-and-drink': 'أذكار الطعام والشراب',
+      'travel': 'أذكار السفر',
+      'protection-and-refuge': 'الاستعاذة والحفظ',
+      'forgiveness-and-repentance': 'الاستغفار والتوبة',
+      'dhikr-and-praise': 'ذكر الله والثناء عليه',
+      'illness-and-healing': 'أذكار المرض والشفاء',
+      'gatherings-and-greetings': 'أذكار المجالس والتحية',
+      'knowledge-and-guidance': 'أذكار العلم والهداية',
+      'provision-and-debt': 'الرزق وقضاء الدين',
+      'hajj-and-umrah': 'أذكار الحج والعمرة',
+      'weather-and-nature': 'أذكار المطر والرياح',
+    };
+    final chapters = <String, Map<String, dynamic>>{
+      for (final value in (decoded['chapters'] as List))
+        if (value is Map<String, dynamic>) value['id'] as String: value,
+    };
+    var imported = 0;
+    await db.transaction(() async {
+      for (final entry in (decoded['entries'] as List).cast<Map<String, dynamic>>()) {
+        // Exclude the adult-only chapter from this general-audience app.
+        if (entry['chapterId'] == 'chapter-000081') continue;
+        final parts = <String>[];
+        void addArabic(Object? value) {
+          if (value is String && value.trim().isNotEmpty &&
+              RegExp(r'[\u0600-\u06FF]').hasMatch(value) &&
+              !parts.contains(value.trim())) {
+            parts.add(value.trim());
+          }
+        }
+        final variations = entry['variations'];
+        if (variations is List) {
+          for (final variation in variations.whereType<Map<String, dynamic>>()) {
+            final steps = variation['steps'];
+            if (steps is! List) continue;
+            for (final step in steps.whereType<Map<String, dynamic>>()) {
+              if (step['type'] == 'narration') continue;
+              final items = step['items'];
+              if (items is List) {
+                for (final item in items.whereType<Map<String, dynamic>>()) {
+                  final dua = item['dua'];
+                  if (dua is Map<String, dynamic>) addArabic(dua['arabic']);
+                }
+              } else if (step['type'] == 'instruction' || step['type'] == 'recitation') {
+                addArabic(step['arabic']);
+              }
+            }
+          }
+        }
+        final steps = entry['steps'];
+        if (steps is List) {
+          for (final step in steps.whereType<Map<String, dynamic>>()) {
+            if (step['type'] == 'narration') continue;
+            if (step['type'] == 'instruction' || step['type'] == 'recitation') {
+              addArabic(step['arabic']);
+            }
+          }
+        }
+        if (parts.isEmpty) continue;
+        final tags = entry['tags'] is List
+            ? (entry['tags'] as List).whereType<String>().toList()
+            : <String>[];
+        final tag = tags.isEmpty ? 'general' : tags.first;
+        final categoryId = 'opendua-' + tag;
+        final categoryAr = categoryNames[tag] ?? 'أذكار متنوعة';
+        final chapter = chapters[entry['chapterId']];
+        final chapterTitle = chapter?['title']?.toString() ?? 'أذكار متنوعة';
+        final sourceNumber = entry['sourceReference']?.toString() ?? '';
+        final source = 'حصن المسلم، ' + chapterTitle +
+            (sourceNumber.isEmpty ? '' : ' — رقم ' + sourceNumber);
+        final id = 'opendua-' + (entry['id']?.toString() ?? '');
+        final title = entry['title']?.toString() ?? chapterTitle;
+        final body = title + '\n\n' + parts.join('\n');
+        await db.customStatement(
+          'INSERT OR IGNORE INTO adhkar_categories(id, name_ar, name_en) VALUES(?, ?, ?)',
+          [categoryId, categoryAr, tag],
+        );
+        await db.customStatement(
+          '''INSERT INTO adhkar_items(id, category_id, text_ar, target_count, source_reference, source_verified, created_at)
+             VALUES(?, ?, ?, 1, ?, 1, ?)
+             ON CONFLICT(id) DO UPDATE SET category_id=excluded.category_id,
+             text_ar=excluded.text_ar, source_reference=excluded.source_reference,
+             source_verified=1''',
+          [id, categoryId, body, source, _now],
+        );
+        await db.customStatement(
+          '''INSERT INTO adhkar_item_metadata(item_id, source_dataset, source_version, sort_order, is_favorite, review_status)
+             VALUES(?, 'OpenDua / Hisn al-Muslim', '0.0.4', ?, 0, 'reviewed')
+             ON CONFLICT(item_id) DO UPDATE SET source_dataset=excluded.source_dataset,
+             source_version=excluded.source_version, sort_order=excluded.sort_order,
+             review_status=excluded.review_status''',
+          [id, int.tryParse(sourceNumber) ?? 9999],
+        );
+        imported++;
+      }
+    });
+    if (imported < 150) throw FormatException('OpenDua import unexpectedly small: ' + imported.toString());
+    return imported;
+  }
+
   Future<List<Map<String, Object?>>> listAdhkarCategories() async {
     final rows = await db
         .customSelect(
