@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:athaar/core/firebase/athaar_firebase.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -26,6 +27,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   bool _authorized = false;
   bool _busy = false;
   bool _supported = true;
+  bool _configurationMissing = false;
   String? _error;
   List<Map<String, dynamic>> _campaigns = [];
 
@@ -55,7 +57,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<void> _checkSession() async {
     final supported =
-        !kIsWeb &&
+        kIsWeb ||
         [
           TargetPlatform.android,
           TargetPlatform.iOS,
@@ -71,8 +73,15 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     }
 
     try {
-      if (Firebase.apps.isEmpty) {
-        await Firebase.initializeApp();
+      final firebaseReady = await AthaarFirebase.initialize();
+      if (!firebaseReady) {
+        if (mounted) {
+          setState(() {
+            _configurationMissing = true;
+            _checking = false;
+          });
+        }
+        return;
       }
       final user = FirebaseAuth.instance.currentUser;
       final allowed =
@@ -241,13 +250,37 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             child: Padding(
               padding: EdgeInsets.all(24),
               child: Text(
-                'لوحة إدارة الإشعارات متاحة حالياً على Android وiOS فقط.',
+                'لوحة إدارة الإشعارات متاحة على الويب وAndroid وiOS.',
               ),
             ),
           )
+        : _configurationMissing
+        ? _configurationView()
         : !_authorized
         ? _loginView()
         : _adminView(),
+  );
+
+
+  Widget _configurationView() => ListView(
+    padding: const EdgeInsets.all(24),
+    children: const [
+      Icon(Icons.cloud_off_outlined, size: 52),
+      SizedBox(height: 16),
+      Text(
+        'إعداد Firebase Web غير مكتمل',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+      ),
+      SizedBox(height: 12),
+      Text(
+        'أضف إعدادات تطبيق Firebase Web إلى متغيرات البناء '
+        'FIREBASE_API_KEY وFIREBASE_APP_ID و'
+        'FIREBASE_MESSAGING_SENDER_ID وFIREBASE_PROJECT_ID '
+        'وFIREBASE_AUTH_DOMAIN، ثم أعد بناء الموقع.',
+        textAlign: TextAlign.center,
+      ),
+    ],
   );
 
   Widget _loginView() => ListView(
