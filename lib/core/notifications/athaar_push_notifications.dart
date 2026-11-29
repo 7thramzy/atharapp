@@ -19,8 +19,12 @@ class AthaarPushNotifications {
   static StreamSubscription<String>? _tokenSubscription;
 
   static Future<bool> initialize() async {
-    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform)) return false;
-    if (_ready) return true;
+    if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform)) {
+      return false;
+    }
+    if (_ready) {
+      return true;
+    }
     try {
       if (Firebase.apps.isEmpty) {
         await Firebase.initializeApp();
@@ -35,7 +39,9 @@ class AthaarPushNotifications {
       if (!_listening) {
         FirebaseMessaging.onMessage.listen((message) {
           final notification = message.notification;
-          if (notification == null) return;
+          if (notification == null) {
+            return;
+          }
           unawaited(AthaarNotifications.showAdminBroadcast(
             title: notification.title ?? 'إشعار من أثَر',
             body: notification.body ?? '',
@@ -51,7 +57,9 @@ class AthaarPushNotifications {
   }
 
   static Future<bool> setBroadcastEnabled(bool enabled) async {
-    if (!_ready && !await initialize()) return false;
+    if (!_ready && !await initialize()) {
+      return false;
+    }
     try {
       final messaging = FirebaseMessaging.instance;
       if (!enabled) {
@@ -84,15 +92,21 @@ class AthaarPushNotifications {
         await FirebaseAuth.instance.signInAnonymously();
       }
       final settings = await messaging.requestPermission(alert: true, badge: true, sound: true, provisional: false);
-      if (settings.authorizationStatus != AuthorizationStatus.authorized) return false;
+      if (settings.authorizationStatus != AuthorizationStatus.authorized) {
+        return false;
+      }
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         String? apnsToken;
         for (var attempt = 0; attempt < 20; attempt++) {
           apnsToken = await messaging.getAPNSToken();
-          if (apnsToken != null) break;
+          if (apnsToken != null) {
+            break;
+          }
           await Future<void>.delayed(const Duration(milliseconds: 500));
         }
-        if (apnsToken == null) return false;
+        if (apnsToken == null) {
+          return false;
+        }
       }
 
       final uid = FirebaseAuth.instance.currentUser!.uid;
@@ -101,7 +115,9 @@ class AthaarPushNotifications {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       final token = await messaging.getToken();
-      if (token == null || token.isEmpty) return false;
+      if (token == null || token.isEmpty) {
+        return false;
+      }
       await _registerToken(token);
       _enabled = true;
       await _tokenSubscription?.cancel();
