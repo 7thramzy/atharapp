@@ -284,7 +284,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                               ),
                               if (verified)
                                 const Tooltip(
-                                  message: 'النص من مرجع قرآني محلي',
+                                  message: 'النص من مصدر موثق؛ راجع حول أثَر ومصادره',
                                   child: Icon(
                                     Icons.verified_outlined,
                                     size: 18,
@@ -352,7 +352,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                 }),
                 const SizedBox(height: 8),
                 Text(
-                  'المحتوى المتاح حالياً يتضمن آيات قرآنية مخصصة للورد الصباحي والمسائي. ستضاف الأذكار النبوية بعد تدقيق نصوصها ومراجعها.',
+                  'تُعرض الأذكار من حصن المسلم مع نسبة المصدر. تُحفظ البيانات محلياً لتعمل المكتبة دون اتصال بعد الاستيراد الأول.',
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
