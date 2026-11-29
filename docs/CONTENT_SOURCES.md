@@ -235,3 +235,20 @@ No content asset may move into the production bundle until it has a resource-lev
 - Review state and reviewer.
 
 A changed file hash or source edition requires a new review. Unknown, disputed, or withdrawn rights switch the resource to BLOCKED.
+
+
+## 7. Adhkar and supplications — OpenDua / Hisn al-Muslim
+
+**Status: APPROVED FOR THE PINNED DATASET v0.0.4 UNDER CC BY 4.0, WITH ATTRIBUTION.**
+
+- Dataset: https://opendua.org/v0.0.4/catalogue.json
+- Project and methodology: https://opendua.org/methodology
+- Data licence: https://opendua.org/licence/data
+- Collection: Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani.
+- Pinned release: OpenDua dataset v0.0.4, 267 entries across 132 chapters.
+- Licence covers OpenDua's independently authored English, transliteration, editorial metadata and dataset structure. OpenDua makes no ownership claim over the underlying Quranic, hadith or supplication texts.
+- Athaar imports Arabic recitation/instruction text into its local Drift database on first successful online launch; after import the library is available offline. If the first import cannot complete, the app keeps working and retries on a later launch.
+- Stable OpenDua entry IDs are used for local records. User progress and favourites are preserved on dataset refresh.
+- Narration-only steps are not presented as adhkar. The adult-only chapter 81 is excluded from the general-audience library.
+- OpenDua audio is not bundled or streamed by this integration.
+- Required attribution in About: “OpenDua dataset v0.0.4 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.”
