@@ -22,7 +22,9 @@ class AthaarPushNotifications {
     if (kIsWeb || ![TargetPlatform.android, TargetPlatform.iOS].contains(defaultTargetPlatform)) return false;
     if (_ready) return true;
     try {
-      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+      if (Firebase.apps.isEmpty) {
+        await Firebase.initializeApp();
+      }
       try {
         await AthaarNotifications.initialize();
       } catch (_) {
@@ -104,7 +106,9 @@ class AthaarPushNotifications {
       _enabled = true;
       await _tokenSubscription?.cancel();
       _tokenSubscription = messaging.onTokenRefresh.listen((nextToken) {
-        if (_enabled) unawaited(_registerToken(nextToken));
+        if (_enabled) {
+          unawaited(_registerToken(nextToken));
+        }
       });
       return true;
     } catch (_) {
@@ -114,7 +118,9 @@ class AthaarPushNotifications {
 
   static Future<void> _registerToken(String token) async {
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw StateError('Push registration requires an authenticated user.');
+    if (user == null) {
+      throw StateError('Push registration requires an authenticated user.');
+    }
     final tokenId = sha256.convert(utf8.encode(token)).toString();
     await FirebaseFirestore.instance.collection('pushDevices').doc(tokenId).set({
       'token': token,
