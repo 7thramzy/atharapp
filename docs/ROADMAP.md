@@ -53,13 +53,14 @@ Research tasks may proceed in parallel with M1. No content binaries may be bundl
 
 ## M3 — Adhkar and memorization
 
-**Status: IMPLEMENTED LOCAL WORKFLOWS — curated content and scheduled notifications remain gated.**
+**Status: LOCAL WORKFLOWS IMPLEMENTED — OpenDua text integration added; scholarly review and user-scheduled reminders remain gated.**
 
 - Added personal adhkar entries with required source reference and explicit unverified status.
 - Added persistent daily local counters.
 - Added per-ayah memorization states and range-based revision sessions.
 - Added a private impact dashboard derived from actual local activity, without public rankings.
-- Remaining gates: independently review each bundled adhkar source and implement/QA user-scheduled local notifications.
+- OpenDua v0.0.4 is integrated with a revisioned first-online import into Drift; all 132 chapters are retained, including the family/marital-life invocation chapter. Recitation variants and individual repetition counts are stored separately. Entries remain unreviewed and source_verified=false pending independent scholarly review.
+- Remaining gates: verify the import and subsequent offline use on physical devices, complete independent review of source references, and implement/QA user-scheduled local notifications.
 
 ## M4 — Audio and recitation support
 
