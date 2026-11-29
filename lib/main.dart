@@ -87,9 +87,9 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
   try {
     final response = await http
         .get(Uri.parse('https://opendua.org/v0.0.4/catalogue.json'))
-        .timeout(const Duration(seconds: 12));
+        .timeout(const Duration(seconds: 8));
     if (response.statusCode != 200) {
-      throw HttpException('OpenDua returned HTTP ${response.statusCode}.');
+      throw FormatException('OpenDua returned HTTP ${response.statusCode}.');
     }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes))
         as Map<String, dynamic>;
