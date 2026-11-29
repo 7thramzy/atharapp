@@ -6,6 +6,24 @@ initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBAS
 const db = getFirestore();
 const messaging = getMessaging();
 const MAX_CAMPAIGNS_PER_RUN = 5;
+
+async function refreshRecipientDirectory() {
+  const { getAuth } = await import("firebase-admin/auth");
+  const auth = getAuth();
+  const devices = await db.collection("pushDevices").where("enabled", "==", true).limit(10000).get();
+  const userIds = [...new Set(devices.docs.map((doc) => doc.get("userUid")).filter((uid) => typeof uid === "string" && uid.length > 0))];
+  for (let offset = 0; offset < userIds.length; offset += 100) {
+    const batch = db.batch();
+    for (const uid of userIds.slice(offset, offset + 100)) {
+      try {
+        const user = await auth.getUser(uid);
+        const label = user.displayName || user.email || ("مستخدم " + uid.slice(0, 8));
+        batch.set(db.collection("notificationRecipients").doc(uid), { label, updatedAt: FieldValue.serverTimestamp() });
+      } catch (error) { console.warn("Could not refresh notification recipient", uid, error?.message); }
+    }
+    await batch.commit();
+  }
+}
 const MAX_DEVICES_PER_CAMPAIGN = 10000;
 
 async function claim(ref) {
@@ -64,6 +82,8 @@ async function sendCampaign(ref, campaign) {
     resultNote: "قبول FCM لا يثبت وصول الإشعار إلى الجهاز أو قراءته.",
   });
 }
+
+await refreshRecipientDirectory();
 
 const queued = await db.collection("notificationCampaigns")
   .where("status", "==", "queued")
