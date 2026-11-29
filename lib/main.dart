@@ -79,7 +79,7 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
   final store = AthaarFeatureStore(database);
   await store.importBundledAdhkar(sourceJson);
 
-  const version = '0.0.4';
+  const version = '0.0.4-r2';
   if (await database.readMetadata('opendua_version') == version) return;
 
   // First online launch downloads the complete, version-pinned catalogue.
