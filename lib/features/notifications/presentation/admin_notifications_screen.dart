@@ -170,7 +170,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           ? {'type': 'user', 'uid': _targetUid.text.trim()}
           : {'type': 'all_opted_in'};
       final user = FirebaseAuth.instance.currentUser;
-      if (user == null) throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
+      if (user == null) {
+        throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
+      }
       await FirebaseFirestore.instance.collection('notificationCampaigns').add({
         'title': _title.text.trim(),
         'body': _body.text.trim(),
