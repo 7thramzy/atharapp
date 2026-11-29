@@ -386,7 +386,7 @@ class AthaarFeatureStore {
       'sleep-and-waking': 'أذكار النوم والاستيقاظ',
       'prayer-and-the-masjid': 'أذكار الصلاة والمسجد',
       'wudu-and-purification': 'أذكار الطهارة والوضوء',
-      'home-and-family': 'أذكار المنزل والأسرة',
+      'home-and-family': 'أذكار الأسرة والحياة الزوجية',
       'food-and-drink': 'أذكار الطعام والشراب',
       'travel': 'أذكار السفر',
       'protection-and-refuge': 'الاستعاذة والحفظ',
@@ -407,6 +407,7 @@ class AthaarFeatureStore {
     await db.transaction(() async {
       for (final entry in (decoded['entries'] as List).cast<Map<String, dynamic>>()) {
         final parts = <String>[];
+        var targetCount = 1;
         void addArabic(Object? value) {
           if (value is String && value.trim().isNotEmpty &&
               RegExp(r'[\u0600-\u06FF]').hasMatch(value) &&
@@ -426,8 +427,10 @@ class AthaarFeatureStore {
                 for (final item in items.whereType<Map<String, dynamic>>()) {
                   final dua = item['dua'];
                   if (dua is Map<String, dynamic>) addArabic(dua['arabic']);
+                  final times = item['times'];
+                  if (times is int && times > targetCount) targetCount = times;
                 }
-              } else if (step['type'] == 'instruction' || step['type'] == 'recitation') {
+              } else if (step['type'] == 'recitation') {
                 addArabic(step['arabic']);
               }
             }
@@ -437,7 +440,7 @@ class AthaarFeatureStore {
         if (steps is List) {
           for (final step in steps.whereType<Map<String, dynamic>>()) {
             if (step['type'] == 'narration') continue;
-            if (step['type'] == 'instruction' || step['type'] == 'recitation') {
+            if (step['type'] == 'recitation') {
               addArabic(step['arabic']);
             }
           }
@@ -462,11 +465,11 @@ class AthaarFeatureStore {
         );
         await db.customStatement(
           '''INSERT INTO adhkar_items(id, category_id, text_ar, target_count, source_reference, source_verified, created_at)
-             VALUES(?, ?, ?, 1, ?, 1, ?)
+             VALUES(?, ?, ?, ?, ?, 1, ?)
              ON CONFLICT(id) DO UPDATE SET category_id=excluded.category_id,
              text_ar=excluded.text_ar, source_reference=excluded.source_reference,
              source_verified=1''',
-          [id, categoryId, body, source, _now],
+          [id, categoryId, body, targetCount, source, _now],
         );
         await db.customStatement(
           '''INSERT INTO adhkar_item_metadata(item_id, source_dataset, source_version, sort_order, is_favorite, review_status)
