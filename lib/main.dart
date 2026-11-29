@@ -3,8 +3,8 @@ import 'dart:convert';
 
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/core/database/app_database.dart';
-import 'package:athaar/core/firebase/athaar_firebase.dart';
 import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/core/firebase/athaar_firebase.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
