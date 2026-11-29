@@ -80,7 +80,17 @@ service cloud.firestore {
             && request.resource.data.audience.uid.size() > 0
             && request.resource.data.audience.uid.size() <= 128)
         );
-      allow update, delete: if false;
+      allow update: if canManageNotifications()
+        && resource.data.status == 'queued'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt'])
+        && request.resource.data.cancelledAt == request.time;
+      allow delete: if false;
+    }
+
+    match /notificationRecipients/{uid} {
+      allow read: if canManageNotifications();
+      allow write: if false;
     }
 
     match /notificationAdminThrottle/{uid} {
