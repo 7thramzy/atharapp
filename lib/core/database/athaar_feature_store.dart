@@ -432,6 +432,18 @@ class AthaarFeatureStore {
           [categoryId, categoryAr, tag],
         );
 
+        final legacyId = 'opendua-$entryId';
+        final legacyMetadata = await db.customSelect(
+          'SELECT is_favorite FROM adhkar_item_metadata WHERE item_id = ?',
+          variables: [Variable.withString(legacyId)],
+        ).get();
+        final legacyFavorite = legacyMetadata.isNotEmpty &&
+            legacyMetadata.first.read<int>('is_favorite') == 1;
+        final legacyProgress = await db.customSelect(
+          'SELECT local_date, count, updated_at FROM adhkar_progress WHERE item_id = ?',
+          variables: [Variable.withString(legacyId)],
+        ).get();
+
         final recitations = <Map<String, Object?>>[];
         void collectRecitationItems(Object? stepsValue, String variationId) {
           if (stepsValue is! List) return;
@@ -510,16 +522,38 @@ class AthaarFeatureStore {
           );
           await db.customStatement(
             '''INSERT INTO adhkar_item_metadata(item_id, source_dataset, source_version, sort_order, is_favorite, review_status)
-               VALUES(?, 'OpenDua / Hisn al-Muslim', '0.0.4', ?, 0, 'unreviewed')
+               VALUES(?, 'OpenDua / Hisn al-Muslim', '0.0.4', ?, ?, 'unreviewed')
                ON CONFLICT(item_id) DO UPDATE SET
                  source_dataset=excluded.source_dataset,
                  source_version=excluded.source_version,
                  sort_order=excluded.sort_order,
                  review_status=excluded.review_status''',
-            [itemId, sourceOrder + itemIndex],
+            [itemId, sourceOrder + itemIndex, itemIndex == 0 && legacyFavorite ? 1 : 0],
           );
+          if (itemIndex == 0) {
+            for (final progress in legacyProgress) {
+              await db.customStatement(
+                '''INSERT INTO adhkar_progress(item_id, local_date, count, updated_at)
+                   VALUES(?, ?, ?, ?)
+                   ON CONFLICT(item_id, local_date) DO UPDATE SET
+                     count=MAX(count, excluded.count),
+                     updated_at=excluded.updated_at''',
+                [
+                  itemId,
+                  progress.read<String>('local_date'),
+                  progress.read<int>('count'),
+                  progress.read<String>('updated_at'),
+                ],
+              );
+            }
+          }
           imported++;
         }
+        // Remove the former combined record after migrating its progress/favorite.
+        await db.customStatement(
+          'DELETE FROM adhkar_items WHERE id = ?',
+          [legacyId],
+        );
       }
     });
 
