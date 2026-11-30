@@ -67,4 +67,4 @@ Minimum matrix:
 
 ## Release gate
 
-Do not describe the engine as device-verified until TAS-01 through TAS-15 pass on physical devices, failures are fixed and retested, evidence is attached to the release issue, the SDK key and signing configuration are valid, and privacy/rights disclosures are reviewed.
+Do not describe the engine as device-verified until TAS-01 through TAS-15 pass on physical devices, failures are fixed and retested, evidence is attached to the release issue, the SDK key and signing configuration are valid, and the privacy policy and store data declarations disclose the SDK's always-on anonymous telemetry and optional learner-consented audio sharing, and all rights disclosures are reviewed.
