@@ -1,6 +1,8 @@
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
+import 'package:athaar/core/notifications/notification_admin_access.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -117,11 +119,7 @@ class SettingsScreen extends ConsumerWidget {
             title: 'الإشعارات والتذكيرات',
             onTap: () => context.push('/notifications'),
           ),
-          _SettingsRow(
-            icon: Icons.admin_panel_settings_outlined,
-            title: 'إدارة إشعارات أثَر',
-            onTap: () => context.push('/admin/notifications'),
-          ),
+          const _AdminNotificationsEntry(),
           _SettingsRow(
             icon: Icons.verified_user_outlined,
             title: 'الخصوصية والأمان',
@@ -269,4 +267,52 @@ class _SettingsRow extends StatelessWidget {
       onTap: onTap,
     ),
   );
+}
+
+
+/// The admin destination is not rendered for regular or anonymous app users.
+class _AdminNotificationsEntry extends StatefulWidget {
+  const _AdminNotificationsEntry();
+
+  @override
+  State<_AdminNotificationsEntry> createState() =>
+      _AdminNotificationsEntryState();
+}
+
+class _AdminNotificationsEntryState extends State<_AdminNotificationsEntry> {
+  bool _allowed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkAccess();
+  }
+
+  Future<void> _checkAccess() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null || user.isAnonymous) {
+        return;
+      }
+      final token = await user.getIdTokenResult(true);
+      final allowed = canManageNotificationUi(token.claims);
+      if (mounted) {
+        setState(() => _allowed = allowed);
+      }
+    } catch (_) {
+      // Fail closed: do not render an admin-only destination.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_allowed) {
+      return const SizedBox.shrink();
+    }
+    return _SettingsRow(
+      icon: Icons.admin_panel_settings_outlined,
+      title: 'إدارة إشعارات أثَر',
+      onTap: () => context.push('/admin/notifications'),
+    );
+  }
 }
