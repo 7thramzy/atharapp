@@ -39,7 +39,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (ready &&
           _adminBroadcastsEnabled &&
           !AthaarPushNotifications.isBroadcastEnabled) {
-        unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
+        unawaited(AthaarPushNotifications.registerIfPermissionGranted());
       }
     }
   }
@@ -69,7 +69,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (_adminBroadcastsEnabled &&
           _pushReady &&
           !AthaarPushNotifications.isBroadcastEnabled) {
-        unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
+        unawaited(AthaarPushNotifications.registerIfPermissionGranted());
       }
     } catch (_) {
       // Invalid local preference data is ignored; defaults remain safe.
