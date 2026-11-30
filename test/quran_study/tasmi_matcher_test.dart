@@ -28,13 +28,22 @@ void main() {
       );
     });
 
-    test('reports a missing word and an extra word separately', () {
+    test('reports a missing expected word', () {
       final result = TasmiMatcher.compare(
         expectedText: 'الحمد لله رب العالمين',
-        recognizedText: 'الحمد لله العالمين زيادة',
+        recognizedText: 'الحمد لله العالمين',
       );
 
       expect(result.omissions, 1);
+      expect(result.similarity, lessThan(1));
+    });
+
+    test('reports an extra recognized word', () {
+      final result = TasmiMatcher.compare(
+        expectedText: 'الحمد لله رب العالمين',
+        recognizedText: 'الحمد لله رب العالمين زيادة',
+      );
+
       expect(result.additions, 1);
       expect(result.similarity, lessThan(1));
     });
