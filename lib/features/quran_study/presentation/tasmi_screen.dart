@@ -38,6 +38,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   bool _ready = false;
   bool _recording = false;
   bool _recognizing = false;
+  bool _showTargetText = false;
   double? _downloadProgress;
   String? _error;
   String? _recordingPath;
@@ -53,10 +54,19 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   @override
   void dispose() {
     final path = _recordingPath;
-    if (path != null) unawaited(_deleteRecording(path));
-    unawaited(_recorder.dispose());
+    unawaited(_disposeRecorder(path));
     _engine.close();
     super.dispose();
+  }
+
+  Future<void> _disposeRecorder(String? path) async {
+    if (_recording) {
+      try {
+        await _recorder.stop();
+      } catch (_) {}
+    }
+    if (path != null) await _deleteRecording(path);
+    await _recorder.dispose();
   }
 
   Future<void> _loadAyahs() async {
@@ -145,6 +155,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         _recording = true;
         _transcript = null;
         _comparison = null;
+        _showTargetText = false;
         _error = null;
       });
     } catch (error) {
@@ -170,6 +181,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       if (mounted) setState(() {
         _transcript = text;
         _comparison = comparison;
+        _showTargetText = false;
         _recordingPath = null;
       });
     } catch (error) {
@@ -286,9 +298,23 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     }),
                   ),
                   const SizedBox(height: 12),
-                  Text(_expectedText, textDirection: TextDirection.rtl,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 2)),
+                  OutlinedButton.icon(
+                    onPressed: () => setState(() => _showTargetText = !_showTargetText),
+                    icon: Icon(_showTargetText ? Icons.visibility_off : Icons.visibility),
+                    label: Text(_showTargetText
+                        ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
+                        : _tasmiText(context, 'إظهار النص للمراجعة', 'Reveal passage for review')),
+                  ),
+                  if (_showTargetText)
+                    Text(_expectedText, textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 2))
+                  else
+                    Text(
+                      _tasmiText(context, 'النص مخفي حتى تتمكن من التسميع من حفظك.', 'The passage is hidden so you can recite from memory.'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                 ],
               ),
             ),
