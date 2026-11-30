@@ -64,6 +64,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       final rows = await ref.read(athaarFeatureStoreProvider)
           .getSurahAyahs(widget.surahNumber);
       if (!mounted) return;
+      if (rows.isEmpty) {
+        setState(() {
+          _error = 'لا توجد آيات محلية لهذه السورة.';
+          _loadingAyahs = false;
+        });
+        return;
+      }
       final first = widget.initialAyah.clamp(1, rows.length);
       setState(() {
         _ayahs = rows;
@@ -258,7 +265,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                   Text(_tasmiText(context, 'حدّد الآيات التي ستسمّعها من حفظك.', 'Choose the ayahs you will recite from memory.')),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
-                    value: _startAyah,
+                    initialValue: _startAyah,
                     decoration: InputDecoration(labelText: _tasmiText(context, 'من الآية', 'From ayah')),
                     items: List.generate(count, (i) => DropdownMenuItem(value: i + 1, child: Text('${i + 1}'))),
                     onChanged: _recording || _recognizing ? null : (v) => setState(() {
