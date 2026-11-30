@@ -94,6 +94,42 @@ void main() {
       );
     });
 
+    test('keeps downloaded surahs isolated per reciter and across app-store reopen', () async {
+      final client = MockClient(
+        (request) async => http.Response.bytes([1, 2, 3, 4], 200),
+      );
+      final firstStore = OfflineRecitationStore(
+        client: client,
+        supportDirectory: () async => sandbox,
+      );
+
+      for (final edition in ['ar.husary', 'ar.alafasy', 'ar.minshawi']) {
+        await firstStore.downloadSurah(edition: edition, surah: 1);
+      }
+      expect(await firstStore.downloadedSurahs('ar.husary'), {1});
+      expect(await firstStore.downloadedSurahs('ar.alafasy'), {1});
+      expect(await firstStore.downloadedSurahs('ar.minshawi'), {1});
+      firstStore.close();
+
+      final reopenedStore = OfflineRecitationStore(
+        client: MockClient((request) async {
+          fail('Offline lookup must not make a network request.');
+        }),
+        supportDirectory: () async => sandbox,
+      );
+      addTearDown(reopenedStore.close);
+
+      for (final edition in ['ar.husary', 'ar.alafasy', 'ar.minshawi']) {
+        final path = await reopenedStore.localSurahPath(
+          edition: edition,
+          surah: 1,
+        );
+        expect(path, isNotNull);
+        expect(await File(path!).exists(), isTrue);
+        expect(await reopenedStore.downloadedSurahs(edition), {1});
+      }
+    });
+
     test('deletes one surah and all files for an edition', () async {
       final client = MockClient(
         (request) async => http.Response.bytes([1, 2, 3], 200),
