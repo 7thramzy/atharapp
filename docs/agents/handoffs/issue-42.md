@@ -14,7 +14,7 @@
 - lib/features/quran_study/data/tasmi_engine_io.dart — SDK client/model/session adapter.
 - lib/features/quran_study/data/tasmi_engine_stub.dart — unsupported-platform implementation.
 - lib/features/quran_study/presentation/tasmi_screen.dart — SDK-managed microphone, model download, streaming output, stop/cancel and privacy/limitations disclosure.
-- Removed Sherpa matcher and app-managed WAV recording helpers/tests.
+- Removed the Sherpa matcher, app-managed WAV recording helpers/tests, and the retired candidate-specific ASR inference runner/dependencies. The remaining transcript-metrics script is text-only.
 - android/app/build.gradle.kts — Android minSdk 26.
 - docs/audio-evaluation/tajweedformer-v4-adoption.md — current SDK and safety constraints.
 - docs/qa/audio-device-test-plan.md — SDK integration QA matrix.
@@ -29,6 +29,8 @@
 - Pending: dependency resolution/lockfile verification, Flutter format/analyze/tests, Android build and exact-head CI.
 - Pending: Quran Lab app key, Android signing certificate registration and live model download test.
 - Pending: iOS App Attest/provisioning validation and physical-device QA.
+- Pending release gate: update the privacy policy and store data declarations for always-on anonymous SDK telemetry and optional learner-consented audio sharing.
+- The shared docs/ROADMAP.md still contains the pre-migration Sherpa status and should be refreshed by the project coordinator after review.
 
 ## Validation
 
