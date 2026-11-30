@@ -60,17 +60,19 @@ Research tasks may proceed in parallel with M1. No content binaries may be bundl
 - Added per-ayah memorization states and range-based revision sessions.
 - Added a private impact dashboard derived from actual local activity, without public rankings.
 - OpenDua v0.0.4 is integrated with a revisioned first-online import into Drift; all 132 chapters are retained, including the family/marital-life invocation chapter. Recitation variants and individual repetition counts are stored separately. Entries remain unreviewed and source_verified=false pending independent scholarly review.
-- Remaining gates: verify the import and subsequent offline use on physical devices, complete independent review of source references, and implement/QA user-scheduled local notifications.
+- Remaining gates: verify the import and subsequent offline use on physical devices, and complete independent scholarly review of source references. Admin notifications are implemented separately.
 
 ## M4 — Audio and recitation support
 
-- First add recording/playback UX and permissions without any server upload.
-- Verify allowed recitation streams for named reciters.
-- Establish a consented, labelled evaluation set before any model assessment.
-- Start with verse/word alignment and obvious omission/repetition detection.
-- Measure false positives/negatives; show uncertainty.
-- Tajweed assessment requires qualified human evaluation.
-- Do not use playback assets as model-training data without separate permission.
+**Status: AUDIO STREAMING/DOWNLOAD FOUNDATION EXISTS; EXPERIMENTAL ON-DEVICE TASMI TEXT MATCHER INTEGRATED; PHYSICAL DEVICE QA NOT RUN.**
+
+- Existing recitation screen supports Arabic verse-by-verse reciter editions, playback controls, per-surah downloads, and private offline playback.
+- Added local-only tasmee flow: first-use download of a pinned ~36 MB int8 Quran ASR model and tokens, SHA-256 verification, WAV microphone capture, on-device transcription through Sherpa-ONNX, and word-level comparison against a user-selected Hafs passage.
+- Recording files are temporary and deleted after analysis; recordings are not uploaded.
+- The target passage is hidden by default during memorization practice.
+- The engine provides tentative text matching only. It does not score tajweed, makharij, harakat, or religious correctness and can return an uncertain result.
+- Remaining gates: CI validation, physical Android/iOS device tests for each selectable reciter, online playback, complete download, offline playback after force-stop, model inference offline, resource/thermal measurements, and qualified human review of error examples.
+- Author-published ASR benchmark figures are not Athaar measurements. Training audio rights do not follow automatically from the model's MIT licence; no playback assets are used for model evaluation or training without separate permission.
 
 ## M5 — Guided reflection and trust center
 
