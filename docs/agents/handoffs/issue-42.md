@@ -3,34 +3,55 @@
 - Date: 2026-11-30
 - Agent role: Integration lead
 - Issue: https://github.com/7thramzy/atharapp/issues/42
-- Branch: `agent/audio/42-tajweedformer-single-engine`
-- Base commit: `55160336095ec9848bc6ca86488442dee354ea29`
-- Current head: `9e4495920db2767d371f616a2a85bdcd9788be98`
+- Branch: agent/audio/42-tajweedformer-single-engine
+- Base commit: 55160336095ec9848bc6ca86488442dee354ea29
+- SDK source: Quran-Lab/tajweedformer-flutter at 91b9ff51fc4c76ba57edbb20aa40fd5b4cf7a9e7 (4.1.0)
 
 ## Files changed
-- `docs/audio-evaluation/tajweedformer-v4-adoption.md` — records the approved single-engine architecture, SDK facts, privacy/licence constraints, integration gates and rollback.
+
+- pubspec.yaml — pinned official SDK source; removed sherpa_onnx and the app-managed record package.
+- pubspec.lock — records the pinned SDK git dependency.
+- lib/features/quran_study/data/tasmi_engine_io.dart — SDK client/model/session adapter.
+- lib/features/quran_study/data/tasmi_engine_stub.dart — unsupported-platform implementation.
+- lib/features/quran_study/presentation/tasmi_screen.dart — SDK-managed microphone, model download, streaming output, stop/cancel and privacy/limitations disclosure.
+- Removed Sherpa matcher and app-managed WAV recording helpers/tests.
+- android/app/build.gradle.kts — Android minSdk 26.
+- docs/audio-evaluation/tajweedformer-v4-adoption.md — current SDK and safety constraints.
+- docs/qa/audio-device-test-plan.md — SDK integration QA matrix.
+- This handoff.
 
 ## Implementation status
-- Architecture decision documented.
-- GitHub issue and isolated branch created.
-- No production code/dependencies changed yet.
-- Sherpa remains in the current app until the TajweedFormer adapter and UI replacement are implemented and validated. This is intentional; removing it before replacement would break the existing tasmee flow.
+
+- Implemented: TajweedFormer-only inference adapter and UI session lifecycle.
+- Implemented: on-demand SDK model download with progress; no model weights or setup keys are stored in the repository.
+- Implemented: display of model-decoded output only. No transcript-vs-ayah diff, Tajweed score, or unvalidated rule feedback.
+- Implemented: removal of Sherpa and the old local WAV recording/matcher path.
+- Pending: dependency resolution/lockfile verification, Flutter format/analyze/tests, Android build and exact-head CI.
+- Pending: Quran Lab app key, Android signing certificate registration and live model download test.
+- Pending: iOS App Attest/provisioning validation and physical-device QA.
 
 ## Validation
-- Reviewed official Quran Lab Flutter SDK README and AGENTS.md, including the current package version, documented Dart API, platform requirements, model size, offline/lease behavior, telemetry and NPL-1.3 constraints.
-- Reviewed Athaar's current pubspec, tasmee UI/engine, Android Gradle config, iOS Info.plist, roadmap, security notes and audio QA plan.
-- Flutter format/analyze/tests/build not run in this session; no local Flutter runtime was used.
-- No physical-device testing performed.
 
-## Blockers / required owner action
-1. Create an Athaar app key in https://sdk.quranlab.ai for Android package `com.athaar.athaar` and the actual iOS bundle ID. Do not paste the key into chat or commit it. Provide it only through local `--dart-define=QURANLAB_KEY=...` or approved private CI secret storage.
-2. Add the relevant debug/upload/Play signing SHA-256 certificates in the portal. Do not share private signing material.
-3. Confirm the iOS bundle identifier and minimum deployment target before enabling iOS builds.
+- Reviewed official Flutter SDK source at commit 91b9ff51fc4c76ba57edbb20aa40fd5b4cf7a9e7.
+- Confirmed the SDK uses its own microphone session and returns decoded chunks/final heads.
+- Confirmed the current model build may not provide ayah reference data; no app-side alignment/scoring is enabled.
+- Flutter format/analyze/tests/build have not yet been run in this environment.
+- No physical Android or iOS device testing has been performed.
+
+## Blockers / owner setup
+
+1. Provision a Quran Lab apps key for Android package com.athaar.athaar and iOS bundle identifier com.athaar.athaar; store it only in private build configuration and pass it as --dart-define=QURANLAB_KEY=....
+2. Register Android debug/upload/Play signing SHA-256 certificates in the portal.
+3. Configure iOS App Attest capability and matching provisioning profile before production validation.
+4. Use a development key on Android emulator and iOS Simulator.
 
 ## Known limitations
-- Current SDK build can report `model.reference == null`; app-side expected ayah unit alignment is not supplied by the SDK. A safe text-level alignment path must be implemented separately.
-- The SDK returns inference outputs, not a Tajweed verdict. Any educational feedback requires reviewed per-head semantics and calibration; no scoring should be invented.
-- Anonymous SDK usage/error telemetry is always enabled; the learner's audio is shared only after consent.
+
+- SDK anonymous usage/error telemetry is always enabled; audio sharing requires learner consent in the SDK sheet.
+- First model download requires internet; the SDK may need connectivity to refresh its install lease.
+- TajweedFormer output is recognition data, not a Tajweed or religious verdict.
+- No ayah alignment or Tajweed hints are enabled until official reference/calibration semantics and test vectors are available.
 
 ## Next action
-Implement the SDK-backed engine and TasmiScreen microphone/session lifecycle, add tests, remove Sherpa only after the replacement passes CI, and update the audio device QA plan.
+
+Run CI on this branch, resolve any API/lockfile issues, then validate with an owner-provisioned development key on Android hardware.
