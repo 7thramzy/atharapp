@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/firebase/athaar_firebase.dart';
+import 'package:athaar/core/notifications/notification_admin_access.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -48,9 +49,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Future<bool> _hasAdminRole(User user) async {
     final token = await user.getIdTokenResult(true);
-    final roles = token.claims?['roles'];
-    return roles is List &&
-        (roles.contains('admin') || roles.contains('notification_manager'));
+    return canManageNotificationUi(token.claims);
   }
 
   Future<void> _checkSession() async {
