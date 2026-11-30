@@ -106,32 +106,36 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
 }
 
 
-/// Ask once after the first frame so the permission dialog appears as part of
-/// the initial app experience, not only after visiting notification settings.
+/// Ask once after the first frame. Later launches restore the registration
+/// silently, without showing another OS permission dialog.
 Future<void> _requestNotificationsOnFirstLaunch(AppDatabase database) async {
   const handledKey = 'notifications.startupPermissionHandled.v1';
-  if (await database.readMetadata(handledKey) == 'true') {
-    return;
-  }
   if (!AthaarPushNotifications.isReady) {
     // Firebase may be temporarily unavailable. Retry on the next launch.
     return;
   }
 
-  final enabled =
-      await AthaarPushNotifications.requestPermissionAndEnableBroadcast();
-  try {
-    final raw = await database.readMetadata('notifications.preferences.v1');
-    final preferences = raw == null
-        ? <String, dynamic>{}
-        : Map<String, dynamic>.from(jsonDecode(raw) as Map);
-    preferences['adminBroadcastsEnabled'] = enabled;
-    await database.saveMetadata(
-      key: 'notifications.preferences.v1',
-      value: jsonEncode(preferences),
-    );
-    await database.saveMetadata(key: handledKey, value: 'true');
-  } catch (error) {
-    debugPrint('Could not persist startup notification choice: $error');
+  final raw = await database.readMetadata('notifications.preferences.v1');
+  final preferences = raw == null
+      ? <String, dynamic>{}
+      : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+  final handled = await database.readMetadata(handledKey) == 'true';
+
+  if (handled) {
+    if (preferences['adminBroadcastsEnabled'] == true) {
+      await AthaarPushNotifications.registerIfPermissionGranted();
+    }
+    return;
   }
+
+  final registered =
+      await AthaarPushNotifications.requestPermissionAndEnableBroadcast();
+  final permissionGranted =
+      registered || await AthaarPushNotifications.hasNotificationPermission();
+  preferences['adminBroadcastsEnabled'] = permissionGranted;
+  await database.saveMetadata(
+    key: 'notifications.preferences.v1',
+    value: jsonEncode(preferences),
+  );
+  await database.saveMetadata(key: handledKey, value: 'true');
 }
