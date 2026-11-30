@@ -1,6 +1,6 @@
 # Athaar physical-device audio QA plan
 
-**Status:** NOT RUN — requires physical Android devices  
+**Status:** AUTOMATED MOCKS EXIST; PHYSICAL-DEVICE QA NOT RUN — requires physical Android devices  
 **Scope:** online ayah playback, private offline surah download/playback, lifecycle and audio routing  
 **Do not mark complete from mocked tests, emulator-only runs, or CI builds.**
 
