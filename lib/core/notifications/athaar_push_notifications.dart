@@ -71,6 +71,20 @@ class AthaarPushNotifications {
     }
   }
 
+  static Future<bool> hasNotificationPermission() async {
+    if (!_ready && !await initialize()) {
+      return false;
+    }
+    try {
+      final settings =
+          await FirebaseMessaging.instance.getNotificationSettings();
+      return settings.authorizationStatus == AuthorizationStatus.authorized ||
+          settings.authorizationStatus == AuthorizationStatus.provisional;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Requests OS permission and registers this installation for admin
   /// announcements when permission is granted.
   static Future<bool> requestPermissionAndEnableBroadcast() async {
@@ -78,8 +92,7 @@ class AthaarPushNotifications {
       return false;
     }
     try {
-      final messaging = FirebaseMessaging.instance;
-      final settings = await messaging.requestPermission(
+      final settings = await FirebaseMessaging.instance.requestPermission(
         alert: true,
         badge: true,
         sound: true,
@@ -89,7 +102,26 @@ class AthaarPushNotifications {
           settings.authorizationStatus != AuthorizationStatus.provisional) {
         return false;
       }
+      return _registerAuthorizedInstallation();
+    } catch (_) {
+      return false;
+    }
+  }
 
+  /// Re-registers silently on later launches; never opens the OS permission UI.
+  static Future<bool> registerIfPermissionGranted() async {
+    if (!_ready && !await initialize()) {
+      return false;
+    }
+    if (!await hasNotificationPermission()) {
+      return false;
+    }
+    return _registerAuthorizedInstallation();
+  }
+
+  static Future<bool> _registerAuthorizedInstallation() async {
+    try {
+      final messaging = FirebaseMessaging.instance;
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         String? apnsToken;
         for (var attempt = 0; attempt < 20; attempt++) {
