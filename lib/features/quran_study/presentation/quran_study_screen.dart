@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
+import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1127,6 +1128,23 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
       child: Scaffold(
         appBar: AppBar(
           title: Text(_studyText(context, 'دراسة الآية', 'Study this ayah')),
+          actions: [
+            IconButton(
+              tooltip: _studyText(context, 'التسميع التلقائي', 'Automatic tasmee'),
+              icon: const Icon(Icons.mic_none_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => TasmiScreen(
+                      surahNumber: widget.surahNumber,
+                      initialAyah: widget.ayahNumber,
+                      surahName: _surahName,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
           bottom: TabBar(
             tabs: [
               Tab(
