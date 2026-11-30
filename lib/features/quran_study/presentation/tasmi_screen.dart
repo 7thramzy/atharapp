@@ -407,16 +407,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     Text(
                       _tasmiText(
                         context,
-                        'ما سمعه المحرك',
-                        'What the engine heard',
+                        'الرموز الصوتية التي تعرّف عليها المحرك',
+                        'Sound tokens recognized by the engine',
                       ),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
                     SelectableText(
                       _heardText,
-                      textDirection: TextDirection.rtl,
-                      textAlign: TextAlign.right,
+                      textDirection: TextDirection.ltr,
+                      textAlign: TextAlign.left,
                       style: Theme.of(context)
                           .textTheme
                           .bodyLarge
@@ -441,8 +441,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           Text(
             _tasmiText(
               context,
-              'يعرض أثَر مخرجات التعرف كما أعادها المحرك فقط؛ ولا يصدر حكماً على صحة التلاوة أو التجويد، ولا يقارن النص بالآية في هذا الإصدار. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. يعالج الصوت على الجهاز، ولا يُشارك إلا إذا وافقت صراحةً في نافذة Quran Lab. تُرسل إحصاءات استخدام وأخطاء مجهولة إلى Quran Lab.',
-              'Athaar displays only the recognition output returned by the engine. It does not judge recitation or tajweed and does not compare the transcript with the ayah in this release. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed on-device and is shared only if you explicitly consent in Quran Lab’s sheet. Anonymous usage and error telemetry is sent to Quran Lab.',
+              'يعرض أثَر الرموز الصوتية كما أعادها المحرك؛ وهي ليست كتابة المصحف ولا نصاً مضبوطاً للآية. لا يصدر التطبيق حكماً على صحة التلاوة أو التجويد ولا يقارن هذه الرموز بالآية في هذا الإصدار. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. يعالج الصوت على الجهاز، ولا يُشارك إلا إذا وافقت صراحةً في نافذة Quran Lab. تُرسل إحصاءات استخدام وأخطاء مجهولة إلى Quran Lab.',
+              'Athaar displays only the sound tokens returned by the engine; they are not Mushaf text or a normalized ayah transcript. The app does not judge recitation or tajweed and does not compare these tokens with the ayah in this release. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed on-device and is shared only if you explicitly consent in Quran Lab’s sheet. Anonymous usage and error telemetry is sent to Quran Lab.',
             ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
