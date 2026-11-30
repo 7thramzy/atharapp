@@ -36,7 +36,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final ready = await AthaarPushNotifications.initialize();
     if (mounted) {
       setState(() => _pushReady = ready);
-      if (ready && _adminBroadcastsEnabled) {
+      if (ready &&
+          _adminBroadcastsEnabled &&
+          !AthaarPushNotifications.isBroadcastEnabled) {
         unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
       }
     }
@@ -64,7 +66,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           minute: (value['eveningMinute'] as int?) ?? 0,
         );
       });
-      if (_adminBroadcastsEnabled && _pushReady) {
+      if (_adminBroadcastsEnabled &&
+          _pushReady &&
+          !AthaarPushNotifications.isBroadcastEnabled) {
         unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
       }
     } catch (_) {
