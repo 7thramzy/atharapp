@@ -1,0 +1,53 @@
+import 'package:athaar/features/quran_study/data/tasmi_matcher.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('TasmiMatcher', () {
+    test('normalizes Uthmani diacritics and alif variants', () {
+      expect(
+        TasmiMatcher.normalizeArabic('ٱلرَّحْمَٰنِ الرَّحِيمِ'),
+        TasmiMatcher.normalizeArabic('الرحمن الرحيم'),
+      );
+    });
+
+    test('aligns an exact transcript word by word', () {
+      final result = TasmiMatcher.compare(
+        expectedText: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+        recognizedText: 'بسم الله الرحمن الرحيم',
+      );
+
+      expect(result.similarity, 1);
+      expect(result.expectedWordCount, 4);
+      expect(result.recognizedWordCount, 4);
+      expect(result.substitutions, 0);
+      expect(result.omissions, 0);
+      expect(result.additions, 0);
+      expect(
+        result.words.every((word) => word.kind == TasmiWordMatchKind.matched),
+        isTrue,
+      );
+    });
+
+    test('reports a missing word and an extra word separately', () {
+      final result = TasmiMatcher.compare(
+        expectedText: 'الحمد لله رب العالمين',
+        recognizedText: 'الحمد لله العالمين زيادة',
+      );
+
+      expect(result.omissions, 1);
+      expect(result.additions, 1);
+      expect(result.similarity, lessThan(1));
+    });
+
+    test('returns an uncertain zero score for empty recognition', () {
+      final result = TasmiMatcher.compare(
+        expectedText: 'الحمد لله رب العالمين',
+        recognizedText: '',
+      );
+
+      expect(result.similarity, 0);
+      expect(result.recognizedWordCount, 0);
+      expect(result.words, isEmpty);
+    });
+  });
+}
