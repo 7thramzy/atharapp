@@ -1,12 +1,11 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
 import 'package:athaar/features/quran_study/data/tasmi_matcher.dart';
+import 'package:athaar/features/quran_study/data/tasmi_recording_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
 
 String _tasmiText(BuildContext context, String ar, String en) =>
@@ -114,9 +113,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       if (!await _recorder.hasPermission()) {
         throw StateError('يجب السماح باستخدام الميكروفون لبدء التسميع.');
       }
-      final directory = await getTemporaryDirectory();
-      final path = '${directory.path}${Platform.pathSeparator}'
-          'athaar-tasmi-${DateTime.now().microsecondsSinceEpoch}.wav';
+      final path = await createTasmiRecordingPath();
       if (!await _recorder.isEncoderSupported(AudioEncoder.wav)) {
         throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
       }
@@ -176,12 +173,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
-  Future<void> _deleteRecording(String path) async {
-    try {
-      final file = File(path);
-      if (await file.exists()) await file.delete();
-    } catch (_) {}
-  }
+  Future<void> _deleteRecording(String path) =>
+      deleteTasmiRecording(path);
 
   Color _color(TasmiWordMatchKind kind) => switch (kind) {
         TasmiWordMatchKind.matched => Colors.green.shade700,
