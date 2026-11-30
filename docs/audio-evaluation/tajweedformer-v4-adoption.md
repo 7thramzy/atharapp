@@ -6,7 +6,7 @@
 
 ## Decision
 
-Adopt Quran Lab's official Flutter SDK, quranlab_tajweedformer, as Athaar's **single audio inference engine**. The integration pins the official Flutter plugin repository at commit 91b9ff51fc4c76ba57edbb20aa40fd5b4cf7a9e7 (SDK 4.1.0). Sherpa-ONNX and the app-managed WAV capture path are removed in the integration branch.
+Adopt Quran Lab's official Flutter SDK, quranlab_tajweedformer, as Athaar's **single audio inference engine**. The integration pins the official Flutter plugin repository at commit 91b9ff51fc4c76ba57edbb20aa40fd5b4cf7a9e7 (SDK 4.1.0). Sherpa-ONNX, its candidate inference harness, and the app-managed WAV capture path are removed from the active project implementation. The remaining transcript-metrics helper is text-only and does not perform inference.
 
 The SDK owns microphone capture, model download/verification, protected storage, lease handling and its learner-controlled recording-sharing flow. Athaar must not extract, bundle, convert, re-host or independently cache model files.
 
@@ -52,6 +52,7 @@ The SDK and model use Quran Lab NPL-1.3. Never charge for the model, access to i
 - Test microphone denial/grant, manual stop, silence completion, backgrounding, audio interruption and route changes.
 - Verify the Quran Lab consent sheet and learner choice; confirm no audio is shared before consent.
 - Complete Android physical-device QA. iOS remains gated on an Apple device/build, App Attest and signing.
+- Update the privacy policy and store data declarations to disclose always-on anonymous SDK telemetry and the learner-controlled optional audio-sharing flow before release.
 - Never mark device validation complete based on mocks, CI or an emulator alone.
 
 ## Rollback
