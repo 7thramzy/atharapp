@@ -28,8 +28,8 @@ class TasmiEngine {
   Future<Directory> _modelDirectory() async {
     final root = await getApplicationSupportDirectory();
     final directory = Directory(
-      '\${root.path}\${Platform.pathSeparator}athaar_tasmi'
-      '\${Platform.pathSeparator}$modelRevision',
+      '${root.path}${Platform.pathSeparator}athaar_tasmi'
+      '${Platform.pathSeparator}$modelRevision',
     );
     await directory.create(recursive: true);
     return directory;
@@ -58,7 +58,7 @@ class TasmiEngine {
     TasmiDownloadProgress? onProgress,
   }) async {
     final target = File(
-      '\${directory.path}\${Platform.pathSeparator}$name',
+      '${directory.path}${Platform.pathSeparator}$name',
     );
     if (await target.exists()) {
       final digest = await sha256.bind(target.openRead()).first;
@@ -66,7 +66,7 @@ class TasmiEngine {
       await target.delete();
     }
 
-    final partial = File('\${target.path}.part');
+    final partial = File('${target.path}.part');
     if (await partial.exists()) await partial.delete();
     final uri = Uri.parse('$_baseUrl/$name?download=true');
     final request = http.Request('GET', uri)
@@ -75,7 +75,7 @@ class TasmiEngine {
     if (response.statusCode != 200) {
       await response.stream.drain<void>();
       throw HttpException(
-        'تعذر تنزيل ملف محرك التسميع (HTTP \${response.statusCode}).',
+        'تعذر تنزيل ملف محرك التسميع (HTTP ${response.statusCode}).',
         uri: uri,
       );
     }
@@ -112,9 +112,9 @@ class TasmiEngine {
     await sherpa.initBindingsAsync();
     final directory = await _modelDirectory();
     final modelPath =
-        '\${directory.path}\${Platform.pathSeparator}model.int8.onnx';
+        '${directory.path}${Platform.pathSeparator}model.int8.onnx';
     final tokensPath =
-        '\${directory.path}\${Platform.pathSeparator}tokens.txt';
+        '${directory.path}${Platform.pathSeparator}tokens.txt';
 
     _recognizer = await sherpa.OfflineRecognizer.createAsync(
       sherpa.OfflineRecognizerConfig(
@@ -140,7 +140,7 @@ class TasmiEngine {
     }
     if (wave.sampleRate != 16000) {
       throw FormatException(
-        'معدل تسجيل الصوت غير مدعوم: \${wave.sampleRate}Hz؛ المطلوب 16000Hz.',
+        'معدل تسجيل الصوت غير مدعوم: ${wave.sampleRate}Hz؛ المطلوب 16000Hz.',
       );
     }
     final recognizer = _recognizer!;
