@@ -45,3 +45,23 @@ Current store unit tests use a mocked HTTP client and temporary directory. They 
 ## Release gate
 
 The feature must not be described as fully device-verified until all mandatory cases pass on the minimum device matrix, failures are fixed and retested, evidence is attached to the release issue, and rights/reciter attribution are rechecked.
+
+
+## Additional reciter and automatic tasmee cases
+
+| ID | Scenario | Procedure | Pass criteria |
+|---|---|---|---|
+| AUD-21 | Arabic reciter catalogue | Load the live Arabic verse-by-verse catalogue; inspect every returned edition identifier and display name | No duplicate/empty identifiers; names are readable; unavailable editions show a recoverable message |
+| AUD-22 | Reciter playback matrix | Play a short ayah with each reciter shown in the picker, including the first, middle and last catalogue entries | Every selectable reciter returns decodable audio or is clearly marked unavailable; no app crash |
+| AUD-23 | Reciter-specific offline file | Download the same short surah for each tested reciter | Each file is stored under its own edition folder and appears only for that reciter |
+| AUD-24 | Reciter offline restart | Force-stop, enable airplane mode, reopen and play each tested downloaded surah | The correct reciter's file is discovered and plays without a network request |
+| TAS-01 | Model first download | With internet, install the pinned model and tokens from the in-app tasmee screen | Both files pass pinned SHA-256 checks; progress and errors are accurate |
+| TAS-02 | Model works offline | After a successful first download, enable airplane mode and initialize the engine | Model loads and recognizes without network access |
+| TAS-03 | Microphone permission | Deny and then grant microphone permission | Denial is explained; after permission is granted recording starts normally |
+| TAS-04 | Local recording and cleanup | Record a selected passage, stop and inspect temporary storage | Recognition runs locally; temporary WAV is deleted after success and failure |
+| TAS-05 | Text alignment | Recite a known passage with a deliberate omission, substitution and repeated phrase | Alignment shows tentative text differences without claiming Tajweed/correctness judgement |
+| TAS-06 | Uncertain result | Test silence, very short audio and noisy speech | Engine returns a retry/uncertain state rather than a positive match |
+| TAS-07 | Privacy | Monitor network requests while recording and transcribing after model installation | No recording or transcript is uploaded |
+| TAS-08 | Device performance | Measure model initialization, decode time, peak memory, battery and thermal behavior | Measurements are recorded on the minimum device matrix; no unsupported accuracy claims |
+
+Tasmee is an experimental text-recognition aid. Its model card's published metrics are not Athaar measurements. It does not evaluate tajweed, makharij, vowel accuracy, or religious correctness. Keep the feature labelled as approximate text comparison until the device matrix and qualified human review are complete.
