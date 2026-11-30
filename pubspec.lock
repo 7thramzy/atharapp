@@ -837,6 +837,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.7.0"
+  quranlab_tajweedformer:
+    dependency: "direct main"
+    description:
+      path: packages/quranlab_tajweedformer
+      ref: 91b9ff51fc4c76ba57edbb20aa40fd5b4cf7a9e7
+      resolved-ref: 91b9ff51fc4c76ba57edbb20aa40fd5b4cf7a9e7
+      url: "https://github.com/Quran-Lab/tajweedformer-flutter.git"
+    source: git
+    version: "4.1.0"
   qcf_quran_plus:
     dependency: "direct main"
     description:

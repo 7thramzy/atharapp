@@ -32,7 +32,7 @@ android {
     defaultConfig {
         // Confirm ownership/availability of this application ID before first Play submission.
         applicationId = "com.athaar.athaar"
-        minSdk = flutter.minSdkVersion
+        minSdk = 26
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
