@@ -176,3 +176,42 @@ The fact that a candidate is smaller does not make it the better licensed choice
 
 The 147-book / 897.7 MB library is an optional catalogue, not part of the Athaar installer. Each book must be individually approved before it can be offered as a downloadable offline pack.
 
+
+
+## 9. Follow-up: choose one compact default, not a large tafsir library (2026-12-02)
+
+The product owner clarified the requirement: one concise default tafsir included with Athaar, with all additional editions offered as optional downloads. The 147-book/897.7 MB catalogue must not be bundled.
+
+Two specific candidates were inspected further:
+
+### Al-Tafsir al-Muyassar — book 2012
+
+- Official dump file: `tafsir-book-2012.json.gz`, **616 KB compressed**.
+- The official book record names King Fahd Complex as the author/rightsholder.
+- The official index lists all **114 surahs**.
+- Its Al-Fatiha page shows an interpretation for all seven verses, including the basmala (1:1), and says all Al-Fatiha ayahs have been displayed.
+- **Rights status for Athaar offline bundling: BLOCKED pending explicit permission.** Quranpedia's license says contemporary works remain their authors'/publishers' intellectual property. The reviewed official King Fahd Complex pages did not provide an explicit right to redistribute this exact Al-Muyassar edition inside Athaar's offline app package. A third-party application's claim that it has written permission is not permission for Athaar.
+
+### Tafsir al-Jalalayn — book 272
+
+- Official dump file: `tafsir-book-272.json.gz`, **838 KB compressed**.
+- The work is a concise classical tafsir by al-Mahalli and al-Suyuti; the catalogue record identifies the Dar al-Hadith, Cairo, first edition (1422 AH / 2001 CE).
+- Quranpedia's classical-works clause is a possible basis for in-app use, subject to the exact dump and edition boundary.
+- The official Quranpedia page for Al-Fatiha 1:1 explicitly states: `لا يوجد تفسير لهذه الآية في هذا الكتاب.`
+- It is therefore not accurate to claim that this work offers non-empty commentary for every ayah. The app must preserve explicit missing-entry states rather than fabricate or substitute text.
+
+### Updated recommendation
+
+Al-Muyassar is the preferred content/product candidate **if** the rightsholder grants written permission for app packaging and offline storage. Jalalayn is a possible classical fallback only if its exact dump is inspected and every missing coordinate is reported clearly. Neither resource's exact gzip payload was retrieved in this execution session, so no SHA-256, schema, record count, or complete 6,236-ayah coverage is asserted.
+
+Detailed rights/coverage review: `docs/content-reviews/default-tafsir-rights-and-coverage.md` (issue #61).
+
+Official evidence:
+- Al-Muyassar book: https://quranpedia.net/book/2012
+- Al-Muyassar 114-surah index: https://quranpedia.net/tafsirs/2012
+- Al-Muyassar Al-Fatiha page: https://quranpedia.net/surah/1/1/book/2012
+- Jalalayn book: https://quranpedia.net/book/272
+- Jalalayn Al-Fatiha 1:1 page: https://quranpedia.net/surah/1/1/book/272
+- Quranpedia data licence: https://api.quranpedia.net/dumps/LICENSE.md
+
+The optional download catalogue remains gated per book: only individually rights-approved resources may be offered, and each install must verify version/hash, install atomically, work offline after install, support deletion, and obey Quranpedia withdrawal updates.
