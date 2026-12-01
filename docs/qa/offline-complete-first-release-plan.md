@@ -140,3 +140,12 @@ All other tafsir editions are optional packs:
 - The full 147-book / 897.7 MB collection is not part of the installer.
 
 Smaller contemporary candidates such as Quranpedia book 2012 (`التفسير الميسر`, 616 KB), book 2003 (`المختصر`, 581 KB), and book 10 (`المنتخب`, 595 KB) are not automatically cleared by the classical-works permission; their resource-level rights must be resolved separately.
+
+
+### Default tafsir selection gate — updated 2026-12-02
+
+Do not treat either candidate as a shipped or fully validated offline resource yet:
+- Al-Muyassar (book 2012, 616 KB) is the preferred content experience and shows Al-Fatiha 1:1–1:7 commentary on the official page, but needs explicit permission from King Fahd Complex for in-app offline distribution.
+- Jalalayn (book 272, 838 KB) fits the classical-work permission pathway but the official page explicitly has no independent commentary at Al-Fatiha 1:1; exact dump coverage has not been inspected.
+
+The complete evidence and rightsholder boundary are recorded in `docs/content-reviews/default-tafsir-rights-and-coverage.md` (issue #61). No package is approved until exact payload hash, schema, source edition, coordinate coverage, and content review are verified.
