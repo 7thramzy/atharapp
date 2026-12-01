@@ -422,8 +422,8 @@ class AthaarFeatureStore {
         final chapter = chapters[entry['chapterId']];
         final chapterTitle = chapter?['title']?.toString() ?? 'أذكار متنوعة';
         final sourceNumber = entry['sourceReference']?.toString() ?? '';
-        final source = 'حصن المسلم، $chapterTitle' +
-            (sourceNumber.isEmpty ? '' : ' — رقم $sourceNumber');
+        final source =
+            'حصن المسلم، $chapterTitle${sourceNumber.isEmpty ? '' : ' — رقم $sourceNumber'}';
         final entryId = entry['id']?.toString() ?? '';
         if (entryId.isEmpty) continue;
 

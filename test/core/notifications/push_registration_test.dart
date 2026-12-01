@@ -54,14 +54,14 @@ class _FakePushBackend implements PushRegistrationBackend {
 void main() {
   late _FakePushBackend backend;
 
-  setUp(() {
-    AthaarPushNotifications.resetForTesting();
+  setUp(() async {
+    await AthaarPushNotifications.resetForTesting();
     backend = _FakePushBackend();
     AthaarPushNotifications.setBackendForTesting(backend);
   });
 
-  tearDown(() {
-    AthaarPushNotifications.resetForTesting();
+  tearDown(() async {
+    await AthaarPushNotifications.resetForTesting();
   });
 
   test('deviceDocumentId scopes uniquely per (uid, token) as SHA-256', () {

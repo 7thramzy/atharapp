@@ -89,10 +89,12 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         _loadingAyahs = false;
       });
     } catch (error) {
-      if (mounted) setState(() {
-        _error = error.toString();
-        _loadingAyahs = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+          _loadingAyahs = false;
+        });
+      }
     }
   }
 
@@ -178,12 +180,14 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         expectedText: _expectedText,
         recognizedText: text,
       );
-      if (mounted) setState(() {
-        _transcript = text;
-        _comparison = comparison;
-        _showTargetText = false;
-        _recordingPath = null;
-      });
+      if (mounted) {
+        setState(() {
+          _transcript = text;
+          _comparison = comparison;
+          _showTargetText = false;
+          _recordingPath = null;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -282,13 +286,15 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     items: List.generate(count, (i) => DropdownMenuItem(value: i + 1, child: Text('${i + 1}'))),
                     onChanged: _recording || _recognizing ? null : (v) => setState(() {
                       _startAyah = v;
-                      if (v != null && (_endAyah == null || _endAyah! < v)) _endAyah = v;
+                      if (v != null && (_endAyah == null || _endAyah! < v)) {
+                        _endAyah = v;
+                      }
                       _comparison = null;
                     }),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
-                    value: _endAyah,
+                    initialValue: _endAyah,
                     decoration: InputDecoration(labelText: _tasmiText(context, 'إلى الآية', 'To ayah')),
                     items: List.generate(count - (_startAyah ?? 1) + 1,
                       (i) => DropdownMenuItem(value: (_startAyah ?? 1) + i, child: Text('${(_startAyah ?? 1) + i}'))),

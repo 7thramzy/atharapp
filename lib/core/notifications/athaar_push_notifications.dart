@@ -127,7 +127,11 @@ class AthaarPushNotifications {
   }
 
   @visibleForTesting
-  static void resetForTesting() {
+  static Future<void> resetForTesting() async {
+    await _tokenSubscription?.cancel();
+    _tokenSubscription = null;
+    await _authSubscription?.cancel();
+    _authSubscription = null;
     _ready = false;
     _enabled = false;
     _listening = false;
@@ -135,8 +139,6 @@ class AthaarPushNotifications {
     _registering = false;
     _lastRegisteredUid = null;
     _lastRegisteredToken = null;
-    _tokenSubscription = null;
-    _authSubscription = null;
     _backend = const _FirestorePushBackend();
   }
 
