@@ -185,32 +185,35 @@ void main() {
       );
     });
 
-    test('rejects truncated downloads when content-length does not match', () async {
-      final client = MockClient.streaming((request, bodyStream) async {
-        return http.StreamedResponse(
-          Stream<List<int>>.fromIterable([
-            [1, 2, 3],
-          ]),
-          200,
-          contentLength: 10,
-          headers: const {'content-type': 'audio/mpeg'},
+    test(
+      'rejects truncated downloads when content-length does not match',
+      () async {
+        final client = MockClient.streaming((request, bodyStream) async {
+          return http.StreamedResponse(
+            Stream<List<int>>.fromIterable([
+              [1, 2, 3],
+            ]),
+            200,
+            contentLength: 10,
+            headers: const {'content-type': 'audio/mpeg'},
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
         );
-      });
-      final store = OfflineRecitationStore(
-        client: client,
-        supportDirectory: () async => sandbox,
-      );
-      addTearDown(store.close);
+        addTearDown(store.close);
 
-      await expectLater(
-        store.downloadSurah(edition: 'ar.husary', surah: 1),
-        throwsFormatException,
-      );
-      expect(
-        await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
-        isFalse,
-      );
-    });
+        await expectLater(
+          store.downloadSurah(edition: 'ar.husary', surah: 1),
+          throwsFormatException,
+        );
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
 
     test('resumes partial download via HTTP Range 206 and cleans partial on completion', () async {
       final editionDir = Directory(
@@ -254,41 +257,44 @@ void main() {
       );
     });
 
-    test('resets partial download when server returns 416 Range Not Satisfiable', () async {
-      final editionDir = Directory(
-        '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
-        '${Platform.pathSeparator}ar.husary',
-      );
-      await editionDir.create(recursive: true);
-      final partial = File(
-        '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
-      );
-      await partial.writeAsBytes([9, 9, 9, 9]);
-
-      var calls = 0;
-      final client = MockClient((request) async {
-        calls++;
-        if (calls == 1) {
-          expect(request.headers['Range'], 'bytes=4-');
-          return http.Response('range not satisfiable', 416);
-        }
-        expect(request.headers.containsKey('Range'), isFalse);
-        return http.Response.bytes(
-          [1, 2, 3],
-          200,
-          headers: const {'content-type': 'audio/mpeg'},
+    test(
+      'resets partial download when server returns 416 Range Not Satisfiable',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
         );
-      });
-      final store = OfflineRecitationStore(
-        client: client,
-        supportDirectory: () async => sandbox,
-      );
-      addTearDown(store.close);
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([9, 9, 9, 9]);
 
-      final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
-      expect(calls, 2);
-      expect(await File(path).readAsBytes(), [1, 2, 3]);
-    });
+        var calls = 0;
+        final client = MockClient((request) async {
+          calls++;
+          if (calls == 1) {
+            expect(request.headers['Range'], 'bytes=4-');
+            return http.Response('range not satisfiable', 416);
+          }
+          expect(request.headers.containsKey('Range'), isFalse);
+          return http.Response.bytes(
+            [1, 2, 3],
+            200,
+            headers: const {'content-type': 'audio/mpeg'},
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+
+        final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
+        expect(calls, 2);
+        expect(await File(path).readAsBytes(), [1, 2, 3]);
+      },
+    );
 
     test('discovers downloaded editions offline and ignores empty or partial-only dirs', () async {
       final client = MockClient(

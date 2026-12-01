@@ -195,10 +195,9 @@ class OfflineRecitationStore {
 
           final isResumed = response.statusCode == 206 && existingBytes > 0;
           final contentLength = response.contentLength;
-          final expectedTotalBytes =
-              contentLength != null && contentLength > 0
-                  ? (isResumed ? existingBytes + contentLength : contentLength)
-                  : null;
+          final expectedTotalBytes = contentLength != null && contentLength > 0
+              ? (isResumed ? existingBytes + contentLength : contentLength)
+              : null;
 
           if (!isResumed && await partial.exists()) {
             await partial.delete();
