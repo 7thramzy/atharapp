@@ -151,3 +151,19 @@ For each test, record:
 - Tester and date.
 
 **Release gate:** no first public release while any required test is FAIL, BLOCKED, or NOT RUN. A project owner must review the evidence and explicitly authorize release.
+
+
+### Tafsir offline packaging tests — required
+
+- **TAF-001:** Fresh install in airplane mode; the single approved compact default tafsir is available for every verified surah/ayah coordinate.
+- **TAF-002:** Verify bundled tafsir manifest version, SHA-256, source ID, author, edition and license record.
+- **TAF-003:** Audit expected coverage against canonical Quran coordinates; detect missing, duplicate, out-of-range and empty records. Do not count an empty record as a successful explanation.
+- **TAF-004:** Open representative entries from the beginning, middle and end of the Quran in airplane mode; verify Arabic shaping, RTL, source label and association with the correct ayah.
+- **TAF-005:** Download an individually approved optional tafsir pack; verify checksum, version, atomic import, offline display after restart and accurate storage accounting.
+- **TAF-006:** Interrupt and resume an optional pack download; no partial pack may appear selectable before verification/import completes.
+- **TAF-007:** Delete one optional tafsir edition; only that edition's payload is removed, while the default tafsir, notes, bookmarks and reading progress remain.
+- **TAF-008:** A blocked, withdrawn, or rights-unclear edition has no usable download action.
+- **TAF-009:** With no network, optional catalogue refresh/update failure must not affect the default tafsir or Quran reader.
+- **TAF-010:** After reconnecting, apply an approved content update idempotently; do not overwrite user data or retain withdrawn content.
+
+**Release gate:** the compact default must pass TAF-001–TAF-004; optional download management must pass TAF-005–TAF-010 before it is offered publicly.
