@@ -1,0 +1,104 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function hasRole(role) {
+      return signedIn() && request.auth.token.roles is list &&
+        role in request.auth.token.roles;
+    }
+    function isAdmin() {
+      return hasRole('admin');
+    }
+    function isNotificationManager() {
+      return hasRole('notification_manager');
+    }
+    function canManageNotifications() {
+      return isAdmin() || isNotificationManager();
+    }
+
+    match /pushPreferences/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['enabled', 'updatedAt'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /pushDevices/{deviceId} {
+      allow read: if signedIn() && resource.data.userUid == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.enabled is bool
+        && request.resource.data.platform in ['android', 'iOS', 'unknown']
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn()
+        && resource.data.userUid == request.auth.uid
+        && request.resource.data.userUid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() >= 20
+        && request.resource.data.token.size() <= 4096
+        && request.resource.data.enabled is bool
+        && request.resource.data.platform in ['android', 'iOS', 'unknown']
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.userUid == request.auth.uid;
+    }
+
+    match /notificationCampaigns/{campaignId} {
+      allow read: if canManageNotifications();
+      allow create: if canManageNotifications()
+        && request.resource.data.keys().hasOnly([
+          'title', 'body', 'audience', 'status', 'createdBy', 'createdAt',
+          'acceptedByFcm', 'failedAtFcm', 'targetCount', 'resultNote'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.body is string
+        && request.resource.data.body.size() > 0
+        && request.resource.data.body.size() <= 500
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.status == 'queued'
+        && request.resource.data.acceptedByFcm == 0
+        && request.resource.data.failedAtFcm == 0
+        && request.resource.data.targetCount == 0
+        && request.resource.data.audience is map
+        && (
+          (request.resource.data.audience.type == 'all_opted_in')
+          || (isAdmin()
+            && request.resource.data.audience.type == 'user'
+            && request.resource.data.audience.uid is string
+            && request.resource.data.audience.uid.size() > 0
+            && request.resource.data.audience.uid.size() <= 128)
+        );
+      allow update: if canManageNotifications()
+        && resource.data.status == 'queued'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt'])
+        && request.resource.data.cancelledAt == request.time;
+      allow delete: if false;
+    }
+
+    match /notificationRecipients/{uid} {
+      allow read: if canManageNotifications();
+      allow write: if false;
+    }
+
+    match /notificationAdminThrottle/{uid} {
+      allow read, write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
