@@ -24,7 +24,10 @@ class OfflineRecitationStore {
 
   String _validatedEdition(String edition) {
     final value = edition.trim();
-    if (!RegExp(r'^[a-zA-Z0-9._-]{1,80}$').hasMatch(value)) {
+    if (value == '.' ||
+        value == '..' ||
+        value.contains('..') ||
+        !RegExp(r'^[a-zA-Z0-9._-]{1,80}$').hasMatch(value)) {
       throw ArgumentError.value(
         edition,
         'edition',
@@ -91,6 +94,54 @@ class OfflineRecitationStore {
     return result;
   }
 
+  Future<List<String>> downloadedEditions() async {
+    final base = await _supportDirectory();
+    final root = Directory(
+      '${base.path}${Platform.pathSeparator}athaar_recitations',
+    );
+    if (!await root.exists()) return const <String>[];
+
+    final editions = <String>[];
+    await for (final entity in root.list(followLinks: false)) {
+      if (entity is! Directory) continue;
+      final name = entity.uri.pathSegments
+          .where((segment) => segment.isNotEmpty)
+          .lastOrNull;
+      if (name == null) continue;
+      try {
+        final safe = _validatedEdition(name);
+        if ((await downloadedSurahs(safe)).isNotEmpty) {
+          editions.add(safe);
+        }
+      } on ArgumentError {
+        // Ignore unexpected directory names.
+      }
+    }
+    editions.sort();
+    return editions;
+  }
+
+  Future<bool> hasPartialSurah({
+    required String edition,
+    required int surah,
+  }) async {
+    final target = await _fileFor(edition, surah);
+    final partial = File('${target.path}.part');
+    return await partial.exists() && await partial.length() > 0;
+  }
+
+  void _validateAudioContentType(Map<String, String> headers) {
+    final raw = headers['content-type']?.split(';').first.trim().toLowerCase();
+    if (raw == null || raw.isEmpty) return;
+    final allowed =
+        raw.startsWith('audio/') ||
+        raw == 'application/octet-stream' ||
+        raw == 'binary/octet-stream';
+    if (!allowed) {
+      throw FormatException('Unexpected audio content type: $raw.');
+    }
+  }
+
   Future<String> downloadSurah({
     required String edition,
     required int surah,
@@ -109,49 +160,91 @@ class OfflineRecitationStore {
         '/quran/audio-surah/$bitrate/$safeEdition/$surah.mp3',
       );
 
-      try {
-        final request = http.Request('GET', uri)
-          ..headers['Accept'] = 'audio/mpeg'
-          ..headers['User-Agent'] = 'Athaar/0.3 offline-recitation';
-        final response = await _client.send(request);
-
-        if (response.statusCode == 404) {
-          await response.stream.drain<void>();
-          continue;
-        }
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          await response.stream.drain<void>();
-          throw HttpException(
-            'Audio download failed with HTTP ${response.statusCode}.',
-            uri: uri,
-          );
-        }
-
-        if (await partial.exists()) await partial.delete();
-        final sink = partial.openWrite();
+      for (var attempt = 0; attempt < 2; attempt++) {
         try {
-          await response.stream.pipe(sink);
-        } catch (_) {
-          await sink.close();
+          final existingBytes = await partial.exists()
+              ? await partial.length()
+              : 0;
+          final request = http.Request('GET', uri)
+            ..headers['Accept'] = 'audio/mpeg'
+            ..headers['User-Agent'] = 'Athaar/0.3 offline-recitation';
+          if (existingBytes > 0) {
+            request.headers['Range'] = 'bytes=$existingBytes-';
+          }
+
+          final response = await _client.send(request);
+
+          if (response.statusCode == 404) {
+            await response.stream.drain<void>();
+            break;
+          }
+          if (response.statusCode == 416 && existingBytes > 0) {
+            await response.stream.drain<void>();
+            if (await partial.exists()) await partial.delete();
+            continue;
+          }
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            await response.stream.drain<void>();
+            throw HttpException(
+              'Audio download failed with HTTP ${response.statusCode}.',
+              uri: uri,
+            );
+          }
+
+          _validateAudioContentType(response.headers);
+
+          final isResumed = response.statusCode == 206 && existingBytes > 0;
+          final contentLength = response.contentLength;
+          final expectedTotalBytes =
+              contentLength != null && contentLength > 0
+                  ? (isResumed ? existingBytes + contentLength : contentLength)
+                  : null;
+
+          if (!isResumed && await partial.exists()) {
+            await partial.delete();
+          }
+
+          final sink = partial.openWrite(
+            mode: isResumed ? FileMode.append : FileMode.write,
+          );
+          try {
+            await response.stream.pipe(sink);
+          } catch (_) {
+            await sink.close();
+            rethrow;
+          }
+
+          final totalLength = await partial.exists()
+              ? await partial.length()
+              : 0;
+          if (totalLength == 0) {
+            if (await partial.exists()) await partial.delete();
+            throw const FormatException(
+              'The audio provider returned an empty file.',
+            );
+          }
+          if (expectedTotalBytes != null && totalLength != expectedTotalBytes) {
+            if (await partial.exists()) await partial.delete();
+            throw FormatException(
+              'The audio download was incomplete ($totalLength of $expectedTotalBytes bytes).',
+            );
+          }
+
+          if (await target.exists()) await target.delete();
+          final saved = await partial.rename(target.path);
+          return saved.path;
+        } catch (error) {
+          lastError = error;
+          if (error is FormatException ||
+              error is FileSystemException ||
+              error is HttpException) {
+            if (await partial.exists()) await partial.delete();
+          }
+          if (error is HttpException && error.message.contains('HTTP 404')) {
+            break;
+          }
           rethrow;
         }
-
-        if (!await partial.exists() || await partial.length() == 0) {
-          throw const FormatException(
-            'The audio provider returned an empty file.',
-          );
-        }
-
-        if (await target.exists()) await target.delete();
-        final saved = await partial.rename(target.path);
-        return saved.path;
-      } catch (error) {
-        lastError = error;
-        if (await partial.exists()) await partial.delete();
-        if (error is HttpException && error.message.contains('HTTP 404')) {
-          continue;
-        }
-        rethrow;
       }
     }
 
