@@ -132,3 +132,26 @@ No real financial transaction before legal operating status, payment-provider el
 - Re-review the provider terms before any advertising, paid feature, subscription, commercial distribution, or use beyond personal/educational listening.
 - Web preview does not provide offline audio downloads; native Android, iOS and Windows are the target offline storage platforms. Windows playback requires a registered just_audio Windows implementation.
 - Full offline downloads can consume substantial storage. The user must explicitly initiate downloads and confirm full-Quran download.
+
+
+## D-017 — Maximum offline-first first launch
+
+**Status: ACCEPTED — 2026-12-02**
+
+- Athaar's core experience must be usable from a fresh install without network access.
+- Every exact content resource whose license/permission allows redistribution inside the application must be bundled or deterministically seeded locally before first use.
+- The app must not block startup or core content access on an online catalogue, remote API, account, or synchronization call.
+- User-requested private-download resources remain user-download-only; they must not be pre-bundled, re-hosted, exported, or cached beyond their terms.
+- Online-only services (including remote admin push delivery and any future cloud synchronization) must be clearly identified as network-dependent. Received content may be cached locally within its terms for offline viewing.
+- The content-source register remains authoritative. This decision never overrides an exact resource license, provider restriction, or rights-holder permission.
+- Drift remains the local source of truth; remote synchronization, if approved later, is an optional layer and must preserve local user data.
+
+## D-018 — Complete agreed feature set before first public release
+
+**Status: ACCEPTED — 2026-12-02**
+
+- The first public release is not an MVP limited to the current screens. All agreed first-release features in `docs/qa/offline-complete-first-release-plan.md` must be implemented and accepted before release.
+- Required areas include Quran/Mushaf integrity and RTL, rights-cleared offline tafsir/translations/word meanings, complete adhkar, audio/offline playback, validated offline Tasmi, memorization/progress, achievements/points, share cards, local reminders/admin announcements, accessibility, backup/restore, privacy, and signed supported-platform builds.
+- Features that cannot pass rights, safety, privacy, or technical validation remain blocked and must use an approved alternative; they must not be represented as complete.
+- Donations remain excluded under D-014 until all legal and financial gates pass. Public communities/family features require a separate safeguarding, moderation, authentication, and privacy decision.
+- Release requires passing the acceptance matrix, physical-device QA where applicable, exact-head CI, production signing, and explicit project-owner authorization.
