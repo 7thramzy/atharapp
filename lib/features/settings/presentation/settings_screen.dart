@@ -212,10 +212,12 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 18),
               Slider(
-                value: selected.clamp(
-                  TextScaleController.minScale,
-                  TextScaleController.maxScale,
-                ),
+                value: selected
+                    .clamp(
+                      TextScaleController.minScale,
+                      TextScaleController.maxScale,
+                    )
+                    .toDouble(),
                 min: TextScaleController.minScale,
                 max: TextScaleController.maxScale,
                 divisions: 13,
