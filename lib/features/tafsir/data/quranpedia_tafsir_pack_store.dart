@@ -27,6 +27,7 @@ class TafsirPackDescriptor {
     required this.sha256,
     required this.compressedBytes,
     required this.rightsApproval,
+    required this.rightsReference,
   });
 
   final int bookId;
@@ -38,6 +39,7 @@ class TafsirPackDescriptor {
   final String sha256;
   final int compressedBytes;
   final TafsirRightsApproval rightsApproval;
+  final String rightsReference;
 
   Map<String, Object?> toJson() => {
     'bookId': bookId,
@@ -48,6 +50,8 @@ class TafsirPackDescriptor {
     'downloadUri': downloadUri.toString(),
     'sha256': sha256.toLowerCase(),
     'compressedBytes': compressedBytes,
+    'rightsApproval': rightsApproval.name,
+    'rightsReference': rightsReference,
   };
 
   factory TafsirPackDescriptor.fromJson(Map<String, dynamic> json) {
@@ -60,9 +64,12 @@ class TafsirPackDescriptor {
       downloadUri: Uri.parse(_asString(json['downloadUri'])),
       sha256: _asString(json['sha256']),
       compressedBytes: _asInt(json['compressedBytes']),
-      // Installed manifests are trusted only after their integrity and
-      // schema are checked. They do not recreate a new download approval.
-      rightsApproval: TafsirRightsApproval.approved,
+      // Approval is persisted for auditability, but still validated before
+      // the pack is exposed by the store.
+      rightsApproval: json['rightsApproval'] == 'approved'
+          ? TafsirRightsApproval.approved
+          : TafsirRightsApproval.reviewRequired,
+      rightsReference: _asString(json['rightsReference']),
     );
   }
 }
@@ -161,8 +168,11 @@ class QuranpediaTafsirPackStore {
     }
     if (descriptor.title.trim().isEmpty ||
         descriptor.author.trim().isEmpty ||
-        descriptor.edition.trim().isEmpty) {
-      throw ArgumentError('Tafsir title, author, and edition are required.');
+        descriptor.edition.trim().isEmpty ||
+        descriptor.rightsReference.trim().isEmpty) {
+      throw ArgumentError(
+        'Tafsir title, author, edition, and rights evidence reference are required.',
+      );
     }
     if (descriptor.downloadUri.scheme != 'https' ||
         descriptor.downloadUri.host != 'api.quranpedia.net' ||
