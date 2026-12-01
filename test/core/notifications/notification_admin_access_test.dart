@@ -14,7 +14,7 @@ void main() {
   });
 
   test('hides admin notification entry from ordinary users', () {
-    expect(canManageNotificationUi({'roles': []}), isFalse);
+    expect(canManageNotificationUi({'roles': <String>[]}), isFalse);
     expect(canManageNotificationUi(null), isFalse);
     expect(canManageNotificationUi({'roles': 'admin'}), isFalse);
   });
