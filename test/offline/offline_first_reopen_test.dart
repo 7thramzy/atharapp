@@ -11,6 +11,7 @@ import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/settings/presentation/settings_screen.dart';
+import 'package:athaar/l10n/generated/app_localizations.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
@@ -123,7 +124,15 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [appDatabaseProvider.overrideWithValue(db)],
-              child: MaterialApp(home: child),
+              child: MaterialApp(
+                locale: const Locale('ar'),
+                supportedLocales: AppLocalizations.supportedLocales,
+                localizationsDelegates: [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
+                home: child,
+              ),
             ),
           );
           await tester.pumpAndSettle();
