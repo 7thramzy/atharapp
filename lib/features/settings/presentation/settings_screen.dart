@@ -28,6 +28,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
         leading: IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
@@ -78,17 +79,26 @@ class SettingsScreen extends ConsumerWidget {
                     ButtonSegment(
                       value: ThemeMode.system,
                       icon: Icon(Icons.brightness_auto_rounded),
-                      label: Text('النظام'),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('النظام'),
+                      ),
                     ),
                     ButtonSegment(
                       value: ThemeMode.light,
                       icon: Icon(Icons.light_mode_rounded),
-                      label: Text('فاتح'),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('فاتح'),
+                      ),
                     ),
                     ButtonSegment(
                       value: ThemeMode.dark,
                       icon: Icon(Icons.dark_mode_rounded),
-                      label: Text('داكن'),
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('داكن'),
+                      ),
                     ),
                   ],
                   selected: {themeMode},
@@ -142,10 +152,14 @@ class SettingsScreen extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.shield_rounded,
-                  color: Color(0xFF28745B),
-                  size: 30,
+                ExcludeSemantics(
+                  child: Icon(
+                    Icons.shield_rounded,
+                    color: dark
+                        ? AthaarColors.darkSuccess
+                        : const Color(0xFF28745B),
+                    size: 30,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -179,17 +193,18 @@ class SettingsScreen extends ConsumerWidget {
             label: 'إنجازاتي',
           ),
           NavigationDestination(
-            icon: Icon(Icons.star_border_rounded),
-            label: 'المفضلة',
+            icon: Icon(Icons.auto_stories_rounded),
+            label: 'الحفظ',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            label: 'حسابي',
+            icon: Icon(Icons.settings_outlined),
+            label: 'الإعدادات',
           ),
         ],
       ),
     );
   }
+
 
   static Future<void> _showTextScaleDialog(
     BuildContext context,
@@ -287,31 +302,36 @@ class _SectionCard extends StatelessWidget {
   final IconData icon;
   final Widget child;
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, color: AthaarColors.petrol),
-              const SizedBox(width: 9),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                ExcludeSemantics(child: Icon(icon, color: primary)),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          child,
-        ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            child,
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _SettingsRow extends StatelessWidget {
@@ -324,15 +344,23 @@ class _SettingsRow extends StatelessWidget {
   final String title;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 8),
-    child: ListTile(
-      leading: Icon(icon, color: AthaarColors.petrol),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      trailing: const Icon(Icons.chevron_left_rounded),
-      onTap: onTap,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        leading: ExcludeSemantics(child: Icon(icon, color: primary)),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        trailing: ExcludeSemantics(
+          child: Icon(
+            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          ),
+        ),
+        onTap: onTap,
+      ),
+    );
+  }
 }
 
 /// The admin destination is not rendered for regular or anonymous app users.
