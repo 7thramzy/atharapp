@@ -129,17 +129,20 @@ The first public release is ready only when:
 
 ### Tafsir packaging policy — compact default + optional packs
 
-Athaar will **not** bundle the entire tafsir catalogue. The installer should contain only one compact, approved Arabic tafsir that provides the default per-ayah explanation across the Qur'an. The current preferred candidate is **Tafsir al-Jalalayn, Quranpedia book 272 (`tafsir-book-272.json.gz`, 838 KB compressed)**: the official catalogue describes it as concise, and its record identifies the classical al-Mahalli/al-Suyuti work. It remains a candidate until the actual dump is hash-verified, every expected surah/ayah coordinate is checked, representative content is human-reviewed, and the exact 2001 Dar al-Hadith edition's editorial-rights boundary is resolved. Do not call it the shipped default until those gates pass.
+Athaar will **not** bundle the entire tafsir catalogue. The installer should contain only one compact, approved Arabic tafsir. Two candidates have now been assessed:
+
+- **Al-Tafsir al-Muyassar**, Quranpedia book 2012 (`tafsir-book-2012.json.gz`, 616 KB compressed), is the preferred product-fit because its official index lists all 114 surahs and its Al-Fatiha page shows explanations for ayahs 1:1–1:7 including the basmala. However, Quranpedia identifies King Fahd Complex as the rightsholder and its general data licence does not override contemporary/rightsholder rights. This candidate is **BLOCKED** for offline app distribution until explicit permission from the Complex is obtained.
+- **Tafsir al-Jalalayn**, Quranpedia book 272 (`tafsir-book-272.json.gz`, 838 KB compressed), is a concise classical-work fallback within Quranpedia's classical-tafsir licence pathway. Its official Al-Fatiha 1:1 page explicitly says no separate tafsir exists for that ayah. It must not be represented as non-empty commentary for every ayah; exact dump coverage and the modern edition boundary still require validation.
+
+No tafsir payload is approved for the installer yet. See `docs/content-reviews/default-tafsir-rights-and-coverage.md` (issue #61) for the exact evidence and gate.
 
 All other tafsir editions are optional packs:
 - Display only individually rights-approved books in the download catalogue.
 - The user explicitly selects each edition to download; verify version and SHA-256 before atomic local import.
 - Provide download progress, retry, offline availability, per-edition deletion, and storage estimates.
 - Do not offer blocked, withdrawn, or rights-unclear books. A listing in Quranpedia is not itself an approval.
-- Keep the compact default available in airplane mode even if optional downloads or updates fail.
+- Keep the default available in airplane mode even if optional downloads or updates fail.
 - The full 147-book / 897.7 MB collection is not part of the installer.
-
-Smaller contemporary candidates such as Quranpedia book 2012 (`التفسير الميسر`, 616 KB), book 2003 (`المختصر`, 581 KB), and book 10 (`المنتخب`, 595 KB) are not automatically cleared by the classical-works permission; their resource-level rights must be resolved separately.
 
 
 ### Default tafsir selection gate — updated 2026-12-02
