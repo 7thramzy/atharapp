@@ -26,13 +26,16 @@ class QuranStudyScreen extends ConsumerStatefulWidget {
   ConsumerState<QuranStudyScreen> createState() => _QuranStudyScreenState();
 }
 
-class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
+class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
+    with WidgetsBindingObserver {
   late final AudioPlayer _audioPlayer;
   late final OfflineRecitationStore _offlineStore;
+  StreamSubscription<PlaybackEvent>? _playbackEventSubscription;
   Set<int> _downloadedSurahs = <int>{};
   bool _offlineBusy = false;
   int _offlineProgress = 0;
   String? _offlineError;
+  bool _usingOfflineReciterFallback = false;
 
   bool _loadingAyah = true;
   bool _loadingTafsir = true;
@@ -65,8 +68,19 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _audioPlayer = AudioPlayer();
     _offlineStore = OfflineRecitationStore();
+    _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
+      (_) {},
+      onError: (Object error, StackTrace _) {
+        if (!mounted) return;
+        setState(() {
+          _loadingAudio = false;
+          _audioError = error.toString();
+        });
+      },
+    );
     unawaited(_loadLocalAyah());
     unawaited(_loadTafsir());
     unawaited(_loadTranslationCatalog());
@@ -74,7 +88,16 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshOfflineSurahs());
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_playbackEventSubscription?.cancel());
     _offlineStore.close();
     unawaited(_audioPlayer.dispose());
     super.dispose();
@@ -209,9 +232,44 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
         _reciters = items;
         _selectedReciter = selected;
         _loadingReciters = false;
+        _usingOfflineReciterFallback = false;
       });
       await _refreshOfflineSurahs();
     } catch (error) {
+      if (_offlineStore.isSupported) {
+        try {
+          final localEditions = await _offlineStore.downloadedEditions();
+          if (localEditions.isNotEmpty) {
+            final items = localEditions
+                .map(
+                  (id) => QuranAudioEdition(
+                    identifier: id,
+                    name: id,
+                    englishName: id,
+                  ),
+                )
+                .toList(growable: false);
+            final preferred = items.where(
+              (item) => item.identifier == 'ar.husary',
+            );
+            final selected = preferred.isNotEmpty
+                ? preferred.first
+                : items.first;
+            if (!mounted) return;
+            setState(() {
+              _reciters = items;
+              _selectedReciter = selected;
+              _loadingReciters = false;
+              _recitersError = null;
+              _usingOfflineReciterFallback = true;
+            });
+            await _refreshOfflineSurahs();
+            return;
+          }
+        } catch (_) {
+          // Fall through to surface original catalogue error.
+        }
+      }
       if (!mounted) return;
       setState(() {
         _recitersError = error.toString();
@@ -240,6 +298,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
     if (reciter == null || _offlineBusy) return;
     setState(() {
       _offlineBusy = true;
+      _offlineProgress = 0;
       _offlineError = null;
     });
     try {
@@ -445,6 +504,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
       final repository = ref.read(quranStudyRepositoryProvider);
       final sources = <AudioSource>[];
       for (var ayah = startAyah; ayah <= endAyah; ayah++) {
+        if (!mounted) return;
         final uri = await repository.getAyahAudioUri(
           surah: widget.surahNumber,
           ayah: ayah,
@@ -452,19 +512,21 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
         );
         sources.add(AudioSource.uri(uri));
       }
+      if (!mounted) return;
       await _audioPlayer.setAudioSources(
         sources,
         initialIndex: 0,
         initialPosition: Duration.zero,
       );
       await _audioPlayer.setSpeed(_playbackSpeed);
-      await _audioPlayer.setLoopMode(LoopMode.all);
-      _loopMode = LoopMode.all;
-      _isRangePlayback = true;
+      await _audioPlayer.setLoopMode(_loopMode);
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = false;
       if (!mounted) return;
-      setState(() => _loadingAudio = false);
+      setState(() {
+        _isRangePlayback = true;
+        _loadingAudio = false;
+      });
       unawaited(_audioPlayer.play());
     } catch (error) {
       if (!mounted) return;
@@ -556,8 +618,17 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
   }
 
   Future<void> _setPlaybackSpeed(double speed) async {
+    final previous = _playbackSpeed;
     setState(() => _playbackSpeed = speed);
-    await _audioPlayer.setSpeed(speed);
+    try {
+      await _audioPlayer.setSpeed(speed);
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _playbackSpeed = previous;
+        _audioError = error.toString();
+      });
+    }
   }
 
   Future<void> _cycleLoopMode() async {
@@ -834,7 +905,11 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
                               : completed ||
                                     _loadedReciterIdentifier !=
                                         selected.identifier
-                              ? (_loadedAudioIsOffline
+                              ? (_loadedAudioIsOffline ||
+                                        (_usingOfflineReciterFallback &&
+                                            _downloadedSurahs.contains(
+                                              widget.surahNumber,
+                                            ))
                                     ? _playOfflineSurah
                                     : _playAyah)
                               : _audioPlayer.play,
