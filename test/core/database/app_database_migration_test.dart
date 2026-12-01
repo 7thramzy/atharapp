@@ -22,19 +22,17 @@ void main() {
       }
     });
 
-    test(
-      'migrates from schema v1 to v3 preserving settings, reading position, and metadata',
-      () async {
-        final database = AppDatabase.forTesting(
-          NativeDatabase(
-            databaseFile,
-            setup: (rawDb) {
-              final version =
-                  rawDb.select('PRAGMA user_version').first['user_version']
-                      as int;
-              if (version != 0) return;
+    test('migrates from schema v1 to v3 preserving settings, reading position, and metadata', () async {
+      final database = AppDatabase.forTesting(
+        NativeDatabase(
+          databaseFile,
+          setup: (rawDb) {
+            final version =
+                rawDb.select('PRAGMA user_version').first['user_version']
+                    as int;
+            if (version != 0) return;
 
-              rawDb.execute('''
+            rawDb.execute('''
                 CREATE TABLE local_settings (
                   id INTEGER NOT NULL PRIMARY KEY DEFAULT 1,
                   locale TEXT NOT NULL DEFAULT 'ar',
@@ -61,33 +59,33 @@ void main() {
                   VALUES ('schema_version', '1'), ('custom_key', 'preserved');
                 PRAGMA user_version = 1;
               ''');
-            },
-          ),
-        );
+          },
+        ),
+      );
 
-        try {
-          await database.initializeDefaults();
+      try {
+        await database.initializeDefaults();
 
-          final settings = await database.getLocalSettings();
-          expect(settings?.locale, 'en');
-          expect(settings?.themeMode, 'dark');
+        final settings = await database.getLocalSettings();
+        expect(settings?.locale, 'en');
+        expect(settings?.themeMode, 'dark');
 
-          final position = await database.getReadingPosition();
-          expect(position?.surahNumber, 18);
-          expect(position?.ayahNumber, 10);
-          expect(position?.readingMode, 'hafs_mushaf');
+        final position = await database.getReadingPosition();
+        expect(position?.surahNumber, 18);
+        expect(position?.ayahNumber, 10);
+        expect(position?.readingMode, 'hafs_mushaf');
 
-          expect(await database.readMetadata('custom_key'), 'preserved');
-          expect(await database.readMetadata('schema_version'), '3');
+        expect(await database.readMetadata('custom_key'), 'preserved');
+        expect(await database.readMetadata('schema_version'), '3');
 
-          final tables = await database
-              .customSelect(
-                "SELECT name FROM sqlite_master WHERE type = 'table'",
-              )
-              .get();
-          final tableNames = tables.map((r) => r.read<String>('name')).toSet();
+        final tables = await database
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+            .get();
+        final tableNames = tables.map((r) => r.read<String>('name')).toSet();
 
-          expect(tableNames, containsAll(<String>[
+        expect(
+          tableNames,
+          containsAll(<String>[
             'quran_content_manifest',
             'quran_surahs',
             'quran_ayahs',
@@ -100,26 +98,24 @@ void main() {
             'activity_events',
             'memorization_progress',
             'memorization_sessions',
-          ]));
-        } finally {
-          await database.close();
-        }
-      },
-    );
+          ]),
+        );
+      } finally {
+        await database.close();
+      }
+    });
 
-    test(
-      'migrates from schema v2 to v3 preserving bookmarks, adhkar, and memorization data',
-      () async {
-        final database = AppDatabase.forTesting(
-          NativeDatabase(
-            databaseFile,
-            setup: (rawDb) {
-              final version =
-                  rawDb.select('PRAGMA user_version').first['user_version']
-                      as int;
-              if (version != 0) return;
+    test('migrates from schema v2 to v3 preserving bookmarks, adhkar, and memorization data', () async {
+      final database = AppDatabase.forTesting(
+        NativeDatabase(
+          databaseFile,
+          setup: (rawDb) {
+            final version =
+                rawDb.select('PRAGMA user_version').first['user_version']
+                    as int;
+            if (version != 0) return;
 
-              rawDb.execute('''
+            rawDb.execute('''
                 CREATE TABLE local_settings (
                   id INTEGER NOT NULL PRIMARY KEY DEFAULT 1,
                   locale TEXT NOT NULL DEFAULT 'ar',
@@ -234,80 +230,74 @@ void main() {
                   VALUES (1, 1, 'stable', '2026-01-01T00:00:00Z');
                 PRAGMA user_version = 2;
               ''');
-            },
-          ),
+          },
+        ),
+      );
+
+      try {
+        await database.initializeDefaults();
+
+        final settings = await database.getLocalSettings();
+        expect(settings?.locale, 'en');
+        expect(settings?.themeMode, 'light');
+
+        final bookmarks = await database
+            .customSelect('SELECT * FROM quran_bookmarks')
+            .get();
+        expect(bookmarks, hasLength(1));
+        expect(bookmarks.single.read<int>('ayah_number'), 255);
+
+        final adhkar = await database
+            .customSelect('SELECT * FROM adhkar_items')
+            .get();
+        expect(adhkar, hasLength(1));
+        expect(adhkar.single.read<String>('id'), 'dhikr-1');
+
+        final mem = await database
+            .customSelect('SELECT * FROM memorization_progress')
+            .get();
+        expect(mem, hasLength(1));
+        expect(mem.single.read<String>('status'), 'stable');
+
+        final tables = await database
+            .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
+            .get();
+        final tableNames = tables.map((r) => r.read<String>('name')).toSet();
+        expect(
+          tableNames,
+          containsAll(<String>['adhkar_item_metadata', 'activity_events']),
         );
+      } finally {
+        await database.close();
+      }
+    });
 
-        try {
-          await database.initializeDefaults();
+    test('initializeDefaults on reopen preserves previously saved locale and themeMode', () async {
+      final first = AppDatabase.forTesting(NativeDatabase(databaseFile));
+      await first.initializeDefaults();
+      await first.updateLocalSettings(locale: 'en', themeMode: 'dark');
+      await first.saveReadingPosition(
+        surahNumber: 36,
+        ayahNumber: 12,
+        readingMode: 'downloaded_text',
+      );
+      await first.close();
 
-          final settings = await database.getLocalSettings();
-          expect(settings?.locale, 'en');
-          expect(settings?.themeMode, 'light');
+      final reopened = AppDatabase.forTesting(NativeDatabase(databaseFile));
+      try {
+        await reopened.initializeDefaults();
 
-          final bookmarks = await database
-              .customSelect('SELECT * FROM quran_bookmarks')
-              .get();
-          expect(bookmarks, hasLength(1));
-          expect(bookmarks.single.read<int>('ayah_number'), 255);
+        final settings = await reopened.getLocalSettings();
+        final position = await reopened.getReadingPosition();
 
-          final adhkar = await database
-              .customSelect('SELECT * FROM adhkar_items')
-              .get();
-          expect(adhkar, hasLength(1));
-          expect(adhkar.single.read<String>('id'), 'dhikr-1');
-
-          final mem = await database
-              .customSelect('SELECT * FROM memorization_progress')
-              .get();
-          expect(mem, hasLength(1));
-          expect(mem.single.read<String>('status'), 'stable');
-
-          final tables = await database
-              .customSelect(
-                "SELECT name FROM sqlite_master WHERE type = 'table'",
-              )
-              .get();
-          final tableNames = tables.map((r) => r.read<String>('name')).toSet();
-          expect(
-            tableNames,
-            containsAll(<String>['adhkar_item_metadata', 'activity_events']),
-          );
-        } finally {
-          await database.close();
-        }
-      },
-    );
-
-    test(
-      'initializeDefaults on reopen preserves previously saved locale and themeMode',
-      () async {
-        final first = AppDatabase.forTesting(NativeDatabase(databaseFile));
-        await first.initializeDefaults();
-        await first.updateLocalSettings(locale: 'en', themeMode: 'dark');
-        await first.saveReadingPosition(
-          surahNumber: 36,
-          ayahNumber: 12,
-          readingMode: 'downloaded_text',
-        );
-        await first.close();
-
-        final reopened = AppDatabase.forTesting(NativeDatabase(databaseFile));
-        try {
-          await reopened.initializeDefaults();
-
-          final settings = await reopened.getLocalSettings();
-          final position = await reopened.getReadingPosition();
-
-          expect(settings?.locale, 'en');
-          expect(settings?.themeMode, 'dark');
-          expect(position?.surahNumber, 36);
-          expect(position?.ayahNumber, 12);
-          expect(position?.readingMode, 'downloaded_text');
-        } finally {
-          await reopened.close();
-        }
-      },
-    );
+        expect(settings?.locale, 'en');
+        expect(settings?.themeMode, 'dark');
+        expect(position?.surahNumber, 36);
+        expect(position?.ayahNumber, 12);
+        expect(position?.readingMode, 'downloaded_text');
+      } finally {
+        await reopened.close();
+      }
+    });
   });
 }
