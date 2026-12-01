@@ -100,8 +100,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     });
     try {
       final anyEnabled = _morningEnabled || _eveningEnabled;
+      // The OS permission is requested once during first launch. This
+      // screen only checks the existing permission and never prompts again.
       final granted = anyEnabled
-          ? await AthaarNotifications.requestPermission()
+          ? await AthaarPushNotifications.hasNotificationPermission()
           : true;
       if (!granted) {
         setState(
