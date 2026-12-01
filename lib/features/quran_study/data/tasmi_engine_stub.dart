@@ -1,6 +1,9 @@
 typedef TasmiDownloadProgress = void Function(int received, int total);
 
 class TasmiEngine {
+  // Keep the constructor API aligned with the native implementation.
+  TasmiEngine({String? key});
+
   bool get isConfigured => false;
   bool get isReady => false;
 
