@@ -301,7 +301,7 @@ class QuranpediaTafsirPackStore {
     }
   }
 
-  Future<_ValidatedPayload> _decodeAndValidatePayload(
+  _ValidatedPayload _decodeAndValidatePayload(
     List<int> compressedBytes, {
     required int expectedBookId,
     required String expectedVersion,
