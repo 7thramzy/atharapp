@@ -155,7 +155,7 @@ For each test, record:
 
 ### Tafsir offline packaging tests — required
 
-- **TAF-001:** Fresh install in airplane mode; the single approved compact default tafsir is available for every verified surah/ayah coordinate.
+- **TAF-001:** Fresh install in airplane mode; the single approved compact default tafsir is available offline. Coverage is checked against all canonical Hafs ayah coordinates; each ayah must resolve to a non-empty explanation, a valid range-level explanation, or an explicit source-documented “no separate explanation” state. No missing content may be fabricated. A candidate with undocumented gaps fails.
 - **TAF-002:** Verify bundled tafsir manifest version, SHA-256, source ID, author, edition and license record.
 - **TAF-003:** Audit expected coverage against canonical Quran coordinates; detect missing, duplicate, out-of-range and empty records. Do not count an empty record as a successful explanation.
 - **TAF-004:** Open representative entries from the beginning, middle and end of the Quran in airplane mode; verify Arabic shaping, RTL, source label and association with the correct ayah.
@@ -167,3 +167,8 @@ For each test, record:
 - **TAF-010:** After reconnecting, apply an approved content update idempotently; do not overwrite user data or retain withdrawn content.
 
 **Release gate:** the compact default must pass TAF-001–TAF-004; optional download management must pass TAF-005–TAF-010 before it is offered publicly.
+
+
+- **TAF-011:** Verify the exact default edition's distribution permission covers embedding inside the Android/Windows/iOS app package and local offline use. Catalogue presence or API access is not sufficient.
+- **TAF-012:** Check the exact edition's publisher/editor/edition metadata. Ensure a modern publisher's rights are not incorrectly treated as cleared by the underlying classical text's public-domain/shared-heritage status.
+- **TAF-013:** Explicitly detect known missing entries (for example, Jalalayn Al-Fatiha 1:1); the UI must not display a different tafsir under the selected book's name or invent a replacement.
