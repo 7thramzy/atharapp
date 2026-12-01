@@ -85,10 +85,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   String get _expectedText {
     if (_startAyah == null || _endAyah == null) return '';
-    return _ayahs.where((row) {
-      final number = row['number'] as int;
-      return number >= _startAyah! && number <= _endAyah!;
-    }).map((row) => row['text'] as String).join(' ');
+    return _ayahs
+        .where((row) {
+          final number = row['number'] as int;
+          return number >= _startAyah! && number <= _endAyah!;
+        })
+        .map((row) => row['text'] as String)
+        .join(' ');
   }
 
   Future<void> _prepareEngine() async {
@@ -195,7 +198,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     if (_loadingAyahs) {
       return Scaffold(
         appBar: AppBar(
-          title: Text(_tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee')),
+          title: Text(
+            _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
+          ),
         ),
         body: const Center(child: CircularProgressIndicator()),
       );
@@ -205,7 +210,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     final canSelect = !_recording && !_recognizing;
     return Scaffold(
       appBar: AppBar(
-        title: Text(_tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee')),
+        title: Text(
+          _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -221,11 +228,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  Text(_tasmiText(
-                    context,
-                    'حدّد الآيات التي ستسمّعها من حفظك.',
-                    'Choose the ayahs you will recite from memory.',
-                  )),
+                  Text(
+                    _tasmiText(
+                      context,
+                      'حدّد الآيات التي ستسمّعها من حفظك.',
+                      'Choose the ayahs you will recite from memory.',
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: _startAyah,
@@ -242,12 +251,12 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     onChanged: !canSelect
                         ? null
                         : (value) => setState(() {
-                              _startAyah = value;
-                              if (value != null &&
-                                  (_endAyah == null || _endAyah! < value)) {
-                                _endAyah = value;
-                              }
-                            }),
+                            _startAyah = value;
+                            if (value != null &&
+                                (_endAyah == null || _endAyah! < value)) {
+                              _endAyah = value;
+                            }
+                          }),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
@@ -255,29 +264,25 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     decoration: InputDecoration(
                       labelText: _tasmiText(context, 'إلى الآية', 'To ayah'),
                     ),
-                    items: List.generate(
-                      count - (_startAyah ?? 1) + 1,
-                      (index) {
-                        final value = (_startAyah ?? 1) + index;
-                        return DropdownMenuItem(
-                          value: value,
-                          child: Text('$value'),
-                        );
-                      },
-                    ),
+                    items: List.generate(count - (_startAyah ?? 1) + 1, (
+                      index,
+                    ) {
+                      final value = (_startAyah ?? 1) + index;
+                      return DropdownMenuItem(
+                        value: value,
+                        child: Text('$value'),
+                      );
+                    }),
                     onChanged: !canSelect
                         ? null
                         : (value) => setState(() => _endAyah = value),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () => setState(
-                      () => _showTargetText = !_showTargetText,
-                    ),
+                    onPressed: () =>
+                        setState(() => _showTargetText = !_showTargetText),
                     icon: Icon(
-                      _showTargetText
-                          ? Icons.visibility_off
-                          : Icons.visibility,
+                      _showTargetText ? Icons.visibility_off : Icons.visibility,
                     ),
                     label: Text(
                       _showTargetText
@@ -294,9 +299,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       _expectedText,
                       textDirection: TextDirection.rtl,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
+                      style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(height: 2),
                     )
                   else
@@ -337,16 +340,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             'Configure the Quran Lab app key in build settings to enable the engine.',
                           )
                         : _ready
-                            ? _tasmiText(
-                                context,
-                                'تم تجهيز النموذج. يعمل على الجهاز دون اتصال بعد التنزيل الأول، وقد يحتاج الاتصال لتجديد الترخيص.',
-                                'Model ready. It runs on-device offline after the first download; a connection may be needed to refresh its lease.',
-                              )
-                            : _tasmiText(
-                                context,
-                                'التنزيل الأول يحتاج اتصالاً بالإنترنت: نحو 56.5 ميغابايت (قرابة 73.8 ميغابايت على الجهاز).',
-                                'First download requires internet: about 56.5 MB (around 73.8 MB on disk).',
-                              ),
+                        ? _tasmiText(
+                            context,
+                            'تم تجهيز النموذج. يعمل على الجهاز دون اتصال بعد التنزيل الأول، وقد يحتاج الاتصال لتجديد الترخيص.',
+                            'Model ready. It runs on-device offline after the first download; a connection may be needed to refresh its lease.',
+                          )
+                        : _tasmiText(
+                            context,
+                            'التنزيل الأول يحتاج اتصالاً بالإنترنت: نحو 56.5 ميغابايت (قرابة 73.8 ميغابايت على الجهاز).',
+                            'First download requires internet: about 56.5 MB (around 73.8 MB on disk).',
+                          ),
                   ),
                   if (_preparing) ...[
                     const SizedBox(height: 10),
@@ -359,10 +362,18 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       icon: const Icon(Icons.download_for_offline_outlined),
                       label: Text(
                         _preparing
-                            ? _tasmiText(context, 'جارٍ تجهيز المحرك…', 'Preparing engine…')
+                            ? _tasmiText(
+                                context,
+                                'جارٍ تجهيز المحرك…',
+                                'Preparing engine…',
+                              )
                             : _ready
-                                ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
-                                : _tasmiText(context, 'تنزيل وتجهيز المحرك', 'Download and prepare engine'),
+                            ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
+                            : _tasmiText(
+                                context,
+                                'تنزيل وتجهيز المحرك',
+                                'Download and prepare engine',
+                              ),
                       ),
                     ),
                   ],
@@ -380,8 +391,12 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               _recording
                   ? _tasmiText(context, 'إيقاف التسميع', 'Stop recitation')
                   : _recognizing
-                      ? _tasmiText(context, 'جارٍ إنهاء الجلسة…', 'Finishing session…')
-                      : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
+                  ? _tasmiText(
+                      context,
+                      'جارٍ إنهاء الجلسة…',
+                      'Finishing session…',
+                    )
+                  : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
             ),
           ),
           if (_recording) ...[
@@ -389,7 +404,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             OutlinedButton.icon(
               onPressed: _cancelRecitation,
               icon: const Icon(Icons.close),
-              label: Text(_tasmiText(context, 'إلغاء الجلسة', 'Cancel session')),
+              label: Text(
+                _tasmiText(context, 'إلغاء الجلسة', 'Cancel session'),
+              ),
             ),
           ],
           if (_recognizing) ...[
@@ -417,9 +434,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       _heardText,
                       textDirection: TextDirection.ltr,
                       textAlign: TextAlign.left,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyLarge
+                      style: Theme.of(context).textTheme.bodyLarge
                           ?.copyWith(height: 1.8),
                     ),
                   ],

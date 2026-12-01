@@ -8,7 +8,7 @@ typedef TasmiDownloadProgress = void Function(int received, int total);
 /// offline lease handling and its learner-controlled sharing consent.
 class TasmiEngine {
   TasmiEngine({String? key})
-      : _key = key ?? const String.fromEnvironment('QURANLAB_KEY');
+    : _key = key ?? const String.fromEnvironment('QURANLAB_KEY');
 
   final String _key;
   TajweedClient? _client;

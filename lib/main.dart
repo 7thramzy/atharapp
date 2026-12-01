@@ -91,12 +91,14 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
     if (response.statusCode != 200) {
       throw FormatException('OpenDua returned HTTP ${response.statusCode}.');
     }
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes))
-        as Map<String, dynamic>;
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     await store.importOpenDuaCatalogue(decoded);
     await database.saveMetadata(key: 'opendua_version', value: version);
   } catch (error) {
     // Keep startup available offline; retry the import on the next launch.
-    debugPrint('OpenDua import deferred until an internet connection is available: $error');
+    debugPrint(
+      'OpenDua import deferred until an internet connection is available: $error',
+    );
   }
 }
