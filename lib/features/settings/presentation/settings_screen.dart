@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
+import 'package:athaar/core/design_system/text_scale_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
 import 'package:athaar/core/notifications/notification_admin_access.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -110,11 +111,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingsRow(
             icon: Icons.text_fields_rounded,
             title: 'الخط وحجم النص',
-            onTap: () => _showInfo(
-              context,
-              'إعدادات الخط',
-              'سيتم توفير التحكم بحجم الخط في تحديث لاحق.',
-            ),
+            onTap: () => _showTextScaleDialog(context, ref),
           ),
           _SettingsRow(
             icon: Icons.notifications_none_rounded,
@@ -190,6 +187,71 @@ class SettingsScreen extends ConsumerWidget {
             label: 'حسابي',
           ),
         ],
+      ),
+    );
+  }
+
+  static Future<void> _showTextScaleDialog(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    var selected = ref.read(textScaleProvider);
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('حجم النص'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'معاينة لحجم النص',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 18),
+              Slider(
+                value: selected.clamp(
+                  TextScaleController.minScale,
+                  TextScaleController.maxScale,
+                ),
+                min: TextScaleController.minScale,
+                max: TextScaleController.maxScale,
+                divisions: 13,
+                label: '${(selected * 100).round()}%',
+                onChanged: (value) {
+                  setDialogState(() => selected = value);
+                  ref.read(textScaleProvider.notifier).setScale(value);
+                },
+              ),
+              Text(
+                '${(selected * 100).round()}٪',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'يتغير حجم النص في التطبيق كله، ويمكنك تعديله في أي وقت.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                setDialogState(() => selected = 1.0);
+                ref.read(textScaleProvider.notifier).setScale(1.0);
+              },
+              child: const Text('إعادة الضبط'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: const Text('تم'),
+            ),
+          ],
+        ),
       ),
     );
   }
