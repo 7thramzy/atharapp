@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-02  
 **GitHub issue:** #59  
-**Source reviewed:** Official Quranpedia API and versioned dump catalogue, dump version **2026-12-01**  
+**Source reviewed:** Official Quranpedia API and versioned dump catalogue, dump version **2026-11-30**  
 **Decision:** **CONDITIONAL CANDIDATE** for selected classical tafsir resources embedded inside Athaar; **NOT APPROVED** as a blanket source for all translations, contemporary works, morphology, or word-by-word lexical meanings.  
 **Scope:** Source/license review only. No dataset, Quran text, tafsir, translation, morphology, font, or audio payload was downloaded or committed.
 
@@ -23,7 +23,7 @@ Official pages:
 
 ## 2. License terms — what is actually permitted
 
-The official `LICENSE.md` for dump version **2026-12-01** states:
+The official `LICENSE.md` for dump version **2026-11-30** states:
 - Classical works included in the data (Quran text in its canonical readings and classical tafsirs) are shared heritage; the license says no one claims ownership of those works.
 - Quranpedia claims its own contribution in digitization, structure, verification, diacritical correction (dabt), linking and metadata.
 - Translations and contemporary works remain the intellectual property of their respective authors and publishers.
@@ -92,7 +92,7 @@ The API supports live translation access, but live API availability is a distinc
 
 ## 6. Withdrawal, versioning and update obligations
 
-The official dump page records that **33 book IDs were removed on 2026-11-30 for copyright reasons** and explicitly instructs consumers to delete those books from any retained dump/API copy and stop distributing them. The exact withdrawn IDs are recorded on the official page and must be copied into an automated exclusion check when building any content pack.
+The official dump page records that **34 withdrawn book IDs (the source describes the event as 33 book removals) were removed on 2026-11-30 for copyright reasons** and explicitly instructs consumers to delete those books from any retained dump/API copy and stop distributing them. The exact withdrawn IDs are recorded on the official page and must be copied into an automated exclusion check when building any content pack.
 
 Required controls:
 - Pin the exact dump version and per-file SHA-256 in Athaar's content manifest.
@@ -119,8 +119,8 @@ The API policy expressly discourages scraping/mirroring the live API and points 
 
 ## 8. Sources consulted (reviewed 2026-12-02)
 
-1. Quranpedia official versioned dump catalogue, version 2026-12-01: https://api.quranpedia.net/dumps?lang=en
-2. Quranpedia data license, version 2026-12-01: https://api.quranpedia.net/dumps/LICENSE.md
+1. Quranpedia official versioned dump catalogue, version 2026-11-30: https://api.quranpedia.net/dumps?lang=en
+2. Quranpedia data license, version 2026-11-30: https://api.quranpedia.net/dumps/LICENSE.md
 3. Quranpedia API documentation, including usage policy, ayah options, book-content and book-metadata endpoints: https://api.quranpedia.net/
 4. Quranpedia changes endpoint documentation linked from the API docs: https://api.quranpedia.net/ (Changes / delta sync section)
 
