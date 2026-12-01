@@ -33,10 +33,6 @@ Future<void> main() async {
     orElse: () => ThemeMode.system,
   );
 
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(_requestNotificationsOnFirstLaunch(database));
-  });
-
   runApp(
     ProviderScope(
       overrides: [
@@ -54,6 +50,11 @@ Future<void> main() async {
       child: const AthaarApp(),
     ),
   );
+
+  // Ask only after the first real app frame is on screen.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_requestNotificationsOnFirstLaunch(database));
+  });
 }
 
 /// Imports the bundled, checksum-verified Quran dataset once per dataset version.
