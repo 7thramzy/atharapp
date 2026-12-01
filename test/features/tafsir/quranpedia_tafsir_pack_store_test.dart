@@ -60,6 +60,7 @@ void main() {
         sha256: hash ?? sha256.convert(bytes).toString(),
         compressedBytes: compressedBytes ?? bytes.length,
         rightsApproval: approval,
+        rightsReference: 'test-fixture:approved-edition',
       );
     }
 
@@ -159,6 +160,26 @@ void main() {
       await expectLater(
         store.downloadAndInstall(
           descriptor(bytes, hash: 'not-a-sha256'),
+        ),
+        throwsArgumentError,
+      );
+      await expectLater(
+        store.downloadAndInstall(
+          TafsirPackDescriptor(
+            bookId: 272,
+            title: 'تفسير تجريبي',
+            author: 'مؤلف تجريبي',
+            edition: 'طبعة الاختبار',
+            dumpVersion: '2026-12-01',
+            downloadUri: Uri.https(
+              'api.quranpedia.net',
+              '/dumps/tafsir-book-272.json.gz',
+            ),
+            sha256: sha256.convert(bytes).toString(),
+            compressedBytes: bytes.length,
+            rightsApproval: TafsirRightsApproval.approved,
+            rightsReference: '',
+          ),
         ),
         throwsArgumentError,
       );
