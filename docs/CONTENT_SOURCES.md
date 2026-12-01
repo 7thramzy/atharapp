@@ -1,6 +1,6 @@
 # Athaar content sources and licensing register
 
-**Last reviewed:** 2026-11-27  
+**Last reviewed:** 2026-12-02  
 **Purpose:** Record which religious text, tafsir, translation, font, layout, audio, and other content sources may be used in Athaar.
 
 This document is a conservative engineering decision register, not legal advice. A source is not cleared merely because it is publicly downloadable, appears in a permissively licensed repository, or is used by another Quran app.
@@ -247,8 +247,22 @@ A changed file hash or source edition requires a new review. Unknown, disputed, 
 - Collection: Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani.
 - Pinned release: OpenDua dataset v0.0.4, 267 entries across 132 chapters.
 - Licence covers OpenDua's independently authored English, transliteration, editorial metadata and dataset structure. OpenDua makes no ownership claim over the underlying Quranic, hadith or supplication texts.
-- Athaar imports Arabic recitation/instruction text into its local Drift database on first successful online launch; after import the library is available offline. If the first import cannot complete, the app keeps working and retries on a later launch.
+- For the approved complete offline-first release, the rights-cleared and reviewed subset must be provisioned from a versioned local content pack on fresh install; first-online-launch import is not an acceptable baseline. Confirm that each shipped text is covered by the dataset licence and any rights applicable to the underlying religious text. Keep source/review metadata visible. If the full collection cannot be cleared for local bundling, select a suitable cleared replacement or leave the affected content out of the promised offline baseline and keep the release gate blocked.
 - Stable OpenDua entry IDs are used for local records. User progress and favourites are preserved on dataset refresh.
 - Only actual recitation text is presented as dhikr; instruction and narration blocks are not mislabelled as recitations. All 132 chapters are retained, including chapter 81; its invocation is shown under the neutral Arabic category “أذكار الأسرة والحياة الزوجية”. OpenDua entries remain `unreviewed` in the database until Athaar completes independent scholarly review; `source_verified` remains false.
 - OpenDua audio is not bundled or streamed by this integration.
 - Required attribution in About: “OpenDua dataset v0.0.4 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.”
+
+
+## 10. Product-owner offline-first release decision — 2026-12-02
+
+The approved first release requires maximum offline operation. All content whose exact resource-level terms authorize app-package redistribution must be included in a deterministic local content pack and available from the first launch. This approval does not expand any third-party licence.
+
+The following are explicit unresolved gates under the current register:
+- QCF embedded font/page assets: blocked pending exact provenance or replacement with verified official assets.
+- Arabic tafsir and Arabic word meanings: no exact offline-bundle edition is currently approved; obtain rights or select a cleared edition.
+- AlQuran Cloud recordings: current permission supports private personal/educational downloads, not installer bundling, re-hosting or redistribution. Secure written bundle permission or choose a different cleared recording source before claiming preloaded offline audio.
+- OpenDua: package the eligible dataset only with complete CC BY 4.0 attribution and underlying-text rights checks; entries remain unreviewed until qualified scholarly review is complete.
+- ASR/tasmee: model and evaluation-data rights are separate from playback rights; no production offline tasmee claim until all data/model, benchmark, privacy and human-review gates pass.
+
+A content pack may ship only with exact source/version, hash, permitted use, attribution, required notice, reviewer and withdrawal handling recorded. See [OFFLINE_FIRST_RELEASE_PLAN.md](OFFLINE_FIRST_RELEASE_PLAN.md) for implementation and tests.
