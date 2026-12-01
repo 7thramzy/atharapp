@@ -120,7 +120,7 @@ class QuranpediaTafsirValidatorTests(unittest.TestCase):
         self.assertIn("book ID mismatch", wrong_book.errors[0])
 
         payload = complete_payload()
-        payload["license"]["version"] = "2026-11-30"
+        payload["license"]["version"] = "2026-11-29"
         wrong_version = validator.validate_payload(
             payload,
             book_id=BOOK_ID,
