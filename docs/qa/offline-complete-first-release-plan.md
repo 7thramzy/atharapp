@@ -133,6 +133,7 @@ Athaar will **not** bundle the entire tafsir catalogue. The installer should con
 
 - **Al-Tafsir al-Muyassar**, Quranpedia book 2012 (`tafsir-book-2012.json.gz`, 616 KB compressed), is the preferred product-fit because its official index lists all 114 surahs and its Al-Fatiha page shows explanations for ayahs 1:1–1:7 including the basmala. However, Quranpedia identifies King Fahd Complex as the rightsholder and its general data licence does not override contemporary/rightsholder rights. This candidate is **BLOCKED** for offline app distribution until explicit permission from the Complex is obtained.
 - **Tafsir al-Jalalayn**, Quranpedia book 272 (`tafsir-book-272.json.gz`, 838 KB compressed), is a concise classical-work fallback within Quranpedia's classical-tafsir licence pathway. Its official Al-Fatiha 1:1 page explicitly says no separate tafsir exists for that ayah. It must not be represented as non-empty commentary for every ayah; exact dump coverage and the modern edition boundary still require validation.
+- **Ma'alim al-Tanzil (al-Baghawi)**, Quranpedia book 2 (`tafsir-book-2.json.gz`, 4.3 MB compressed), is a new classical-work candidate: the official index lists all 114 surahs, the Al-Fatiha page includes interpretation beginning with the basmala, and Quranpedia describes the book as `متوسط`. However, the page identifies a modern Dar Taiba fourth edition with three editors; rights in their editorial contributions must be checked before bundling. Exact dump SHA-256 and 6,236-coordinate coverage are not yet verified.
 
 No tafsir payload is approved for the installer yet. See `docs/content-reviews/default-tafsir-rights-and-coverage.md` (issue #61) for the exact evidence and gate.
 
@@ -150,5 +151,6 @@ All other tafsir editions are optional packs:
 Do not treat either candidate as a shipped or fully validated offline resource yet:
 - Al-Muyassar (book 2012, 616 KB) is the preferred content experience and shows Al-Fatiha 1:1–1:7 commentary on the official page, but needs explicit permission from King Fahd Complex for in-app offline distribution.
 - Jalalayn (book 272, 838 KB) fits the classical-work permission pathway but the official page explicitly has no independent commentary at Al-Fatiha 1:1; exact dump coverage has not been inspected.
+- Ma'alim al-Tanzil / al-Baghawi (book 2, 4.3 MB) lists all 114 surahs and includes Fatiha/basmala commentary, but the exact Dar Taiba edition/editorial-rights scope and complete dump coverage remain to be verified.
 
 The complete evidence and rightsholder boundary are recorded in `docs/content-reviews/default-tafsir-rights-and-coverage.md` (issue #61). No package is approved until exact payload hash, schema, source edition, coordinate coverage, and content review are verified.
