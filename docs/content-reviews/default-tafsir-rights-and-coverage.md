@@ -37,7 +37,7 @@ This is a materially better fit than Jalalayn for a compact first-use explanatio
 
 ### Rights decision
 
-Quranpedia's official data license version 2026-12-01 says:
+Quranpedia's official data license version 2026-11-30 says:
 - classical tafsir works are shared heritage;
 - translations and contemporary works remain the intellectual property of their authors and publishers;
 - use inside an app is free only within the scope of the licensed data;
@@ -62,7 +62,7 @@ A third-party app's statement that it has written permission is not a permission
 **Edition shown:** Dar al-Hadith, Cairo; first edition; 1422 AH / 2001 CE  
 **Authors:** Jalal al-Din al-Mahalli and Jalal al-Din al-Suyuti
 
-Quranpedia describes the work as concise and brief in expression. It is a classical tafsir and is therefore within the classical-works category covered by Quranpedia's official 2026-12-01 data licence for in-app use, subject to confirming that the selected dump contains no separately protected modern editorial additions beyond the licensed digitization/metadata.
+Quranpedia describes the work as concise and brief in expression. It is a classical tafsir and is therefore within the classical-works category covered by Quranpedia's official 2026-11-30 data licence for in-app use, subject to confirming that the selected dump contains no separately protected modern editorial additions beyond the licensed digitization/metadata.
 
 ### Coverage defect observed
 
@@ -137,8 +137,8 @@ The official gzip download could not be retrieved by the current execution envir
 
 ## 8. Sources reviewed on 2026-12-02
 
-- Quranpedia official versioned dump catalogue (2026-12-01), including book 272 (838 KB) and book 2012 (616 KB): https://api.quranpedia.net/dumps
-- Quranpedia data licence (2026-12-01): https://api.quranpedia.net/dumps/LICENSE.md
+- Quranpedia official versioned dump catalogue (2026-11-30), including book 272 (838 KB) and book 2012 (616 KB): https://api.quranpedia.net/dumps
+- Quranpedia data licence (2026-11-30): https://api.quranpedia.net/dumps/LICENSE.md
 - Quranpedia API book metadata and content schema: https://api.quranpedia.net/
 - Tafsir al-Jalalayn book record: https://quranpedia.net/book/272
 - Tafsir al-Jalalayn Al-Fatiha 1:1 page (explicit no-tafsir message): https://quranpedia.net/surah/1/1/book/272
