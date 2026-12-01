@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -176,8 +177,9 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
           ),
         ],
       ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
+      body: AthaarPageBody(
+        child: _loading
+          ? const AthaarLoadingState()
           : _error != null
           ? Center(
               child: Padding(
@@ -358,6 +360,8 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                 ),
               ],
             ),
+      ),
+      bottomNavigationBar: const AthaarNavigationBar(selectedIndex: 2),
     );
   }
 }

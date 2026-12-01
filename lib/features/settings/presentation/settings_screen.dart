@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/design_system/text_scale_controller.dart';
@@ -33,10 +34,12 @@ class SettingsScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
       ),
-      body: ListView(
+      body: AthaarPageBody(
+        maxWidth: 760,
+        child: ListView(
         padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
         children: [
-          _SectionCard(
+          AthaarSectionCard(
             title: 'اللغة',
             icon: Icons.language_rounded,
             child: Column(
@@ -68,7 +71,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _SectionCard(
+          AthaarSectionCard(
             title: 'المظهر',
             icon: Icons.palette_outlined,
             child: Column(
@@ -110,7 +113,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _SectionCard(
+          AthaarSectionCard(
             title: 'تنزيل التطبيق',
             icon: Icons.download_rounded,
             child: const Text(
@@ -118,18 +121,18 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          _SettingsRow(
+          AthaarActionTile(
             icon: Icons.text_fields_rounded,
             title: 'الخط وحجم النص',
             onTap: () => _showTextScaleDialog(context, ref),
           ),
-          _SettingsRow(
+          AthaarActionTile(
             icon: Icons.notifications_none_rounded,
             title: 'الإشعارات والتذكيرات',
             onTap: () => context.push('/notifications'),
           ),
           const _AdminNotificationsEntry(),
-          _SettingsRow(
+          AthaarActionTile(
             icon: Icons.verified_user_outlined,
             title: 'الخصوصية والأمان',
             onTap: () => _showInfo(
@@ -138,7 +141,7 @@ class SettingsScreen extends ConsumerWidget {
               'الملاحظات والإشارات والتقدم الشخصي تُحفظ محلياً ولا تُرسل إلى خوادم أثَر. عند فتح شاشة الدراسة، يجلب التطبيق تلقائياً التفسير وقائمة الترجمات والترجمة الافتراضية وقائمة القرّاء من jsDelivr وQuranEnc وAlQuran Cloud. عند تشغيل التلاوة أو تنزيل السورة، يتصل بخوادم الصوت لجلب التسجيل. قد تستقبل هذه الخدمات عنوان IP وبيانات الطلب ورقم السورة والآية أو إصدار القارئ المطلوب. لا تتضمن هذه الطلبات ملاحظاتك أو تقدم الحفظ. ملفات التلاوة المنزلة تحفظ في مساحة التطبيق الخاصة ويمكن حذفها من شاشة الصوت. لا يوجد حالياً حساب أو مزامنة سحابية. سياسة الخصوصية النهائية لم تُنشر بعد.',
             ),
           ),
-          _SettingsRow(
+          AthaarActionTile(
             icon: Icons.info_outline_rounded,
             title: 'حول التطبيق والمصادر',
             onTap: () => context.push('/about'),
@@ -177,30 +180,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 3,
-        onDestinationSelected: (i) {
-          const paths = ['/', '/impact', '/memorization', '/settings'];
-          if (i != 3) context.go(paths[i]);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'الرئيسية',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            label: 'إنجازاتي',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_stories_rounded),
-            label: 'الحفظ',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'الإعدادات',
-          ),
-        ],
       ),
     );
   }
@@ -292,77 +271,6 @@ class SettingsScreen extends ConsumerWidget {
   );
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
-  final String title;
-  final IconData icon;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ExcludeSemantics(child: Icon(icon, color: primary)),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: ExcludeSemantics(child: Icon(icon, color: primary)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        trailing: ExcludeSemantics(
-          child: Icon(
-            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-          ),
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
 /// The admin destination is not rendered for regular or anonymous app users.
 class _AdminNotificationsEntry extends StatefulWidget {
   const _AdminNotificationsEntry();
@@ -402,7 +310,7 @@ class _AdminNotificationsEntryState extends State<_AdminNotificationsEntry> {
     if (!_allowed) {
       return const SizedBox.shrink();
     }
-    return _SettingsRow(
+    return AthaarActionTile(
       icon: Icons.admin_panel_settings_outlined,
       title: 'إدارة إشعارات أثَر',
       onTap: () => context.push('/admin/notifications'),

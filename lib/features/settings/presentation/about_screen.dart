@@ -1,3 +1,4 @@
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -32,7 +33,9 @@ class AboutScreen extends StatelessWidget {
     final warningColor = dark ? AthaarColors.darkWarning : AthaarColors.warning;
     return Scaffold(
       appBar: AppBar(title: const Text('حول أثَر ومصادره')),
-      body: ListView(
+      body: AthaarPageBody(
+        maxWidth: 860,
+        child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
@@ -122,6 +125,7 @@ class AboutScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
         ],
+        ),
       ),
     );
   }
