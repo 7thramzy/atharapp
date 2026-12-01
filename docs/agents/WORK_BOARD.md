@@ -42,3 +42,43 @@
 - The database owner is the sole editor of database root/schema/migration files.
 - The integration lead is the sole editor of shared package/config/router files unless a reservation explicitly transfers ownership.
 - No agent is considered active until a claim is recorded on its GitHub issue.
+
+
+## 2026-12-02 — Full first-release programme
+
+The project owner has approved maximum offline-first behavior and completion of all agreed features before the first public release. The coordinator owns this programme and tracks execution against:
+
+- `docs/qa/offline-complete-first-release-plan.md`
+- `docs/qa/offline-first-acceptance-test-plan.md`
+
+### Current integration PRs (rechecked 2026-12-02)
+
+| PR | Workstream | Status | Reserved paths / immediate gate |
+|---|---|---|---|
+| #50 | Adhkar bundled catalogue | REVIEW BLOCKED | `assets/content/adhkar/**`, `lib/features/adhkar/**`, tests; resolve stable-ID duplicate risk and exclude unrelated Quran assets |
+| #51 | Audio download integrity/lifecycle | REVIEW BLOCKED | `lib/features/quran_study/**`, audio tests; validate HTTP 206 Content-Range and exclude unrelated Quran assets |
+| #52 | Offline startup and Drift migration QA | CI IN PROGRESS | `lib/main.dart`, `lib/core/database/app_database.dart`, offline/migration tests; await all platform jobs |
+| #53 | Accessibility | CI RETRY REQUIRED | `lib/core/design_system/**`, home/settings and accessibility tests; retry Android job after external HTTP 500 fetching sqlite3 binary |
+| #54 | Release readiness audit | REVIEW BLOCKED | `docs/qa/release-readiness-audit.md`, handoff; remove generated Quran manifest/payload from diff |
+| #55 | Share-card rendering tests | CI IN PROGRESS | `test/sharing/**`; await Android/iOS jobs and physical sharing QA |
+| #56 | Points idempotency tests | CI IN PROGRESS | `test/core/database/activity_points_idempotency_test.dart`; await Android/Windows/iOS jobs |
+
+Do not merge these PRs automatically. Each needs clean scope, resolved review comments, exact-head required CI, and explicit owner approval.
+
+### Release programme workstreams
+
+| ID | Workstream | Status | Dependency / exit gate |
+|---|---|---|---|
+| REL-01 | Rights-cleared offline content inventory | BLOCKED / RESEARCH | Exact per-resource offline redistribution rights and attribution |
+| REL-02 | First-launch airplane-mode baseline | ACTIVE | Approved bundled assets and no mandatory network bootstrap |
+| REL-03 | Quran/Mushaf 604-page integrity and visual QA | BLOCKED / QA | Source integrity, renderer asset rights, human + physical-device checks |
+| REL-04 | Full adhkar catalogue and duplicate-safe seeding | REVIEW BLOCKED | PR #50 fixes + full catalogue mapping + scholarly review state |
+| REL-05 | Tafsir, translations, Arabic word meanings offline | BLOCKED / RIGHTS | Exact edition licences and qualified content review |
+| REL-06 | Audio download/background/offline playback | REVIEW BLOCKED | PR #51 Content-Range fix + physical-device audio matrix |
+| REL-07 | Offline Tasmi and model validation | BLOCKED / RESEARCH | Model/data rights, human-labelled benchmark, device performance |
+| REL-08 | Sharing, achievements, points | CI IN PROGRESS | PR #55/#56 + Arabic image and end-to-end tests |
+| REL-09 | Local reminders and admin announcements | PLANNED | Local scheduling offline; remote push/cache behavior online/offline |
+| REL-10 | Accessibility, backup, privacy | IN PROGRESS | PR #53 retry + backup/deletion/privacy acceptance |
+| REL-11 | Signed Android/Windows/iOS release candidates | BLOCKED | Secrets/accounts, signed artifacts, checksums, device/store QA |
+
+Only the coordinator may update this board. Agents must claim a GitHub issue and reserve paths before starting new work. Shared database, app bootstrap, design-system, dependency, workflow, source-register, status, and board files remain single-owner paths.
