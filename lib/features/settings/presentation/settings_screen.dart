@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
@@ -285,7 +287,7 @@ class _AdminNotificationsEntryState extends State<_AdminNotificationsEntry> {
   @override
   void initState() {
     super.initState();
-    _checkAccess();
+    unawaited(_checkAccess());
   }
 
   Future<void> _checkAccess() async {

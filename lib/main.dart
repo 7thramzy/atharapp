@@ -10,7 +10,9 @@ import 'package:athaar/core/firebase/athaar_firebase.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
+import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -109,33 +111,61 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
 
 /// Ask once after the first frame. Later launches restore the registration
 /// silently, without showing another OS permission dialog.
-Future<void> _requestNotificationsOnFirstLaunch(AppDatabase database) async {
+Future<void> _requestNotificationsOnFirstLaunch(AppDatabase database) =>
+    handleFirstLaunchNotificationPermission(database);
+
+@visibleForTesting
+Future<void> handleFirstLaunchNotificationPermission(
+  AppDatabase database, {
+  bool? pushReady,
+  Future<bool> Function()? requestPushPermission,
+  Future<bool> Function()? hasPushPermission,
+  Future<bool> Function()? registerPushIfGranted,
+  Future<bool> Function()? requestLocalPermission,
+}) async {
   const handledKey = 'notifications.startupPermissionHandled.v1';
-  if (!AthaarPushNotifications.isReady) {
-    // Firebase may be temporarily unavailable. Retry on the next launch.
-    return;
+  const prefsKey = 'notifications.preferences.v1';
+  final isPushReady = pushReady ?? AthaarPushNotifications.isReady;
+
+  Map<String, dynamic> preferences = <String, dynamic>{};
+  try {
+    final raw = await database.readMetadata(prefsKey);
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        preferences = Map<String, dynamic>.from(decoded);
+      }
+    }
+  } catch (_) {
+    // Ignore corrupted local preference JSON and continue safely.
   }
 
-  final raw = await database.readMetadata('notifications.preferences.v1');
-  final preferences = raw == null
-      ? <String, dynamic>{}
-      : Map<String, dynamic>.from(jsonDecode(raw) as Map);
   final handled = await database.readMetadata(handledKey) == 'true';
-
   if (handled) {
-    if (preferences['adminBroadcastsEnabled'] == true) {
-      await AthaarPushNotifications.registerIfPermissionGranted();
+    if (isPushReady && preferences['adminBroadcastsEnabled'] == true) {
+      await (registerPushIfGranted ??
+          AthaarPushNotifications.registerIfPermissionGranted)();
     }
     return;
   }
 
-  final registered =
-      await AthaarPushNotifications.requestPermissionAndEnableBroadcast();
-  final permissionGranted =
-      registered || await AthaarPushNotifications.hasNotificationPermission();
+  bool permissionGranted;
+  if (isPushReady) {
+    final registered = await (requestPushPermission ??
+        AthaarPushNotifications.requestPermissionAndEnableBroadcast)();
+    permissionGranted = registered ||
+        await (hasPushPermission ??
+            AthaarPushNotifications.hasNotificationPermission)();
+  } else {
+    // Offline / unconfigured Firebase fallback: request local notification
+    // permission once so the prompt never repeats on future launches.
+    permissionGranted = await (requestLocalPermission ??
+        AthaarNotifications.requestPermission)();
+  }
+
   preferences['adminBroadcastsEnabled'] = permissionGranted;
   await database.saveMetadata(
-    key: 'notifications.preferences.v1',
+    key: prefsKey,
     value: jsonEncode(preferences),
   );
   await database.saveMetadata(key: handledKey, value: 'true');

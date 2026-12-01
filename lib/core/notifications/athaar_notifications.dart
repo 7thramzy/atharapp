@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
@@ -9,6 +10,9 @@ class AthaarNotifications {
 
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
+  static const MethodChannel _settingsChannel = MethodChannel(
+    'com.athaar.athaar/notification_settings',
+  );
   static bool _initialized = false;
 
   static const AndroidNotificationDetails _androidDetails =
@@ -44,8 +48,16 @@ class AthaarNotifications {
     tz.setLocalLocation(tz.getLocation(deviceZone.identifier));
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
-      macOS: DarwinInitializationSettings(),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
+      macOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
     );
     await _plugin.initialize(settings: settings);
     final android = _plugin
@@ -61,6 +73,67 @@ class AthaarNotifications {
       ),
     );
     _initialized = true;
+  }
+
+  /// Checks OS notification permission locally without requiring Firebase.
+  static Future<bool> hasPermission() async {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+          TargetPlatform.macOS,
+        ].contains(defaultTargetPlatform)) {
+      return false;
+    }
+    try {
+      await initialize();
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        final android = _plugin
+            .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        return await android?.areNotificationsEnabled() ?? false;
+      }
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
+        final ios = _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >();
+        final status = await ios?.checkPermissions();
+        return status?.isEnabled ?? false;
+      }
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        final macos = _plugin
+            .resolvePlatformSpecificImplementation<
+              MacOSFlutterLocalNotificationsPlugin
+            >();
+        final status = await macos?.checkPermissions();
+        return status?.isEnabled ?? false;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Opens the OS notification settings for this app when supported.
+  /// Returns false when unsupported or unavailable (e.g., desktop/tests).
+  static Future<bool> openAppSettings() async {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        ].contains(defaultTargetPlatform)) {
+      return false;
+    }
+    try {
+      final opened = await _settingsChannel.invokeMethod<bool>(
+        'openNotificationSettings',
+      );
+      return opened ?? false;
+    } catch (_) {
+      return false;
+    }
   }
 
   static Future<bool> requestPermission() async {

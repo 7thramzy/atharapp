@@ -10,6 +10,91 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
+/// Detailed outcome for toggling remote admin broadcasts.
+enum PushBroadcastUpdateStatus {
+  enabled,
+  disabled,
+  permissionDenied,
+  unavailable,
+}
+
+/// Abstract backend operations for push registration, enabling unit tests
+/// without live Firebase services.
+@visibleForTesting
+abstract class PushRegistrationBackend {
+  Future<void> setPreference({required String uid, required bool enabled});
+  Future<void> upsertDevice({
+    required String docId,
+    required String token,
+    required String uid,
+    required String platform,
+  });
+  Future<void> disableDevice({required String docId});
+  Future<void> disableAllDevicesForUser({required String uid});
+}
+
+class _FirestorePushBackend implements PushRegistrationBackend {
+  const _FirestorePushBackend();
+
+  @override
+  Future<void> setPreference({
+    required String uid,
+    required bool enabled,
+  }) async {
+    await FirebaseFirestore.instance
+        .collection('pushPreferences')
+        .doc(uid)
+        .set({
+          'enabled': enabled,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+  }
+
+  @override
+  Future<void> upsertDevice({
+    required String docId,
+    required String token,
+    required String uid,
+    required String platform,
+  }) async {
+    await FirebaseFirestore.instance.collection('pushDevices').doc(docId).set({
+      'token': token,
+      'userUid': uid,
+      'enabled': true,
+      'platform': platform,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  @override
+  Future<void> disableDevice({required String docId}) async {
+    await FirebaseFirestore.instance.collection('pushDevices').doc(docId).update(
+      {
+        'enabled': false,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+    );
+  }
+
+  @override
+  Future<void> disableAllDevicesForUser({required String uid}) async {
+    final devices = await FirebaseFirestore.instance
+        .collection('pushDevices')
+        .where('userUid', isEqualTo: uid)
+        .get();
+    for (var offset = 0; offset < devices.docs.length; offset += 450) {
+      final batch = FirebaseFirestore.instance.batch();
+      for (final device in devices.docs.skip(offset).take(450)) {
+        batch.update(device.reference, {
+          'enabled': false,
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  }
+}
+
 /// Remote announcements are enabled after the user accepts the OS permission
 /// prompt on first launch. Users can still opt out from notification settings.
 class AthaarPushNotifications {
@@ -18,10 +103,42 @@ class AthaarPushNotifications {
   static bool _ready = false;
   static bool _enabled = false;
   static bool _listening = false;
+  static bool _authListening = false;
+  static bool _registering = false;
+  static String? _lastRegisteredUid;
+  static String? _lastRegisteredToken;
   static StreamSubscription<String>? _tokenSubscription;
+  static StreamSubscription<User?>? _authSubscription;
+  static PushRegistrationBackend _backend = const _FirestorePushBackend();
 
   static bool get isReady => _ready;
   static bool get isBroadcastEnabled => _enabled;
+
+  /// Deterministic document ID scoped to both [userUid] and [token] so
+  /// reinstalls or user switches never collide on Firestore ownership rules.
+  static String deviceDocumentId({
+    required String userUid,
+    required String token,
+  }) => sha256.convert(utf8.encode('$userUid:$token')).toString();
+
+  @visibleForTesting
+  static void setBackendForTesting(PushRegistrationBackend? backend) {
+    _backend = backend ?? const _FirestorePushBackend();
+  }
+
+  @visibleForTesting
+  static void resetForTesting() {
+    _ready = false;
+    _enabled = false;
+    _listening = false;
+    _authListening = false;
+    _registering = false;
+    _lastRegisteredUid = null;
+    _lastRegisteredToken = null;
+    _tokenSubscription = null;
+    _authSubscription = null;
+    _backend = const _FirestorePushBackend();
+  }
 
   static Future<bool> initialize() async {
     if (kIsWeb ||
@@ -63,6 +180,14 @@ class AthaarPushNotifications {
           );
         });
         _listening = true;
+      }
+      if (!_authListening) {
+        _authSubscription = FirebaseAuth.instance.authStateChanges().listen((
+          user,
+        ) {
+          unawaited(handleAuthChange(user?.uid));
+        });
+        _authListening = true;
       }
       _ready = true;
       return true;
@@ -120,6 +245,10 @@ class AthaarPushNotifications {
   }
 
   static Future<bool> _registerAuthorizedInstallation() async {
+    if (_registering) {
+      return _enabled;
+    }
+    _registering = true;
     try {
       final messaging = FirebaseMessaging.instance;
       if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -140,66 +269,101 @@ class AthaarPushNotifications {
         await FirebaseAuth.instance.signInAnonymously();
       }
       final uid = FirebaseAuth.instance.currentUser!.uid;
-      await FirebaseFirestore.instance
-          .collection('pushPreferences')
-          .doc(uid)
-          .set({'enabled': true, 'updatedAt': FieldValue.serverTimestamp()});
+      await _backend.setPreference(uid: uid, enabled: true);
 
       final token = await messaging.getToken();
       if (token == null || token.isEmpty) {
         return false;
       }
-      await _registerToken(token);
+      await registerTokenForUid(uid: uid, token: token);
       _enabled = true;
       await _listenForTokenRefresh(messaging);
       return true;
     } catch (_) {
       return false;
+    } finally {
+      _registering = false;
     }
   }
 
-  static Future<bool> setBroadcastEnabled(bool enabled) async {
+  /// Disables the current device registration before signing out while the
+  /// user is still authenticated to satisfy Firestore ownership rules.
+  static Future<void> prepareForSignOut() async {
+    final uid = _lastRegisteredUid;
+    final token = _lastRegisteredToken;
+    _lastRegisteredUid = null;
+    _lastRegisteredToken = null;
+    _enabled = false;
+    await _tokenSubscription?.cancel();
+    _tokenSubscription = null;
+    if (uid != null && token != null) {
+      try {
+        await _backend.disableDevice(
+          docId: deviceDocumentId(userUid: uid, token: token),
+        );
+      } catch (_) {
+        // Best-effort cleanup; invalid/stale tokens are pruned by the worker.
+      }
+    }
+  }
+
+  /// Handles Firebase Auth sign-out or user switch.
+  static Future<void> handleAuthChange(String? nextUid) async {
+    if (nextUid == null) {
+      _lastRegisteredUid = null;
+      _lastRegisteredToken = null;
+      _enabled = false;
+      await _tokenSubscription?.cancel();
+      _tokenSubscription = null;
+      return;
+    }
+    if (nextUid == _lastRegisteredUid || _registering) {
+      return;
+    }
+    _lastRegisteredToken = null;
+    if (_enabled) {
+      await registerIfPermissionGranted();
+    }
+  }
+
+  static Future<PushBroadcastUpdateStatus> setBroadcastEnabledDetailed(
+    bool enabled,
+  ) async {
     if (!_ready && !await initialize()) {
-      return false;
+      return PushBroadcastUpdateStatus.unavailable;
     }
     try {
       if (enabled) {
         // Permission was requested during first launch. A later settings
         // change must never trigger another OS prompt after a denial.
-        return await registerIfPermissionGranted();
+        if (!await hasNotificationPermission()) {
+          return PushBroadcastUpdateStatus.permissionDenied;
+        }
+        final registered = await _registerAuthorizedInstallation();
+        return registered
+            ? PushBroadcastUpdateStatus.enabled
+            : PushBroadcastUpdateStatus.unavailable;
       }
 
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
-        await FirebaseFirestore.instance
-            .collection('pushPreferences')
-            .doc(user.uid)
-            .set({
-              'enabled': false,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
-        final devices = await FirebaseFirestore.instance
-            .collection('pushDevices')
-            .where('userUid', isEqualTo: user.uid)
-            .get();
-        for (var offset = 0; offset < devices.docs.length; offset += 450) {
-          final batch = FirebaseFirestore.instance.batch();
-          for (final device in devices.docs.skip(offset).take(450)) {
-            batch.update(device.reference, {
-              'enabled': false,
-              'updatedAt': FieldValue.serverTimestamp(),
-            });
-          }
-          await batch.commit();
-        }
+        await _backend.setPreference(uid: user.uid, enabled: false);
+        await _backend.disableAllDevicesForUser(uid: user.uid);
       }
       _enabled = false;
+      _lastRegisteredToken = null;
       await _tokenSubscription?.cancel();
       _tokenSubscription = null;
-      return true;
+      return PushBroadcastUpdateStatus.disabled;
     } catch (_) {
-      return false;
+      return PushBroadcastUpdateStatus.unavailable;
     }
+  }
+
+  static Future<bool> setBroadcastEnabled(bool enabled) async {
+    final status = await setBroadcastEnabledDetailed(enabled);
+    return status == PushBroadcastUpdateStatus.enabled ||
+        status == PushBroadcastUpdateStatus.disabled;
   }
 
   static Future<void> _listenForTokenRefresh(
@@ -208,26 +372,69 @@ class AthaarPushNotifications {
     await _tokenSubscription?.cancel();
     _tokenSubscription = messaging.onTokenRefresh.listen((nextToken) {
       if (_enabled) {
-        unawaited(_registerToken(nextToken));
+        unawaited(handleTokenRefresh(nextToken));
       }
     });
   }
 
-  static Future<void> _registerToken(String token) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      throw StateError('Push registration requires an authenticated user.');
+  @visibleForTesting
+  static Future<void> handleTokenRefresh(
+    String nextToken, {
+    String? uidOverride,
+  }) async {
+    if (!_enabled || nextToken.isEmpty) {
+      return;
     }
-    final tokenId = sha256.convert(utf8.encode(token)).toString();
-    await FirebaseFirestore.instance.collection('pushDevices').doc(tokenId).set(
-      {
-        'token': token,
-        'userUid': user.uid,
-        'enabled': true,
-        'platform': defaultTargetPlatform.name,
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(merge: true),
+    try {
+      final uid = uidOverride ?? FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) {
+        return;
+      }
+      await registerTokenForUid(uid: uid, token: nextToken);
+    } catch (_) {
+      // Never propagate unhandled async errors or log tokens on refresh failure.
+    }
+  }
+
+  @visibleForTesting
+  static Future<void> registerTokenForUid({
+    required String uid,
+    required String token,
+  }) async {
+    if (token.isEmpty) {
+      return;
+    }
+    if (_lastRegisteredUid == uid && _lastRegisteredToken == token) {
+      return;
+    }
+    final previousUid = _lastRegisteredUid;
+    final previousToken = _lastRegisteredToken;
+    final docId = deviceDocumentId(userUid: uid, token: token);
+    await _backend.upsertDevice(
+      docId: docId,
+      token: token,
+      uid: uid,
+      platform: _normalizedPlatform(),
     );
+    _lastRegisteredUid = uid;
+    _lastRegisteredToken = token;
+
+    if (previousUid == uid &&
+        previousToken != null &&
+        previousToken != token) {
+      try {
+        await _backend.disableDevice(
+          docId: deviceDocumentId(userUid: uid, token: previousToken),
+        );
+      } catch (_) {
+        // Best-effort cleanup of rotated token.
+      }
+    }
+  }
+
+  static String _normalizedPlatform() {
+    if (defaultTargetPlatform == TargetPlatform.android) return 'android';
+    if (defaultTargetPlatform == TargetPlatform.iOS) return 'iOS';
+    return 'unknown';
   }
 }
