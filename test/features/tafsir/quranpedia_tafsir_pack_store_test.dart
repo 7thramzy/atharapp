@@ -23,7 +23,7 @@ void main() {
 
     List<int> compressedPayload({
       int bookId = 272,
-      String dumpVersion = '2026-12-01',
+      String dumpVersion = '2026-11-30',
     }) {
       final json = jsonEncode({
         'license': {'version': dumpVersion},
@@ -43,7 +43,7 @@ void main() {
     TafsirPackDescriptor descriptor(
       List<int> bytes, {
       int bookId = 272,
-      String dumpVersion = '2026-12-01',
+      String dumpVersion = '2026-11-30',
       TafsirRightsApproval approval = TafsirRightsApproval.approved,
       Uri? uri,
       String? hash,
@@ -86,7 +86,7 @@ void main() {
       expect(
         (await store.getInstalledPack(
           bookId: 272,
-          dumpVersion: '2026-12-01',
+          dumpVersion: '2026-11-30',
         ))?.file.path,
         installed.file.path,
       );
@@ -100,7 +100,7 @@ void main() {
       addTearDown(reopened.close);
       expect(await reopened.listInstalled(), hasLength(1));
 
-      await reopened.deletePack(bookId: 272, dumpVersion: '2026-12-01');
+      await reopened.deletePack(bookId: 272, dumpVersion: '2026-11-30');
       expect(await reopened.listInstalled(), isEmpty);
     });
 
@@ -170,7 +170,7 @@ void main() {
             title: 'تفسير تجريبي',
             author: 'مؤلف تجريبي',
             edition: 'طبعة الاختبار',
-            dumpVersion: '2026-12-01',
+            dumpVersion: '2026-11-30',
             downloadUri: Uri.https(
               'api.quranpedia.net',
               '/dumps/tafsir-book-272.json.gz',
@@ -217,7 +217,7 @@ void main() {
         gzip.encode(
           utf8.encode(
             jsonEncode({
-              'license': {'version': '2026-12-01'},
+              'license': {'version': '2026-11-30'},
               'book': {'id': 272},
               'content': [
                 {'text': '  ', 'ayahs': '1:1'},
@@ -228,7 +228,7 @@ void main() {
         gzip.encode(
           utf8.encode(
             jsonEncode({
-              'license': {'version': '2026-12-01'},
+              'license': {'version': '2026-11-30'},
               'book': {'id': 272},
               'content': [
                 {'text': 'نص تجريبي', 'ayahs': 'not-an-ayah-reference'},
