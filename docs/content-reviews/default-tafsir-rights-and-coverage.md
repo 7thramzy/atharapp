@@ -3,7 +3,7 @@
 **Review date:** 2026-12-02  
 **GitHub issue:** #61  
 **Owner requirement:** One compact Arabic tafsir with the application, with individually rights-cleared additional tafsirs offered as optional downloads.  
-**Decision:** **Al-Tafsir al-Muyassar (Quranpedia book 2012) is the best product-fit candidate but BLOCKED for offline bundling pending explicit rights confirmation. Tafsir al-Jalalayn (book 272) is a rights-compatible fallback candidate under Quranpedia's classical-tafsir license, but it is not a complete per-ayah explanation at least at Al-Fatiha 1:1. No payload is approved for the installer yet.**  
+**Decision:** **No default tafsir payload is approved for the installer yet.** Al-Tafsir al-Muyassar (book 2012) is the smallest product-fit candidate but is blocked pending explicit King Fahd Complex authorization for offline app distribution. Ma'alim al-Tanzil / al-Baghawi (book 2, 4.3 MB) is the strongest classical-coverage candidate found so far: Quranpedia lists 114 surahs and shows Al-Fatiha commentary beginning with the basmala, but the exact Dar Taiba fourth-edition/editorial rights need review. Tafsir al-Jalalayn (book 272) is concise but has no separate commentary at Al-Fatiha 1:1. All exact payload hashes, 6,236-coordinate coverage and edition rights remain to be verified.**  
 **Scope:** Source/rights and coverage review. No tafsir payload was downloaded, copied, or committed.
 
 ## 1. Product packaging decision
