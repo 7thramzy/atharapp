@@ -196,12 +196,12 @@ class SettingsScreen extends ConsumerWidget {
             label: 'إنجازاتي',
           ),
           NavigationDestination(
-            icon: Icon(Icons.star_border_rounded),
-            label: 'المفضلة',
+            icon: Icon(Icons.auto_stories_rounded),
+            label: 'الحفظ',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline_rounded),
-            label: 'حسابي',
+            icon: Icon(Icons.settings_outlined),
+            label: 'الإعدادات',
           ),
         ],
       ),
