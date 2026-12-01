@@ -12,7 +12,7 @@ import validate_quranpedia_tafsir as validator
 
 
 BOOK_ID = 272
-DUMP_VERSION = "2026-12-01"
+DUMP_VERSION = "2026-11-30"
 
 
 def complete_payload():
