@@ -225,6 +225,17 @@ void main() {
             }),
           ),
         ),
+        gzip.encode(
+          utf8.encode(
+            jsonEncode({
+              'license': {'version': '2026-12-01'},
+              'book': {'id': 272},
+              'content': [
+                {'text': 'نص تجريبي', 'ayahs': 'not-an-ayah-reference'},
+              ],
+            }),
+          ),
+        ),
       ];
 
       var requestIndex = 0;
