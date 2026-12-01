@@ -182,11 +182,7 @@ class _JourneyCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           child: const ExcludeSemantics(
-            child: Icon(
-              Icons.eco_rounded,
-              color: Color(0xFFD8C18D),
-              size: 48,
-            ),
+            child: Icon(Icons.eco_rounded, color: Color(0xFFD8C18D), size: 48),
           ),
         ),
         const SizedBox(width: 16),

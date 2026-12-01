@@ -44,9 +44,8 @@ Widget _wrapForAudit({
         textDirection: textDirection,
         child: Builder(
           builder: (context) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(textScale),
-            ),
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(textScale)),
             child: child,
           ),
         ),
@@ -64,7 +63,10 @@ void main() {
         greaterThanOrEqualTo(4.5),
       );
       expect(
-        _contrastRatio(AthaarColors.lightTextMuted, AthaarColors.lightBackground),
+        _contrastRatio(
+          AthaarColors.lightTextMuted,
+          AthaarColors.lightBackground,
+        ),
         greaterThanOrEqualTo(4.5),
       );
       expect(
@@ -127,29 +129,32 @@ void main() {
   });
 
   group('HomeScreen accessibility', () {
-    testWidgets('renders in light and dark themes at 2.0x text scale without overflow', (
+    testWidgets(
+      'renders in light and dark themes at 2.0x text scale without overflow',
+      (tester) async {
+        for (final theme in [AthaarTheme.light, AthaarTheme.dark]) {
+          await tester.pumpWidget(
+            _wrapForAudit(
+              child: const HomeScreen(),
+              theme: theme,
+              textScale: 2.0,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(find.byTooltip('الإعدادات'), findsOneWidget);
+
+          final settingsRect = tester.getSize(find.byTooltip('الإعدادات'));
+          expect(settingsRect.width, greaterThanOrEqualTo(48));
+          expect(settingsRect.height, greaterThanOrEqualTo(48));
+        }
+      },
+    );
+
+    testWidgets('uses direction-aware chevrons for RTL and LTR', (
       tester,
     ) async {
-      for (final theme in [AthaarTheme.light, AthaarTheme.dark]) {
-        await tester.pumpWidget(
-          _wrapForAudit(
-            child: const HomeScreen(),
-            theme: theme,
-            textScale: 2.0,
-          ),
-        );
-        await tester.pumpAndSettle();
-
-        expect(tester.takeException(), isNull);
-        expect(find.byTooltip('الإعدادات'), findsOneWidget);
-
-        final settingsRect = tester.getSize(find.byTooltip('الإعدادات'));
-        expect(settingsRect.width, greaterThanOrEqualTo(48));
-        expect(settingsRect.height, greaterThanOrEqualTo(48));
-      }
-    });
-
-    testWidgets('uses direction-aware chevrons for RTL and LTR', (tester) async {
       await tester.pumpWidget(
         _wrapForAudit(
           child: const HomeScreen(),
@@ -175,54 +180,58 @@ void main() {
   });
 
   group('SettingsScreen & AboutScreen accessibility', () {
-    testWidgets('SettingsScreen exposes back button tooltip and avoids overflow at 2.0x scale', (
-      tester,
-    ) async {
-      for (final theme in [AthaarTheme.light, AthaarTheme.dark]) {
-        await tester.pumpWidget(
-          _wrapForAudit(
-            child: const SettingsScreen(),
-            theme: theme,
-            textScale: 2.0,
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets(
+      'SettingsScreen exposes back button tooltip and avoids overflow at 2.0x scale',
+      (tester) async {
+        for (final theme in [AthaarTheme.light, AthaarTheme.dark]) {
+          await tester.pumpWidget(
+            _wrapForAudit(
+              child: const SettingsScreen(),
+              theme: theme,
+              textScale: 2.0,
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        final backButton = find.ancestor(
-          of: find.byIcon(Icons.arrow_back_rounded),
-          matching: find.byType(IconButton),
-        );
-        expect(backButton, findsOneWidget);
-        final widget = tester.widget<IconButton>(backButton);
-        expect(widget.tooltip, isNotNull);
-        expect(widget.tooltip, isNotEmpty);
-        expect(tester.getSize(backButton).width, greaterThanOrEqualTo(48));
-        expect(tester.getSize(backButton).height, greaterThanOrEqualTo(48));
-      }
-    });
+          expect(tester.takeException(), isNull);
+          final backButton = find.ancestor(
+            of: find.byIcon(Icons.arrow_back_rounded),
+            matching: find.byType(IconButton),
+          );
+          expect(backButton, findsOneWidget);
+          final widget = tester.widget<IconButton>(backButton);
+          expect(widget.tooltip, isNotNull);
+          expect(widget.tooltip, isNotEmpty);
+          expect(tester.getSize(backButton).width, greaterThanOrEqualTo(48));
+          expect(tester.getSize(backButton).height, greaterThanOrEqualTo(48));
+        }
+      },
+    );
 
-    testWidgets('AboutScreen uses accessible status colors and avoids overflow at 2.0x scale', (
-      tester,
-    ) async {
-      for (final theme in [AthaarTheme.light, AthaarTheme.dark]) {
-        await tester.pumpWidget(
-          _wrapForAudit(
-            child: const AboutScreen(),
-            theme: theme,
-            textScale: 2.0,
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets(
+      'AboutScreen uses accessible status colors and avoids overflow at 2.0x scale',
+      (tester) async {
+        for (final theme in [AthaarTheme.light, AthaarTheme.dark]) {
+          await tester.pumpWidget(
+            _wrapForAudit(
+              child: const AboutScreen(),
+              theme: theme,
+              textScale: 2.0,
+            ),
+          );
+          await tester.pumpAndSettle();
 
-        expect(tester.takeException(), isNull);
-        expect(find.text('حول أثَر ومصادره'), findsOneWidget);
-      }
-    });
+          expect(tester.takeException(), isNull);
+          expect(find.text('حول أثَر ومصادره'), findsOneWidget);
+        }
+      },
+    );
   });
 
   group('Quran reading RTL', () {
-    testWidgets('SurahBasmalaHeader enforces RTL text direction', (tester) async {
+    testWidgets('SurahBasmalaHeader enforces RTL text direction', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         _wrapForAudit(
           child: const Scaffold(body: SurahBasmalaHeader()),
