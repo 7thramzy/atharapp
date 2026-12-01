@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
@@ -667,7 +668,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         else if (_tafsirError != null)
           _InfoError(message: _tafsirError!)
         else if (_tafsir == null)
-          _InfoCard(
+          AthaarMessageCard(
             message: _studyText(
               context,
               'لا يتوفر نص تفسير لهذا الموضع في الإصدار المحدد.',
@@ -722,7 +723,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         else if (_translationsError != null)
           _InfoError(message: _translationsError!)
         else if (_translations.isEmpty)
-          _InfoCard(
+          AthaarMessageCard(
             message: _studyText(
               context,
               'لم تصل قائمة الترجمات من المصدر.',
@@ -761,7 +762,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         else if (_translationError != null)
           _InfoError(message: _translationError!)
         else if (_translation == null)
-          _InfoCard(
+          AthaarMessageCard(
             message: _studyText(
               context,
               'اختر ترجمة متاحة لعرض معنى الآية.',
@@ -819,7 +820,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         else if (_recitersError != null)
           _InfoError(message: _recitersError!)
         else if (_reciters.isEmpty)
-          _InfoCard(
+          AthaarMessageCard(
             message: _studyText(
               context,
               'قائمة القرّاء غير متاحة حاليًا.',
@@ -1242,10 +1243,13 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           ),
         ),
         body: _loadingAyah
-            ? const Center(child: CircularProgressIndicator())
+            ? const AthaarLoadingState()
             : _ayahError != null
-            ? _InfoError(message: _ayahError!)
-            : Column(
+            ? AthaarMessageCard(message: _ayahError!, isError: true, selectable: true)
+            : AthaarPageBody(
+                expandHeight: true,
+                maxWidth: 1040,
+                child: Column(
                 children: [
                   Card(
                     margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
@@ -1281,6 +1285,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   ),
                 ],
               ),
+            ),
       ),
     );
   }
@@ -1336,39 +1341,6 @@ class _SourceAttribution extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _InfoError extends StatelessWidget {
-  const _InfoError({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Theme.of(context).colorScheme.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: SelectableText(message),
-      ),
-    );
-  }
-}
-
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Text(message, textAlign: TextAlign.center),
       ),
     );
   }

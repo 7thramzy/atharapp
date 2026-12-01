@@ -8,17 +8,43 @@ abstract final class AthaarSpacing {
 }
 
 class AthaarPageBody extends StatelessWidget {
-  const AthaarPageBody({required this.child, this.maxWidth = 920, super.key});
+  const AthaarPageBody({
+    required this.child,
+    this.maxWidth = 920,
+    this.expandHeight = false,
+    super.key,
+  });
   final Widget child;
   final double maxWidth;
+  final bool expandHeight;
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topCenter,
-    child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      child: child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    if (expandHeight) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth.isFinite
+              ? constraints.maxWidth.clamp(0.0, maxWidth)
+              : maxWidth;
+          return Center(
+            child: SizedBox(
+              width: width,
+              height: constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : null,
+              child: child,
+            ),
+          );
+        },
+      );
+    }
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: maxWidth),
+        child: child,
+      ),
+    );
+  }
 }
 
 class AthaarSectionHeader extends StatelessWidget {
@@ -120,6 +146,34 @@ class AthaarEmptyState extends StatelessWidget {
         if (action != null) ...[const SizedBox(height: 16), action!],
       ])),
     ));
+  }
+}
+
+class AthaarMessageCard extends StatelessWidget {
+  const AthaarMessageCard({
+    required this.message,
+    this.isError = false,
+    this.selectable = false,
+    super.key,
+  });
+
+  final String message;
+  final bool isError;
+  final bool selectable;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.bodyMedium;
+    return Card(
+      color: isError ? colors.errorContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: selectable
+            ? SelectableText(message, style: style)
+            : Text(message, textAlign: TextAlign.center, style: style),
+      ),
+    );
   }
 }
 
