@@ -380,35 +380,38 @@ void main() {
       );
     });
 
-    test('overwrites partial file when server responds with 200 OK instead of 206', () async {
-      final editionDir = Directory(
-        '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
-        '${Platform.pathSeparator}ar.husary',
-      );
-      await editionDir.create(recursive: true);
-      final partial = File(
-        '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
-      );
-      await partial.writeAsBytes([9, 9, 9]);
-
-      final client = MockClient((request) async {
-        expect(request.headers['Range'], 'bytes=3-');
-        return http.Response.bytes(
-          [1, 2, 3, 4],
-          200,
-          headers: const {'content-type': 'audio/mpeg'},
+    test(
+      'overwrites partial file when server responds with 200 OK instead of 206',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
         );
-      });
-      final store = OfflineRecitationStore(
-        client: client,
-        supportDirectory: () async => sandbox,
-      );
-      addTearDown(store.close);
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([9, 9, 9]);
 
-      final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
-      expect(await File(path).readAsBytes(), [1, 2, 3, 4]);
-      expect(await partial.exists(), isFalse);
-    });
+        final client = MockClient((request) async {
+          expect(request.headers['Range'], 'bytes=3-');
+          return http.Response.bytes(
+            [1, 2, 3, 4],
+            200,
+            headers: const {'content-type': 'audio/mpeg'},
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+
+        final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
+        expect(await File(path).readAsBytes(), [1, 2, 3, 4]);
+        expect(await partial.exists(), isFalse);
+      },
+    );
 
     test(
       'resets partial download when server returns 416 Range Not Satisfiable',

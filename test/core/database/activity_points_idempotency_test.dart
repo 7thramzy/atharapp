@@ -23,61 +23,55 @@ void main() {
 
   tearDown(() async => database.close());
 
-  test(
-    'repeating the same memorization range on one local day does not inflate points',
-    () async {
-      await store.recordMemorizationSession(
-        surah: 2,
-        startAyah: 1,
-        endAyah: 5,
-        outcome: 'learning',
-        notes: 'المحاولة الأولى',
-      );
-      await store.recordMemorizationSession(
-        surah: 2,
-        startAyah: 1,
-        endAyah: 5,
-        outcome: 'needs_revision',
-        notes: 'مراجعة إضافية',
-      );
+  test('repeating the same memorization range on one local day does not inflate points', () async {
+    await store.recordMemorizationSession(
+      surah: 2,
+      startAyah: 1,
+      endAyah: 5,
+      outcome: 'learning',
+      notes: 'المحاولة الأولى',
+    );
+    await store.recordMemorizationSession(
+      surah: 2,
+      startAyah: 1,
+      endAyah: 5,
+      outcome: 'needs_revision',
+      notes: 'مراجعة إضافية',
+    );
 
-      final summary = await store.activityPointsSummary();
-      expect(summary['points'], 5);
-      expect(summary['events'], 1);
-      expect(summary['memorization_points'], 5);
-      expect(summary['memorization_events'], 1);
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 5);
+    expect(summary['events'], 1);
+    expect(summary['memorization_points'], 5);
+    expect(summary['memorization_events'], 1);
 
-      // Both practice sessions remain in the user's history; only the
-      // activity-points ledger is deduplicated for this range and local day.
-      final impact = await store.personalImpactSummary();
-      expect(impact['sessions'], 2);
-    },
-  );
+    // Both practice sessions remain in the user's history; only the
+    // activity-points ledger is deduplicated for this range and local day.
+    final impact = await store.personalImpactSummary();
+    expect(impact['sessions'], 2);
+  });
 
-  test(
-    'different memorization ranges and reading completion earn separate activity points',
-    () async {
-      await store.recordMemorizationSession(
-        surah: 2,
-        startAyah: 1,
-        endAyah: 5,
-        outcome: 'learning',
-      );
-      await store.recordMemorizationSession(
-        surah: 2,
-        startAyah: 6,
-        endAyah: 10,
-        outcome: 'learning',
-      );
-      await store.recordReadingCompletion('2:255');
+  test('different memorization ranges and reading completion earn separate activity points', () async {
+    await store.recordMemorizationSession(
+      surah: 2,
+      startAyah: 1,
+      endAyah: 5,
+      outcome: 'learning',
+    );
+    await store.recordMemorizationSession(
+      surah: 2,
+      startAyah: 6,
+      endAyah: 10,
+      outcome: 'learning',
+    );
+    await store.recordReadingCompletion('2:255');
 
-      final summary = await store.activityPointsSummary();
-      expect(summary['points'], 11);
-      expect(summary['events'], 3);
-      expect(summary['reading_points'], 1);
-      expect(summary['reading_events'], 1);
-      expect(summary['memorization_points'], 10);
-      expect(summary['memorization_events'], 2);
-    },
-  );
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 11);
+    expect(summary['events'], 3);
+    expect(summary['reading_points'], 1);
+    expect(summary['reading_events'], 1);
+    expect(summary['memorization_points'], 10);
+    expect(summary['memorization_events'], 2);
+  });
 }
