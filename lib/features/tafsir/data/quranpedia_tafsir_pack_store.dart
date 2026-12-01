@@ -227,6 +227,15 @@ class QuranpediaTafsirPackStore {
         uri: descriptor.downloadUri,
       );
     }
+    final finalUri = response.request?.url;
+    if (finalUri != null &&
+        (finalUri.scheme != 'https' ||
+            finalUri.host != 'api.quranpedia.net' ||
+            finalUri.userInfo.isNotEmpty)) {
+      throw const FormatException(
+        'Quranpedia redirected the pack download to an untrusted host.',
+      );
+    }
 
     final bytes = response.bodyBytes;
     if (bytes.length != descriptor.compressedBytes) {
@@ -286,7 +295,7 @@ class QuranpediaTafsirPackStore {
     List<int> compressedBytes, {
     required int expectedBookId,
     required String expectedVersion,
-  }) async {
+  }) {
     late final List<int> uncompressed;
     try {
       uncompressed = gzip.decode(compressedBytes);
@@ -303,11 +312,14 @@ class QuranpediaTafsirPackStore {
       throw FormatException('Invalid JSON tafsir payload: $error');
     }
 
-    var declaredVersion = _readDumpVersion(decoded);
-    if (declaredVersion != null && declaredVersion != expectedVersion) {
-      throw FormatException(
-        'Dump version mismatch: expected $expectedVersion, got $declaredVersion.',
-      );
+    final versionRecords = decoded is List ? decoded : [decoded];
+    for (final item in versionRecords) {
+      final declaredVersion = _readDumpVersion(item);
+      if (declaredVersion != expectedVersion) {
+        throw FormatException(
+          'Dump version mismatch: expected $expectedVersion, got $declaredVersion.',
+        );
+      }
     }
 
     var records = 0;
