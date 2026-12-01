@@ -206,21 +206,20 @@ void main() {
         ),
       ];
 
+      var requestIndex = 0;
       final store = QuranpediaTafsirPackStore(
         client: MockClient((request) async {
-          final call = int.parse(request.url.path.split('tafsir-book-').last.split('.').first);
-          return http.Response.bytes(invalidCases[call - 1], 200);
+          final bytes = invalidCases[requestIndex++];
+          return http.Response.bytes(bytes, 200);
         }),
         supportDirectory: () async => sandbox,
       );
       addTearDown(store.close);
 
-      for (var index = 0; index < invalidCases.length; index++) {
-        final bookId = index + 1;
-        final bytes = invalidCases[index];
+      for (final bytes in invalidCases) {
         final descriptorForCase = descriptor(
           valid,
-          bookId: bookId,
+          bookId: 272,
           hash: sha256.convert(bytes).toString(),
           compressedBytes: bytes.length,
         );
