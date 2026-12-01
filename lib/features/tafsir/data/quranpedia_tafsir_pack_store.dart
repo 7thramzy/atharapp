@@ -5,11 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-enum TafsirRightsApproval {
-  approved,
-  reviewRequired,
-  blocked,
-}
+enum TafsirRightsApproval { approved, reviewRequired, blocked }
 
 /// Metadata for one exact Quranpedia edition approved for offline use.
 ///
@@ -74,10 +70,7 @@ class TafsirPackDescriptor {
 }
 
 class InstalledTafsirPack {
-  const InstalledTafsirPack({
-    required this.descriptor,
-    required this.file,
-  });
+  const InstalledTafsirPack({required this.descriptor, required this.file});
 
   final TafsirPackDescriptor descriptor;
   final File file;
@@ -107,21 +100,158 @@ class QuranpediaTafsirPackStore {
   /// Quranpedia dump version changes. The official page currently lists
   /// 34 IDs, despite describing the event as 33 book removals.
   static const Set<int> withdrawnBookIds = {
-    206, 284, 329, 347, 468, 521, 655, 1554, 1573, 1574, 2757, 2758,
-    14504, 14598, 14671, 14724, 14730, 14753, 14781, 14793, 15160,
-    15173, 15358, 15371, 15372, 15504, 15560, 15712, 16841, 18952,
-    27777, 27788, 27789, 27807,
+    206,
+    284,
+    329,
+    347,
+    468,
+    521,
+    655,
+    1554,
+    1573,
+    1574,
+    2757,
+    2758,
+    14504,
+    14598,
+    14671,
+    14724,
+    14730,
+    14753,
+    14781,
+    14793,
+    15160,
+    15173,
+    15358,
+    15371,
+    15372,
+    15504,
+    15560,
+    15712,
+    16841,
+    18952,
+    27777,
+    27788,
+    27789,
+    27807,
   };
 
   // Standard Hafs/Madinah ayah counts, indexed by surah number - 1.
   static const List<int> _ayahCounts = [
-    7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99,
-    128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34,
-    30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29,
-    18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12,
-    12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19,
-    36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11,
-    11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
+    7,
+    286,
+    200,
+    176,
+    120,
+    165,
+    206,
+    75,
+    129,
+    109,
+    123,
+    111,
+    43,
+    52,
+    99,
+    128,
+    111,
+    110,
+    98,
+    135,
+    112,
+    78,
+    118,
+    64,
+    77,
+    227,
+    93,
+    88,
+    69,
+    60,
+    34,
+    30,
+    73,
+    54,
+    45,
+    83,
+    182,
+    88,
+    75,
+    85,
+    54,
+    53,
+    89,
+    59,
+    37,
+    35,
+    38,
+    29,
+    18,
+    45,
+    60,
+    49,
+    62,
+    55,
+    78,
+    96,
+    29,
+    22,
+    24,
+    13,
+    14,
+    11,
+    11,
+    18,
+    12,
+    12,
+    30,
+    52,
+    52,
+    44,
+    28,
+    28,
+    20,
+    56,
+    40,
+    31,
+    50,
+    40,
+    46,
+    42,
+    29,
+    19,
+    36,
+    25,
+    22,
+    17,
+    19,
+    26,
+    30,
+    20,
+    15,
+    21,
+    11,
+    8,
+    8,
+    19,
+    5,
+    8,
+    8,
+    11,
+    11,
+    8,
+    3,
+    9,
+    5,
+    4,
+    7,
+    3,
+    6,
+    3,
+    5,
+    4,
+    5,
+    6,
   ];
 
   Future<Directory> _rootDirectory() async {
@@ -136,9 +266,7 @@ class QuranpediaTafsirPackStore {
   Future<Directory> _bookDirectory(int bookId) async {
     _validateBookId(bookId);
     final root = await _rootDirectory();
-    final directory = Directory(
-      '${root.path}${Platform.pathSeparator}$bookId',
-    );
+    final directory = Directory('${root.path}${Platform.pathSeparator}$bookId');
     await directory.create(recursive: true);
     return directory;
   }
@@ -172,7 +300,11 @@ class QuranpediaTafsirPackStore {
     final day = int.parse(match.group(3)!);
     final parsed = DateTime.utc(year, month, day);
     if (parsed.year != year || parsed.month != month || parsed.day != day) {
-      throw ArgumentError.value(version, 'dumpVersion', 'Invalid calendar date.');
+      throw ArgumentError.value(
+        version,
+        'dumpVersion',
+        'Invalid calendar date.',
+      );
     }
   }
 
@@ -387,10 +519,7 @@ class QuranpediaTafsirPackStore {
     return null;
   }
 
-  int _validateBookResponse(
-    Map<String, dynamic> response,
-    int expectedBookId,
-  ) {
+  int _validateBookResponse(Map<String, dynamic> response, int expectedBookId) {
     final book = response['book'];
     final bookId = book is Map ? _asInt(book['id']) : null;
     if (bookId != expectedBookId) {
@@ -414,7 +543,9 @@ class QuranpediaTafsirPackStore {
         throw const FormatException('Tafsir segment has empty text.');
       }
       if (ayahs is! String || !_hasValidAyahReferences(ayahs)) {
-        throw const FormatException('Tafsir segment has invalid ayah references.');
+        throw const FormatException(
+          'Tafsir segment has invalid ayah references.',
+        );
       }
     }
     return content.length;
@@ -444,10 +575,7 @@ class QuranpediaTafsirPackStore {
     return true;
   }
 
-  (int, int)? _parseAyahCoordinate(
-    String value, {
-    int? defaultSurah,
-  }) {
+  (int, int)? _parseAyahCoordinate(String value, {int? defaultSurah}) {
     final parts = value.split(':');
     late final int surah;
     late final int ayah;
