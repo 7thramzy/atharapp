@@ -120,3 +120,20 @@ Before Google Play or App Store submission:
 - physical-device testing for audio, notifications, offline transitions, and migrations;
 - signed Android App Bundle and iOS TestFlight archive;
 - support contact, store listing, screenshots, and account/policy requirements.
+
+
+## Product-owner decision — 2026-12-02: complete offline-first first release
+
+**Approved scope:** maximum offline-first, with all content whose exact licence permits app-package redistribution provisioned locally from first launch. The first public release is the complete agreed feature set; an MVP-first release is not the current plan.
+
+This decision supersedes any assumption that approved baseline content may wait for the first online launch. It does not authorize bundling content whose terms allow only streaming or private user-initiated downloads. See [OFFLINE_FIRST_RELEASE_PLAN.md](OFFLINE_FIRST_RELEASE_PLAN.md) for workstreams, acceptance gates and the full test matrix.
+
+### Updated milestone order and gates
+1. Close resource-level rights for Mushaf assets, translations, tafsir, word glosses, adhkar, audio and any ASR model/data. No blocked asset may enter the production bundle.
+2. Implement deterministic, versioned, SHA-256-verified first-launch content provisioning. Fresh install in airplane mode must expose the approved baseline; upgrades must preserve all user-owned data and be idempotent.
+3. Close Quran/Hafs canonical integrity, 604-page mapping, basmala/opening-letter exceptions, RTL and physical visual QA.
+4. Complete offline adhkar, local reminders, audio lifecycle and any production-approved tasmee; distinguish online admin push from local notifications.
+5. Complete offline study resources, word alignment, share cards, points, accessibility, privacy, backup/export/delete and platform release work.
+6. Pass CI plus physical-device acceptance on Android, Windows and iOS where supported; complete signing, legal/rights review and owner approval before release.
+
+**Release gate:** no first public release until every agreed first-release feature is complete and verified. CI alone does not satisfy physical-device, content-rights or religious-review gates.
