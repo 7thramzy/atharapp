@@ -37,9 +37,10 @@ Extracted **103 verified-source recitation entries** from **OpenDua v0.0.4 (CC B
 - `assets/content/adhkar/opendua-v0.0.4-core-categories.json` — Auditable JSON snapshot of the 103 curated OpenDua v0.0.4 entries with CC BY 4.0 attribution.
 - `lib/features/adhkar/domain/adhkar_models.dart` — Pure Dart domain models (`AdhkarCategorySpec`, `AdhkarSeedEntry`).
 - `lib/features/adhkar/data/adhkar_seed_catalog.dart` — Compiled offline Dart catalog generated from `opendua-v0.0.4-core-categories.json` (no `pubspec.yaml` edit required).
-- `lib/features/adhkar/data/adhkar_library_repository.dart` — Riverpod-provided repository that idempotently seeds all 8 categories and 103 entries into Drift (`adhkar_categories`, `adhkar_items`, `adhkar_item_metadata`) while preserving user `adhkar_progress` and `is_favorite`.
+- `lib/core/database/athaar_feature_store.dart` — Coordinator-approved update to `importOpenDuaCatalogue` to deduplicate against `core-*` curated entries using stable source identity (`<entryId>-<variationId>-<duaId>` / normalized text), migrating any `is_favorite` and `adhkar_progress` without duplicates.
+- `lib/features/adhkar/data/adhkar_library_repository.dart` — Riverpod-provided repository that idempotently seeds all 8 categories and 103 entries into Drift (`adhkar_categories`, `adhkar_items`, `adhkar_item_metadata`) while preserving user `adhkar_progress` and `is_favorite`, and migrates/removes any pre-existing duplicate `opendua-*` rows.
 - `lib/features/adhkar/presentation/adhkar_library_screen.dart` — Updated to load and seed via `adhkarLibraryRepositoryProvider`, ordering the 8 core category chips first.
-- `test/adhkar/adhkar_library_completeness_test.dart` — Unit & Drift integration tests verifying 8-category coverage, non-empty Arabic text, source attribution, no duplicate IDs/texts, no overlap with `seed-v1.json`, and offline Drift seeding idempotency.
+- `test/adhkar/adhkar_library_completeness_test.dart` — Unit & Drift integration tests verifying 8-category coverage, non-empty Arabic text, source attribution, no duplicate IDs/texts, no overlap with `seed-v1.json`, offline Drift seeding idempotency, and bidirectional deduplication with `importOpenDuaCatalogue()`.
 - `docs/agents/handoffs/adhkar-library.md` — This handoff document.
 
 ## 3. Validation Status & Known Gaps

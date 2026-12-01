@@ -1,6 +1,7 @@
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/adhkar/data/adhkar_seed_catalog.dart';
 import 'package:athaar/features/adhkar/domain/adhkar_models.dart';
+import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final adhkarLibraryRepositoryProvider = Provider<AdhkarLibraryRepository>(
@@ -73,6 +74,62 @@ class AdhkarLibraryRepository {
             entry.reviewStatus,
           ],
         );
+
+        final entryIndex = entry.id.indexOf('entry-');
+        final legacyOpenDuaId = entryIndex != -1
+            ? 'opendua-${entry.id.substring(entryIndex)}'
+            : '';
+        final duplicateRows = await _store.db
+            .customSelect(
+              '''SELECT id FROM adhkar_items
+                 WHERE id LIKE 'opendua-%'
+                   AND (id = ? OR TRIM(text_ar) = ?)''',
+              variables: [
+                Variable.withString(legacyOpenDuaId),
+                Variable.withString(entry.textAr.trim()),
+              ],
+            )
+            .get();
+        for (final dup in duplicateRows) {
+          final dupId = dup.read<String>('id');
+          final dupFav = await _store.db
+              .customSelect(
+                'SELECT is_favorite FROM adhkar_item_metadata WHERE item_id = ?',
+                variables: [Variable.withString(dupId)],
+              )
+              .get();
+          if (dupFav.isNotEmpty && dupFav.first.read<int>('is_favorite') == 1) {
+            await _store.db.customStatement(
+              'UPDATE adhkar_item_metadata SET is_favorite = 1 WHERE item_id = ?',
+              [entry.id],
+            );
+          }
+          final dupProgress = await _store.db
+              .customSelect(
+                'SELECT local_date, count, updated_at FROM adhkar_progress WHERE item_id = ?',
+                variables: [Variable.withString(dupId)],
+              )
+              .get();
+          for (final progress in dupProgress) {
+            await _store.db.customStatement(
+              '''INSERT INTO adhkar_progress(item_id, local_date, count, updated_at)
+                 VALUES(?, ?, ?, ?)
+                 ON CONFLICT(item_id, local_date) DO UPDATE SET
+                   count = MAX(count, excluded.count),
+                   updated_at = excluded.updated_at''',
+              [
+                entry.id,
+                progress.read<String>('local_date'),
+                progress.read<int>('count'),
+                progress.read<String>('updated_at'),
+              ],
+            );
+          }
+          await _store.db.customStatement(
+            'DELETE FROM adhkar_items WHERE id = ?',
+            [dupId],
+          );
+        }
       }
     });
   }

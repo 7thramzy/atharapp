@@ -146,5 +146,129 @@ void main() {
         expect(updatedFirst['favorite'], isTrue);
       },
     );
+
+    Map<String, dynamic> buildOpenDuaCatalogueWithOverlappingWakingEntry() {
+      final wakingEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
+        (e) => e.categoryId == 'waking' && e.openDuaEntryId == 'entry-000001',
+      );
+      return <String, dynamic>{
+        'dataVersion': '0.0.4',
+        'counts': {'entries': 267},
+        'chapters': [
+          {'id': 'chapter-000001', 'title': 'Supplications for when you wake up'},
+          {'id': 'chapter-000081', 'title': 'دعاء الأسرة'},
+        ],
+        'entries': List.generate(267, (index) {
+          final entryNumber = index + 1;
+          final entryId = 'entry-${entryNumber.toString().padLeft(6, '0')}';
+          if (entryNumber == 1) {
+            return <String, dynamic>{
+              'id': entryId,
+              'chapterId': 'chapter-000001',
+              'sourceReference': '1',
+              'tags': ['sleep-and-waking'],
+              'variations': [
+                {
+                  'id': 'standard',
+                  'steps': [
+                    {
+                      'type': 'recitation',
+                      'items': [
+                        {
+                          'dua': {
+                            'id': 'dua-000001',
+                            'arabic': wakingEntry.textAr,
+                          },
+                          'times': wakingEntry.target,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            };
+          }
+          return <String, dynamic>{
+            'id': entryId,
+            'chapterId': 'chapter-000081',
+            'sourceReference': '$entryNumber',
+            'tags': ['home-and-family'],
+            'variations': [
+              {
+                'id': 'standard',
+                'steps': [
+                  {
+                    'type': 'recitation',
+                    'items': [
+                      {
+                        'dua': {
+                          'id': 'dua-${entryNumber.toString().padLeft(6, '0')}',
+                          'arabic': 'ذكر رقم $entryNumber من أذكار الأسرة',
+                        },
+                        'times': 1,
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          };
+        }),
+      };
+    }
+
+    test(
+      'curated seed + importOpenDuaCatalogue avoids duplicates and preserves progress',
+      () async {
+        await repository.ensureCuratedLibrarySeeded();
+        const coreWakingId = 'core-waking-entry-000001-standard-dua-000001';
+        await repository.increment(coreWakingId);
+        await repository.toggleFavorite(coreWakingId);
+
+        final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
+        await store.importOpenDuaCatalogue(catalogue);
+
+        final items = await repository.listAdhkar();
+        expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length + 266));
+        expect(
+          items.where(
+            (item) => item['id'] == 'opendua-entry-000001-standard-dua-000001',
+          ),
+          isEmpty,
+        );
+        final wakingItem = items.firstWhere(
+          (item) => item['id'] == coreWakingId,
+        );
+        expect(wakingItem['count'], 1);
+        expect(wakingItem['favorite'], isTrue);
+      },
+    );
+
+    test(
+      'importOpenDuaCatalogue followed by curated seed migrates progress without duplicates',
+      () async {
+        final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
+        await store.importOpenDuaCatalogue(catalogue);
+
+        const openDuaWakingId = 'opendua-entry-000001-standard-dua-000001';
+        const coreWakingId = 'core-waking-entry-000001-standard-dua-000001';
+        await repository.increment(openDuaWakingId);
+        await repository.toggleFavorite(openDuaWakingId);
+
+        await repository.ensureCuratedLibrarySeeded();
+
+        final items = await repository.listAdhkar();
+        expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length + 266));
+        expect(
+          items.where((item) => item['id'] == openDuaWakingId),
+          isEmpty,
+        );
+        final wakingItem = items.firstWhere(
+          (item) => item['id'] == coreWakingId,
+        );
+        expect(wakingItem['count'], 1);
+        expect(wakingItem['favorite'], isTrue);
+      },
+    );
   });
 }
