@@ -41,13 +41,9 @@ class _FirestorePushBackend implements PushRegistrationBackend {
     required String uid,
     required bool enabled,
   }) async {
-    await FirebaseFirestore.instance
-        .collection('pushPreferences')
-        .doc(uid)
-        .set({
-          'enabled': enabled,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
+    await FirebaseFirestore.instance.collection('pushPreferences').doc(uid).set(
+      {'enabled': enabled, 'updatedAt': FieldValue.serverTimestamp()},
+    );
   }
 
   @override
@@ -68,12 +64,10 @@ class _FirestorePushBackend implements PushRegistrationBackend {
 
   @override
   Future<void> disableDevice({required String docId}) async {
-    await FirebaseFirestore.instance.collection('pushDevices').doc(docId).update(
-      {
-        'enabled': false,
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-    );
+    await FirebaseFirestore.instance
+        .collection('pushDevices')
+        .doc(docId)
+        .update({'enabled': false, 'updatedAt': FieldValue.serverTimestamp()});
   }
 
   @override
@@ -203,8 +197,8 @@ class AthaarPushNotifications {
       return false;
     }
     try {
-      final settings =
-          await FirebaseMessaging.instance.getNotificationSettings();
+      final settings = await FirebaseMessaging.instance
+          .getNotificationSettings();
       return settings.authorizationStatus == AuthorizationStatus.authorized ||
           settings.authorizationStatus == AuthorizationStatus.provisional;
     } catch (_) {
@@ -421,9 +415,7 @@ class AthaarPushNotifications {
     _lastRegisteredUid = uid;
     _lastRegisteredToken = token;
 
-    if (previousUid == uid &&
-        previousToken != null &&
-        previousToken != token) {
+    if (previousUid == uid && previousToken != null && previousToken != token) {
       try {
         await _backend.disableDevice(
           docId: deviceDocumentId(userUid: uid, token: previousToken),

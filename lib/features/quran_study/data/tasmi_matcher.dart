@@ -73,14 +73,8 @@ class TasmiMatcher {
 
     final rows = expected.length + 1;
     final columns = recognized.length + 1;
-    final distance = List.generate(
-      rows,
-      (_) => List<int>.filled(columns, 0),
-    );
-    final back = List.generate(
-      rows,
-      (_) => List<int>.filled(columns, 0),
-    );
+    final distance = List.generate(rows, (_) => List<int>.filled(columns, 0));
+    final back = List.generate(rows, (_) => List<int>.filled(columns, 0));
 
     for (var i = 1; i < rows; i++) {
       distance[i][0] = i;
@@ -99,7 +93,11 @@ class TasmiMatcher {
         final extra = distance[i][j - 1] + 1;
         final best = [diagonal, missing, extra].reduce((a, b) => a < b ? a : b);
         distance[i][j] = best;
-        back[i][j] = best == diagonal ? 0 : best == missing ? 1 : 2;
+        back[i][j] = best == diagonal
+            ? 0
+            : best == missing
+            ? 1
+            : 2;
       }
     }
 
@@ -149,9 +147,10 @@ class TasmiMatcher {
     final maxLength = expected.length > recognized.length
         ? expected.length
         : recognized.length;
-    final similarity = (1 - distance[expected.length][recognized.length] / maxLength)
-        .clamp(0.0, 1.0)
-        .toDouble();
+    final similarity =
+        (1 - distance[expected.length][recognized.length] / maxLength)
+            .clamp(0.0, 1.0)
+            .toDouble();
 
     return TasmiComparison(
       words: aligned.reversed.toList(growable: false),

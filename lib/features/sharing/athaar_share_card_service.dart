@@ -3,7 +3,8 @@ import 'dart:ui' as ui;
 
 import 'share_card_file_stub.dart'
     if (dart.library.io) 'share_card_file_io.dart'
-    if (dart.library.html) 'share_card_file_web.dart' as platform;
+    if (dart.library.html) 'share_card_file_web.dart'
+    as platform;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -114,7 +115,8 @@ class AthaarShareCardService {
       throw StateError('Could not encode share card image.');
     }
 
-    final fileName = 'athaar-share-${DateTime.now().microsecondsSinceEpoch}.png';
+    final fileName =
+        'athaar-share-${DateTime.now().microsecondsSinceEpoch}.png';
     return platform.createShareCardFile(bytes.buffer.asUint8List(), fileName);
   }
 

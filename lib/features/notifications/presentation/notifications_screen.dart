@@ -98,8 +98,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final opened = await AthaarNotifications.openAppSettings();
     if (!opened && mounted) {
       setState(() {
-        _message =
-            'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
+        _message = 'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
       });
     }
   }
@@ -165,8 +164,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       String resultMessage = 'تم تحديث تذكيرات هذا الجهاز.';
       if (_adminBroadcastsEnabled) {
         if (!_pushReady) {
-          resultMessage =
-              'تم حفظ التذكيرات المحلية، وخدمة الإعلانات غير مهيأة لهذا الإصدار بعد.';
+          resultMessage = 'تم حفظ التذكيرات المحلية، وخدمة الإعلانات غير مهيأة لهذا الإصدار بعد.';
         } else {
           final status =
               await AthaarPushNotifications.setBroadcastEnabledDetailed(true);
@@ -174,11 +172,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             if (mounted) {
               setState(() => _permissionDenied = true);
             }
-            resultMessage =
-                'تم حفظ التذكيرات المحلية، لكن إذن استقبال الإعلانات غير ممنوح في إعدادات الجهاز.';
+            resultMessage = 'تم حفظ التذكيرات المحلية، لكن إذن استقبال الإعلانات غير ممنوح في إعدادات الجهاز.';
           } else if (status == PushBroadcastUpdateStatus.unavailable) {
-            resultMessage =
-                'تم حفظ التذكيرات المحلية، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
+            resultMessage = 'تم حفظ التذكيرات المحلية، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
           }
         }
       } else if (_pushReady) {

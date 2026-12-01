@@ -51,94 +51,88 @@ void main() {
     expect(prefs['adminBroadcastsEnabled'], isTrue);
   });
 
-  test(
-    'never re-prompts on subsequent launches after grant and registers silently',
-    () async {
-      var requestCalls = 0;
-      var registerCalls = 0;
+  test('never re-prompts on subsequent launches after grant and registers silently', () async {
+    var requestCalls = 0;
+    var registerCalls = 0;
 
-      await app_main.handleFirstLaunchNotificationPermission(
-        database,
-        pushReady: true,
-        requestPushPermission: () async {
-          requestCalls++;
-          return true;
-        },
-        hasPushPermission: () async => true,
-        registerPushIfGranted: () async {
-          registerCalls++;
-          return true;
-        },
-      );
+    await app_main.handleFirstLaunchNotificationPermission(
+      database,
+      pushReady: true,
+      requestPushPermission: () async {
+        requestCalls++;
+        return true;
+      },
+      hasPushPermission: () async => true,
+      registerPushIfGranted: () async {
+        registerCalls++;
+        return true;
+      },
+    );
 
-      await app_main.handleFirstLaunchNotificationPermission(
-        database,
-        pushReady: true,
-        requestPushPermission: () async {
-          requestCalls++;
-          return true;
-        },
-        hasPushPermission: () async => true,
-        registerPushIfGranted: () async {
-          registerCalls++;
-          return true;
-        },
-      );
+    await app_main.handleFirstLaunchNotificationPermission(
+      database,
+      pushReady: true,
+      requestPushPermission: () async {
+        requestCalls++;
+        return true;
+      },
+      hasPushPermission: () async => true,
+      registerPushIfGranted: () async {
+        registerCalls++;
+        return true;
+      },
+    );
 
-      expect(requestCalls, 1);
-      expect(registerCalls, 1);
-    },
-  );
+    expect(requestCalls, 1);
+    expect(registerCalls, 1);
+  });
 
-  test(
-    'persists denial and never re-prompts on subsequent launches',
-    () async {
-      var requestCalls = 0;
-      var registerCalls = 0;
+  test('persists denial and never re-prompts on subsequent launches', () async {
+    var requestCalls = 0;
+    var registerCalls = 0;
 
-      await app_main.handleFirstLaunchNotificationPermission(
-        database,
-        pushReady: true,
-        requestPushPermission: () async {
-          requestCalls++;
-          return false;
-        },
-        hasPushPermission: () async => false,
-        registerPushIfGranted: () async {
-          registerCalls++;
-          return true;
-        },
-      );
+    await app_main.handleFirstLaunchNotificationPermission(
+      database,
+      pushReady: true,
+      requestPushPermission: () async {
+        requestCalls++;
+        return false;
+      },
+      hasPushPermission: () async => false,
+      registerPushIfGranted: () async {
+        registerCalls++;
+        return true;
+      },
+    );
 
-      await app_main.handleFirstLaunchNotificationPermission(
-        database,
-        pushReady: true,
-        requestPushPermission: () async {
-          requestCalls++;
-          return true;
-        },
-        hasPushPermission: () async => true,
-        registerPushIfGranted: () async {
-          registerCalls++;
-          return true;
-        },
-      );
+    await app_main.handleFirstLaunchNotificationPermission(
+      database,
+      pushReady: true,
+      requestPushPermission: () async {
+        requestCalls++;
+        return true;
+      },
+      hasPushPermission: () async => true,
+      registerPushIfGranted: () async {
+        registerCalls++;
+        return true;
+      },
+    );
 
-      expect(requestCalls, 1);
-      expect(registerCalls, 0);
-      expect(
-        await database.readMetadata('notifications.startupPermissionHandled.v1'),
-        'true',
-      );
-      final rawPrefs = await database.readMetadata(
-        'notifications.preferences.v1',
-      );
-      final prefs = Map<String, dynamic>.from(
-        jsonDecode(rawPrefs!) as Map<Object?, Object?>,
-      );
-      expect(prefs['adminBroadcastsEnabled'], isFalse);
-    },
-  );
+    expect(requestCalls, 1);
+    expect(registerCalls, 0);
+    expect(
+      await database.readMetadata('notifications.startupPermissionHandled.v1'),
+      'true',
+    );
+    final rawPrefs = await database.readMetadata(
+      'notifications.preferences.v1',
+    );
+    final prefs = Map<String, dynamic>.from(
+      jsonDecode(rawPrefs!) as Map<Object?, Object?>,
+    );
+    expect(prefs['adminBroadcastsEnabled'], isFalse);
+  });
 
   test(
     'handles corrupted preferences JSON gracefully without crashing or looping',
@@ -161,7 +155,9 @@ void main() {
 
       expect(requestCalls, 1);
       expect(
-        await database.readMetadata('notifications.startupPermissionHandled.v1'),
+        await database.readMetadata(
+          'notifications.startupPermissionHandled.v1',
+        ),
         'true',
       );
       final rawPrefs = await database.readMetadata(
@@ -209,7 +205,9 @@ void main() {
       expect(pushRequestCalls, 0);
       expect(localRequestCalls, 1);
       expect(
-        await database.readMetadata('notifications.startupPermissionHandled.v1'),
+        await database.readMetadata(
+          'notifications.startupPermissionHandled.v1',
+        ),
         'true',
       );
     },

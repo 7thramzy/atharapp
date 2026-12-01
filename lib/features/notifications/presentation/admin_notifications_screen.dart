@@ -194,12 +194,18 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   Future<void> _loadRecipients() async {
     try {
       final snapshot = await FirebaseFirestore.instance
-          .collection('notificationRecipients').orderBy('label').limit(500).get();
+          .collection('notificationRecipients')
+          .orderBy('label')
+          .limit(500)
+          .get();
       if (!mounted) {
         return;
       }
-      setState(() => _recipients = snapshot.docs
-          .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()}).toList());
+      setState(
+        () => _recipients = snapshot.docs
+            .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()})
+            .toList(),
+      );
     } catch (error) {
       if (mounted) {
         setState(() => _error = 'تعذر تحميل قائمة المستخدمين: $error');
@@ -218,8 +224,14 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         title: const Text('إلغاء الحملة؟'),
         content: const Text('لن تُرسل هذه الحملة إذا بقيت في قائمة الانتظار.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إلغاء الحملة')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إلغاء الحملة'),
+          ),
         ],
       ),
     );
@@ -235,9 +247,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       if (!roles.canManage) {
         throw StateError('انتهت صلاحية إدارة الإشعارات لهذا الحساب.');
       }
-      await FirebaseFirestore.instance.collection('notificationCampaigns').doc(id).update({
-        'status': 'cancelled', 'cancelledAt': FieldValue.serverTimestamp(),
-      });
+      await FirebaseFirestore.instance
+          .collection('notificationCampaigns')
+          .doc(id)
+          .update({
+            'status': 'cancelled',
+            'cancelledAt': FieldValue.serverTimestamp(),
+          });
       await _loadCampaigns();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -479,15 +495,31 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           DropdownButtonFormField<String>(
             initialValue: _targetUid,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'اختر المستخدم', border: OutlineInputBorder()),
+            decoration: const InputDecoration(
+              labelText: 'اختر المستخدم',
+              border: OutlineInputBorder(),
+            ),
             items: _recipients.map((recipient) {
               final uid = recipient['uid'] as String;
-              return DropdownMenuItem(value: uid, child: Text(recipient['label']?.toString() ?? uid, overflow: TextOverflow.ellipsis));
+              return DropdownMenuItem(
+                value: uid,
+                child: Text(
+                  recipient['label']?.toString() ?? uid,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
             }).toList(),
-            onChanged: _busy ? null : (value) => setState(() => _targetUid = value),
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _targetUid = value),
           ),
           if (_recipients.isEmpty)
-            const Padding(padding: EdgeInsets.only(top: 6), child: Text('لا توجد حسابات لديها أجهزة وافقت على استقبال الإشعارات بعد.')),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'لا توجد حسابات لديها أجهزة وافقت على استقبال الإشعارات بعد.',
+              ),
+            ),
         ],
         const SizedBox(height: 12),
         FilledButton.icon(
@@ -535,7 +567,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                 'أخفق: ${item['failedAtFcm'] ?? 0}',
               ),
               isThreeLine: true,
-              trailing: item['status'] == 'queued' ? IconButton(tooltip: 'إلغاء الحملة', onPressed: () => _cancelCampaign(item), icon: const Icon(Icons.cancel_outlined)) : const Icon(Icons.notifications_active_outlined),
+              trailing: item['status'] == 'queued'
+                  ? IconButton(
+                      tooltip: 'إلغاء الحملة',
+                      onPressed: () => _cancelCampaign(item),
+                      icon: const Icon(Icons.cancel_outlined),
+                    )
+                  : const Icon(Icons.notifications_active_outlined),
             ),
           ),
         ),

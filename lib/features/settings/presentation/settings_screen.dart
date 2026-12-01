@@ -271,7 +271,6 @@ class _SettingsRow extends StatelessWidget {
   );
 }
 
-
 /// The admin destination is not rendered for regular or anonymous app users.
 class _AdminNotificationsEntry extends StatefulWidget {
   const _AdminNotificationsEntry();

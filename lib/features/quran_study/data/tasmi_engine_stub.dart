@@ -6,7 +6,9 @@ class TasmiEngine {
   }
 
   Future<void> initialize({TasmiDownloadProgress? onProgress}) async {
-    throw UnsupportedError('التسميع التلقائي المحلي متاح على الأجهزة المدعومة فقط.');
+    throw UnsupportedError(
+      'التسميع التلقائي المحلي متاح على الأجهزة المدعومة فقط.',
+    );
   }
 
   Future<String> transcribeWav(String wavPath) async {

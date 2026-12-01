@@ -6,12 +6,19 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('shows admin notification entry to administrators', () {
-    expect(canManageNotificationUi({'roles': ['admin']}), isTrue);
+    expect(
+      canManageNotificationUi({
+        'roles': ['admin'],
+      }),
+      isTrue,
+    );
   });
 
   test('shows admin notification entry to notification managers', () {
     expect(
-      canManageNotificationUi({'roles': ['notification_manager']}),
+      canManageNotificationUi({
+        'roles': ['notification_manager'],
+      }),
       isTrue,
     );
   });
@@ -25,9 +32,16 @@ void main() {
   test('handles edge-case claim shapes safely', () {
     expect(canManageNotificationUi(<String, dynamic>{}), isFalse);
     expect(canManageNotificationUi({'roles': 123}), isFalse);
-    expect(canManageNotificationUi({'roles': {'admin': true}}), isFalse);
     expect(
-      canManageNotificationUi({'roles': <String>['reader', 'moderator']}),
+      canManageNotificationUi({
+        'roles': {'admin': true},
+      }),
+      isFalse,
+    );
+    expect(
+      canManageNotificationUi({
+        'roles': <String>['reader', 'moderator'],
+      }),
       isFalse,
     );
     expect(
@@ -37,7 +51,9 @@ void main() {
       isTrue,
     );
     expect(
-      canManageNotificationUi({'roles': <String>['reader', 'admin']}),
+      canManageNotificationUi({
+        'roles': <String>['reader', 'admin'],
+      }),
       isTrue,
     );
   });

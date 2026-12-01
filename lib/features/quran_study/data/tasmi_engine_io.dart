@@ -12,8 +12,7 @@ typedef TasmiDownloadProgress = void Function(int received, int? total);
 class TasmiEngine {
   TasmiEngine({http.Client? client}) : _client = client ?? http.Client();
 
-  static const modelRevision =
-      '0c2744b9d70aaf45ba574c30c5d318c575258e66';
+  static const modelRevision = '0c2744b9d70aaf45ba574c30c5d318c575258e66';
   static const _modelSha256 =
       '88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0';
   static const _tokensSha256 =
@@ -57,9 +56,7 @@ class TasmiEngine {
     required String sha256Hex,
     TasmiDownloadProgress? onProgress,
   }) async {
-    final target = File(
-      '${directory.path}${Platform.pathSeparator}$name',
-    );
+    final target = File('${directory.path}${Platform.pathSeparator}$name');
     if (await target.exists()) {
       final digest = await sha256.bind(target.openRead()).first;
       if (digest.toString() == sha256Hex) return target;
@@ -113,15 +110,12 @@ class TasmiEngine {
     final directory = await _modelDirectory();
     final modelPath =
         '${directory.path}${Platform.pathSeparator}model.int8.onnx';
-    final tokensPath =
-        '${directory.path}${Platform.pathSeparator}tokens.txt';
+    final tokensPath = '${directory.path}${Platform.pathSeparator}tokens.txt';
 
     _recognizer = await sherpa.OfflineRecognizer.createAsync(
       sherpa.OfflineRecognizerConfig(
         model: sherpa.OfflineModelConfig(
-          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(
-            model: modelPath,
-          ),
+          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(model: modelPath),
           tokens: tokensPath,
           numThreads: 2,
           debug: false,

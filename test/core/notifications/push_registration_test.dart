@@ -88,123 +88,124 @@ void main() {
     expect(docA1, isNot(docA2));
   });
 
-  test('registerTokenForUid registers and deduplicates identical (uid, token)', () async {
-    await AthaarPushNotifications.registerTokenForUid(
-      uid: 'user-1',
-      token: 'token-1',
-    );
-    await AthaarPushNotifications.registerTokenForUid(
-      uid: 'user-1',
-      token: 'token-1',
-    );
-
-    expect(backend.upsertedDevices, hasLength(1));
-    expect(backend.upsertedDevices.single.uid, 'user-1');
-    expect(backend.upsertedDevices.single.token, 'token-1');
-    expect(
-      backend.upsertedDevices.single.docId,
-      AthaarPushNotifications.deviceDocumentId(
-        userUid: 'user-1',
-        token: 'token-1',
-      ),
-    );
-    expect(backend.disabledDocIds, isEmpty);
-  });
-
   test(
-    'registerTokenForUid disables previous token on rotation and ignores cleanup errors',
+    'registerTokenForUid registers and deduplicates identical (uid, token)',
     () async {
       await AthaarPushNotifications.registerTokenForUid(
         uid: 'user-1',
-        token: 'token-old',
+        token: 'token-1',
       );
       await AthaarPushNotifications.registerTokenForUid(
         uid: 'user-1',
-        token: 'token-new',
+        token: 'token-1',
       );
 
-      expect(backend.upsertedDevices, hasLength(2));
-      expect(backend.disabledDocIds, [
+      expect(backend.upsertedDevices, hasLength(1));
+      expect(backend.upsertedDevices.single.uid, 'user-1');
+      expect(backend.upsertedDevices.single.token, 'token-1');
+      expect(
+        backend.upsertedDevices.single.docId,
         AthaarPushNotifications.deviceDocumentId(
           userUid: 'user-1',
-          token: 'token-old',
+          token: 'token-1',
         ),
-      ]);
-
-      backend.throwOnDisableDevice = true;
-      await AthaarPushNotifications.registerTokenForUid(
-        uid: 'user-1',
-        token: 'token-newest',
       );
-      expect(backend.upsertedDevices, hasLength(3));
+      expect(backend.disabledDocIds, isEmpty);
     },
   );
+
+  test('registerTokenForUid disables previous token on rotation and ignores cleanup errors', () async {
+    await AthaarPushNotifications.registerTokenForUid(
+      uid: 'user-1',
+      token: 'token-old',
+    );
+    await AthaarPushNotifications.registerTokenForUid(
+      uid: 'user-1',
+      token: 'token-new',
+    );
+
+    expect(backend.upsertedDevices, hasLength(2));
+    expect(backend.disabledDocIds, [
+      AthaarPushNotifications.deviceDocumentId(
+        userUid: 'user-1',
+        token: 'token-old',
+      ),
+    ]);
+
+    backend.throwOnDisableDevice = true;
+    await AthaarPushNotifications.registerTokenForUid(
+      uid: 'user-1',
+      token: 'token-newest',
+    );
+    expect(backend.upsertedDevices, hasLength(3));
+  });
 
   test('handleTokenRefresh is a safe no-op when disabled or empty', () async {
     await AthaarPushNotifications.handleTokenRefresh(
       'token-refresh',
       uidOverride: 'user-1',
     );
-    await AthaarPushNotifications.handleTokenRefresh(
-      '',
-      uidOverride: 'user-1',
-    );
+    await AthaarPushNotifications.handleTokenRefresh('', uidOverride: 'user-1');
 
     expect(backend.upsertedDevices, isEmpty);
   });
 
-  test('prepareForSignOut disables registered device and tolerates errors', () async {
-    await AthaarPushNotifications.registerTokenForUid(
-      uid: 'user-1',
-      token: 'token-1',
-    );
-
-    await AthaarPushNotifications.prepareForSignOut();
-
-    expect(backend.disabledDocIds, [
-      AthaarPushNotifications.deviceDocumentId(
-        userUid: 'user-1',
-        token: 'token-1',
-      ),
-    ]);
-
-    await AthaarPushNotifications.registerTokenForUid(
-      uid: 'user-2',
-      token: 'token-2',
-    );
-    backend.throwOnDisableDevice = true;
-    await AthaarPushNotifications.prepareForSignOut();
-  });
-
-  test('handleAuthChange clears state on sign-out and allows user switch', () async {
-    await AthaarPushNotifications.registerTokenForUid(
-      uid: 'user-1',
-      token: 'token-1',
-    );
-
-    await AthaarPushNotifications.handleAuthChange(null);
-    await AthaarPushNotifications.handleAuthChange('user-2');
-    await AthaarPushNotifications.registerTokenForUid(
-      uid: 'user-2',
-      token: 'token-1',
-    );
-
-    expect(backend.upsertedDevices, hasLength(2));
-    expect(backend.upsertedDevices[0].docId, isNot(backend.upsertedDevices[1].docId));
-  });
-
   test(
-    'setBroadcastEnabledDetailed returns unavailable when platform/Firebase is unready',
+    'prepareForSignOut disables registered device and tolerates errors',
     () async {
-      final status = await AthaarPushNotifications.setBroadcastEnabledDetailed(
-        true,
+      await AthaarPushNotifications.registerTokenForUid(
+        uid: 'user-1',
+        token: 'token-1',
       );
-      expect(status, PushBroadcastUpdateStatus.unavailable);
 
-      final boolResult = await AthaarPushNotifications.setBroadcastEnabled(
-        true,
+      await AthaarPushNotifications.prepareForSignOut();
+
+      expect(backend.disabledDocIds, [
+        AthaarPushNotifications.deviceDocumentId(
+          userUid: 'user-1',
+          token: 'token-1',
+        ),
+      ]);
+
+      await AthaarPushNotifications.registerTokenForUid(
+        uid: 'user-2',
+        token: 'token-2',
       );
-      expect(boolResult, isFalse);
+      backend.throwOnDisableDevice = true;
+      await AthaarPushNotifications.prepareForSignOut();
     },
   );
+
+  test(
+    'handleAuthChange clears state on sign-out and allows user switch',
+    () async {
+      await AthaarPushNotifications.registerTokenForUid(
+        uid: 'user-1',
+        token: 'token-1',
+      );
+
+      await AthaarPushNotifications.handleAuthChange(null);
+      await AthaarPushNotifications.handleAuthChange('user-2');
+      await AthaarPushNotifications.registerTokenForUid(
+        uid: 'user-2',
+        token: 'token-1',
+      );
+
+      expect(backend.upsertedDevices, hasLength(2));
+      expect(
+        backend.upsertedDevices[0].docId,
+        isNot(backend.upsertedDevices[1].docId),
+      );
+    },
+  );
+
+  test('setBroadcastEnabledDetailed returns unavailable when platform/Firebase is unready', () async {
+    final status = await AthaarPushNotifications.setBroadcastEnabledDetailed(
+      true,
+    );
+    expect(status, PushBroadcastUpdateStatus.unavailable);
+
+    final boolResult = await AthaarPushNotifications.setBroadcastEnabled(true);
+    expect(boolResult, isFalse);
+  });
 }
