@@ -386,7 +386,26 @@ class QuranpediaTafsirPackStore {
     return content.length;
   }
 
+  /// Deletes local copies of books withdrawn from Quranpedia.
+  ///
+  /// Call this before exposing the installed-pack catalogue after updating
+  /// the pinned withdrawal list. The method is safe to run repeatedly.
+  Future<int> purgeWithdrawnBooks() async {
+    final root = await _rootDirectory();
+    var removed = 0;
+    await for (final entity in root.list(followLinks: false)) {
+      if (entity is! Directory) continue;
+      final name = entity.uri.pathSegments.last;
+      final bookId = int.tryParse(name);
+      if (bookId == null || !withdrawnBookIds.contains(bookId)) continue;
+      await entity.delete(recursive: true);
+      removed++;
+    }
+    return removed;
+  }
+
   Future<List<InstalledTafsirPack>> listInstalled() async {
+    await purgeWithdrawnBooks();
     final root = await _rootDirectory();
     final result = <InstalledTafsirPack>[];
     await for (final bookEntity in root.list(followLinks: false)) {
@@ -435,9 +454,7 @@ class QuranpediaTafsirPackStore {
       final data = jsonDecode(await manifestFile.readAsString());
       if (data is! Map<String, dynamic>) return null;
       final descriptor = TafsirPackDescriptor.fromJson(data);
-      _validateBookId(descriptor.bookId);
-      _validateVersion(descriptor.dumpVersion);
-      if (withdrawnBookIds.contains(descriptor.bookId)) return null;
+      _validateDescriptor(descriptor);
       if (!await contentFile.exists() ||
           await contentFile.length() != descriptor.compressedBytes) {
         return null;
