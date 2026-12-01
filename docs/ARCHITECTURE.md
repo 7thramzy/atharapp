@@ -105,3 +105,14 @@ The UI and domain layers must depend on repository interfaces rather than a spec
 - Codemagic: signed Android App Bundle and iOS archive/IPA when certificates and store accounts are available.
 - Test audio, notifications, permissions, storage, database migration, and offline transitions on physical devices.
 - Store submission is blocked until content licenses, privacy disclosures, accessibility, and metadata have been reviewed.
+
+
+## Approved release architecture update — 2026-12-02
+
+The product owner approved maximum offline-first and a complete first release. A fresh install must provision the full rights-cleared baseline locally; no first-online-launch import may be required for core content. Drift remains the source of truth for user-owned state, while immutable reference content is versioned separately with source ID, exact edition, licence, SHA-256 and attribution metadata.
+
+Content provisioning must be deterministic, idempotent, hash-verified and safe across upgrades. It must preserve bookmarks, notes, reading position, favourites, counters, memorization history and points. Remote refreshes must never overwrite user-owned data or silently mutate canonical Quran text.
+
+Only exact assets whose licences permit app-package redistribution may be bundled. Private download permission is not bundle permission. Online-only capabilities (admin push delivery, optional sync/backup, updates and remote catalogues) are enhancements and must degrade safely without network access. A fresh install in airplane mode is a release acceptance test, not an optional QA scenario.
+
+See [OFFLINE_FIRST_RELEASE_PLAN.md](OFFLINE_FIRST_RELEASE_PLAN.md) for the release workstreams, rights gates, CI requirements and physical-device acceptance matrix.
