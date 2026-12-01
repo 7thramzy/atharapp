@@ -164,7 +164,9 @@ class AthaarPushNotifications {
     }
     try {
       if (enabled) {
-        return requestPermissionAndEnableBroadcast();
+        // Permission was requested during first launch. A later settings
+        // change must never trigger another OS prompt after a denial.
+        return registerIfPermissionGranted();
       }
 
       final user = FirebaseAuth.instance.currentUser;
