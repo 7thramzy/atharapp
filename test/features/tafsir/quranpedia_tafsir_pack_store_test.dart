@@ -213,7 +213,7 @@ void main() {
       final invalidCases = [
         <int>[1, 2, 3, 4],
         compressedPayload(bookId: 2012),
-        compressedPayload(dumpVersion: '2026-11-30'),
+        compressedPayload(dumpVersion: '2026-11-29'),
         gzip.encode(
           utf8.encode(
             jsonEncode({
