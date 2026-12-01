@@ -74,6 +74,7 @@ Do not merge these PRs automatically. Each needs clean scope, resolved review co
 | REL-03 | Quran/Mushaf 604-page integrity and visual QA | BLOCKED / QA | Source integrity, renderer asset rights, human + physical-device checks |
 | REL-04 | Full adhkar catalogue and duplicate-safe seeding | REVIEW BLOCKED | PR #50 fixes + full catalogue mapping + scholarly review state |
 | REL-05 | Tafsir, translations, Arabic word meanings offline | BLOCKED / RIGHTS | Exact edition licences and qualified content review |
+| REL-05A | Compact default tafsir selection and rights/coverage gate | BLOCKED / RIGHTS + DATA | Issue #61; Al-Muyassar needs King Fahd Complex permission; Jalalayn has known missing ayah commentary and needs dump validation |
 | REL-06 | Audio download/background/offline playback | REVIEW BLOCKED | PR #51 Content-Range fix + physical-device audio matrix |
 | REL-07 | Offline Tasmi and model validation | BLOCKED / RESEARCH | Model/data rights, human-labelled benchmark, device performance |
 | REL-08 | Sharing, achievements, points | CI IN PROGRESS | PR #55/#56 + Arabic image and end-to-end tests |
