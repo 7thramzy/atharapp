@@ -11,6 +11,7 @@ import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/settings/presentation/settings_screen.dart';
+import 'package:drift/drift.dart' show Variable;
 import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -63,11 +64,11 @@ void main() {
         );
         await firstStore.addBookmark(2, 255);
         await firstStore.saveNote(2, 255, 'آية الكرسي');
-        await firstStore.recordMemorizationRange(
+        await firstStore.recordMemorizationSession(
           surah: 1,
           startAyah: 1,
           endAyah: 7,
-          status: 'stable',
+          outcome: 'stable',
         );
         final adhkarItems = await firstStore.listAdhkar();
         await firstStore.incrementAdhkar(adhkarItems.first['id']! as String);
@@ -92,8 +93,14 @@ void main() {
           expect(bookmarks, hasLength(1));
           expect(bookmarks.first['ayah'], 255);
 
-          final note = await reopenedStore.getNote(2, 255);
-          expect(note, 'آية الكرسي');
+          final noteRows = await reopenedDb
+              .customSelect(
+                'SELECT note FROM quran_notes WHERE surah_number = ? AND ayah_number = ?',
+                variables: [Variable.withInt(2), Variable.withInt(255)],
+              )
+              .get();
+          expect(noteRows, hasLength(1));
+          expect(noteRows.single.read<String>('note'), 'آية الكرسي');
 
           final memSummary = await reopenedStore.memorizationSummary();
           expect(memSummary['stable'], 7);
