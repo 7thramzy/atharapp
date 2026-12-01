@@ -666,7 +666,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         if (_loadingTafsir)
           const Center(child: CircularProgressIndicator())
         else if (_tafsirError != null)
-          _InfoError(message: _tafsirError!)
+          AthaarMessageCard(isError: true, message: _tafsirError!)
         else if (_tafsir == null)
           AthaarMessageCard(
             message: _studyText(
@@ -721,7 +721,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         if (_loadingTranslations)
           const LinearProgressIndicator()
         else if (_translationsError != null)
-          _InfoError(message: _translationsError!)
+          AthaarMessageCard(isError: true, message: _translationsError!)
         else if (_translations.isEmpty)
           AthaarMessageCard(
             message: _studyText(
@@ -760,7 +760,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         if (_loadingTranslation)
           const Center(child: CircularProgressIndicator())
         else if (_translationError != null)
-          _InfoError(message: _translationError!)
+          AthaarMessageCard(isError: true, message: _translationError!)
         else if (_translation == null)
           AthaarMessageCard(
             message: _studyText(
@@ -818,7 +818,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         if (_loadingReciters)
           const LinearProgressIndicator()
         else if (_recitersError != null)
-          _InfoError(message: _recitersError!)
+          AthaarMessageCard(isError: true, message: _recitersError!)
         else if (_reciters.isEmpty)
           AthaarMessageCard(
             message: _studyText(
@@ -1043,7 +1043,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   ),
                 if (_audioError != null) ...[
                   const SizedBox(height: 8),
-                  _InfoError(message: _audioError!),
+                  AthaarMessageCard(isError: true, message: _audioError!),
                 ],
               ],
             ),
@@ -1174,7 +1174,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   ),
                   if (_offlineError != null) ...[
                     const SizedBox(height: 6),
-                    _InfoError(message: _offlineError!),
+                    AthaarMessageCard(isError: true, message: _offlineError!),
                   ],
                 ],
               ),
