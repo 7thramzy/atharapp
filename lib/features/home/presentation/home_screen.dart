@@ -8,14 +8,17 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(
         title: Row(
           children: [
-            const Icon(
-              Icons.spa_rounded,
-              color: AthaarColors.mutedGold,
-              size: 27,
+            const ExcludeSemantics(
+              child: Icon(
+                Icons.spa_rounded,
+                color: AthaarColors.mutedGold,
+                size: 27,
+              ),
             ),
             const SizedBox(width: 8),
             Text(
@@ -96,17 +99,21 @@ class HomeScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
-                color: const Color(0xFFE1EEDC),
+                color: dark ? const Color(0xFF1E3630) : const Color(0xFFE1EEDC),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(
-                    Icons.verified_user_rounded,
-                    color: Color(0xFF28745B),
-                    size: 28,
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.verified_user_rounded,
+                      color: dark
+                          ? AthaarColors.darkSuccess
+                          : const Color(0xFF28745B),
+                      size: 28,
+                    ),
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -115,15 +122,19 @@ class HomeScreen extends StatelessWidget {
                           'خصوصيتك أولويتنا',
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF174E42),
+                            color: dark
+                                ? colors.onSurface
+                                : const Color(0xFF174E42),
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
                           'بياناتك آمنة ولا نشاركها مع أي طرف ثالث',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Color(0xFF37665A),
+                            color: dark
+                                ? AthaarColors.darkTextMuted
+                                : const Color(0xFF37665A),
                           ),
                         ),
                       ],
@@ -170,10 +181,12 @@ class _JourneyCard extends StatelessWidget {
             color: Colors.white.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(20),
           ),
-          child: const Icon(
-            Icons.eco_rounded,
-            color: Color(0xFFD8C18D),
-            size: 48,
+          child: const ExcludeSemantics(
+            child: Icon(
+              Icons.eco_rounded,
+              color: Color(0xFFD8C18D),
+              size: 48,
+            ),
           ),
         ),
         const SizedBox(width: 16),
@@ -194,7 +207,7 @@ class _JourneyCard extends StatelessWidget {
                 onPressed: onTap,
                 style: FilledButton.styleFrom(
                   backgroundColor: AthaarColors.mutedGold,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AthaarColors.lightText,
                 ),
                 child: const Text('اكتشف رحلتك'),
               ),
@@ -217,25 +230,35 @@ class _PathTile extends StatelessWidget {
   final String title, subtitle;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 9),
-    child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-      leading: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          color: AthaarColors.petrol.withValues(alpha: .10),
-          borderRadius: BorderRadius.circular(14),
+  Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 9),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+        leading: ExcludeSemantics(
+          child: Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: primary.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: primary),
+          ),
         ),
-        child: Icon(icon, color: AthaarColors.petrol),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+        subtitle: Text(subtitle),
+        trailing: ExcludeSemantics(
+          child: Icon(
+            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          ),
+        ),
+        onTap: onTap,
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_left_rounded),
-      onTap: onTap,
-    ),
-  );
+    );
+  }
 }
 
 class _AthaarNavigation extends StatelessWidget {
