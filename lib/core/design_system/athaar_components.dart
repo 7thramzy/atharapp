@@ -23,7 +23,7 @@ class AthaarPageBody extends StatelessWidget {
       return LayoutBuilder(
         builder: (context, constraints) {
           final width = constraints.maxWidth.isFinite
-              ? constraints.maxWidth.clamp(0.0, maxWidth)
+              ? constraints.maxWidth.clamp(0.0, maxWidth).toDouble()
               : maxWidth;
           return Center(
             child: SizedBox(

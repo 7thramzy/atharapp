@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
-import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/sharing/athaar_share_card_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -130,8 +129,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? Center(child: Text(_error!))
-          : AthaarPageBody(
-              child: ListView(
+          : ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 Container(
@@ -331,10 +329,158 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                     ),
                   ),
               ],
-            )),
-      bottomNavigationBar: const AthaarNavigationBar(selectedIndex: 1),
+            ),
     );
   }
+}
+
+class AdhkarScreen extends ConsumerStatefulWidget {
+  const AdhkarScreen({super.key});
+  @override
+  ConsumerState<AdhkarScreen> createState() => _AdhkarScreenState();
+}
+
+class _AdhkarScreenState extends ConsumerState<AdhkarScreen> {
+  List<Map<String, Object?>> _items = [];
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final rows = await ref.read(athaarFeatureStoreProvider).listAdhkar();
+    if (mounted) {
+      setState(() => _items = rows);
+    }
+  }
+
+  Future<void> _add() async {
+    final text = TextEditingController();
+    final source = TextEditingController();
+    final target = TextEditingController(text: '33');
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t(context, 'إضافة ذكر', 'Add a dhikr')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: text,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: _t(context, 'نص الذكر', 'Dhikr text'),
+              ),
+            ),
+            TextField(
+              controller: target,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: _t(context, 'العدد المستهدف', 'Target count'),
+              ),
+            ),
+            TextField(
+              controller: source,
+              decoration: InputDecoration(
+                labelText: _t(context, 'المصدر / المرجع', 'Source / reference'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(_t(context, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(ctx, [text.text, target.text, source.text]),
+            child: Text(_t(context, 'إضافة', 'Add')),
+          ),
+        ],
+      ),
+    );
+    if (result == null) {
+      return;
+    }
+    await ref
+        .read(athaarFeatureStoreProvider)
+        .createAdhkarItem(
+          textArabic: result[0],
+          targetCount: int.tryParse(result[1]) ?? 0,
+          sourceReference: result[2],
+        );
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(_t(context, 'الأذكار', 'Adhkar'))),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: _add,
+      icon: const Icon(Icons.add),
+      label: Text(_t(context, 'إضافة ذكر', 'Add dhikr')),
+    ),
+    body: _items.isEmpty
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                _t(
+                  context,
+                  'لا توجد أذكار مضافة بعد. أضف نصاً مع مرجعه حتى لا ننسب ذكراً إلى مصدر غير موثّق.',
+                  'No adhkar added yet. Add wording with its reference so content is not attributed to an unverified source.',
+                ),
+              ),
+            ),
+          )
+        : ListView(
+            padding: const EdgeInsets.all(16),
+            children: _items.map((item) {
+              final count = item['count'] as int;
+              final target = item['target'] as int;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        item['text'] as String,
+                        textDirection: TextDirection.rtl,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(height: 1.8),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('${item['source']}'),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: (count / target).clamp(0.0, 1.0),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('$count / $target'),
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              await ref
+                                  .read(athaarFeatureStoreProvider)
+                                  .incrementAdhkar(item['id'] as String);
+                              await _load();
+                            },
+                            child: Text(_t(context, 'تسبيح +1', '+1')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+  );
 }
 
 class MemorizationScreen extends ConsumerStatefulWidget {
@@ -446,23 +592,17 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       appBar: AppBar(
         title: Text(_t(context, 'الحفظ والمراجعة', 'Memorization')),
       ),
-      body: AthaarPageBody(
-        child: _loading
-          ? const AthaarLoadingState()
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
           : _surahs.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  _error ??
-                      _t(
-                        context,
-                        'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
-                        'Import the approved Quran dataset to enable memorization sessions.',
-                      ),
-                  textAlign: TextAlign.center,
-                ),
+          ? AthaarEmptyState(
+              title: _t(context, 'الحفظ غير جاهز بعد', 'Memorization is not ready yet'),
+              message: _error ?? _t(
+                context,
+                'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
+                'Import the approved Quran dataset to enable memorization sessions.',
               ),
+              icon: Icons.auto_stories_outlined,
             )
           : ListView(
               padding: const EdgeInsets.all(16),
@@ -662,8 +802,6 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                 ),
               ],
             ),
-      ),
-      bottomNavigationBar: const AthaarNavigationBar(selectedIndex: 3),
     );
   }
 }
@@ -675,8 +813,7 @@ class PersonalImpactScreen extends ConsumerWidget {
     appBar: AppBar(
       title: Text(_t(context, 'أثري الشخصي', 'My personal impact')),
     ),
-    body: AthaarPageBody(
-      child: FutureBuilder<Map<String, int>>(
+    body: FutureBuilder<Map<String, int>>(
       future: ref.read(athaarFeatureStoreProvider).personalImpactSummary(),
       builder: (context, snapshot) {
         if (!snapshot.hasData) {
@@ -751,7 +888,6 @@ class PersonalImpactScreen extends ConsumerWidget {
           ],
         );
       },
-    )),
-    bottomNavigationBar: const AthaarNavigationBar(selectedIndex: 4),
+    ),
   );
 }

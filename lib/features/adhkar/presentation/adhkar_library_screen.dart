@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
-import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -177,14 +176,14 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
           ),
         ],
       ),
-      body: AthaarPageBody(
-        child: _loading
-          ? const AthaarLoadingState()
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
           : _error != null
           ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(_error!, textAlign: TextAlign.center),
+              child: AthaarEmptyState(
+                title: 'تعذر تحميل الأذكار',
+                message: _error!,
+                icon: Icons.error_outline_rounded,
               ),
             )
           : ListView(
@@ -256,14 +255,10 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                     child: Text('الأذكار المفضلة'),
                   ),
                 if (visible.isEmpty)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'لا توجد عناصر في هذا القسم حالياً.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
+                  const AthaarEmptyState(
+                    title: 'لا توجد أذكار هنا بعد',
+                    message: 'جرّب قسمًا آخر أو ألغِ تصفية المفضلة.',
+                    icon: Icons.spa_outlined,
                   ),
                 ...visible.map((item) {
                   final count = item['count'] as int;
@@ -360,8 +355,6 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                 ),
               ],
             ),
-      ),
-      bottomNavigationBar: const AthaarNavigationBar(selectedIndex: 2),
     );
   }
 }
