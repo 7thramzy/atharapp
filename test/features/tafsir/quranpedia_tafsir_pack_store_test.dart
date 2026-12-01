@@ -231,6 +231,29 @@ void main() {
       expect(await store.listInstalled(), isEmpty);
     });
 
+    test('purges locally stored books withdrawn by Quranpedia', () async {
+      final withdrawnDirectory = Directory(
+        '${sandbox.path}${Platform.pathSeparator}athaar_tafsir_packs'
+        '${Platform.pathSeparator}206${Platform.pathSeparator}2026_12_01',
+      );
+      await withdrawnDirectory.create(recursive: true);
+      await File(
+        '${withdrawnDirectory.path}${Platform.pathSeparator}tafsir.json.gz',
+      ).writeAsBytes([1, 2, 3]);
+
+      final store = QuranpediaTafsirPackStore(
+        client: MockClient((request) async {
+          fail('Purging withdrawn content must not use the network.');
+        }),
+        supportDirectory: () async => sandbox,
+      );
+      addTearDown(store.close);
+
+      expect(await store.purgeWithdrawnBooks(), 1);
+      expect(await withdrawnDirectory.exists(), isFalse);
+      expect(await store.purgeWithdrawnBooks(), 0);
+    });
+
     test('rejects HTTP failures and leaves no installed partial pack', () async {
       final bytes = compressedPayload();
       final store = QuranpediaTafsirPackStore(
