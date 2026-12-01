@@ -102,7 +102,7 @@ class AthaarPushNotifications {
           settings.authorizationStatus != AuthorizationStatus.provisional) {
         return false;
       }
-      return _registerAuthorizedInstallation();
+      return await _registerAuthorizedInstallation();
     } catch (_) {
       return false;
     }
@@ -166,7 +166,7 @@ class AthaarPushNotifications {
       if (enabled) {
         // Permission was requested during first launch. A later settings
         // change must never trigger another OS prompt after a denial.
-        return registerIfPermissionGranted();
+        return await registerIfPermissionGranted();
       }
 
       final user = FirebaseAuth.instance.currentUser;
