@@ -149,3 +149,42 @@ The official gzip download could not be retrieved by the current execution envir
 - A third-party app's rights statement was observed but is not treated as permission for Athaar: https://qarrirapp.com/en/sources
 
 **Limitations:** The exact gzip payload was not inspected. Full 6,236-ayah coverage is therefore not proven for either candidate. No written permission from King Fahd Complex was obtained in this review.
+
+
+## 4. Candidate C — Ma'alim al-Tanzil (al-Baghawi): broader compact fallback
+
+**Quranpedia book ID:** 2  
+**Official dump file:** `tafsir-book-2.json.gz`  
+**Compressed size shown:** 4.3 MB in the current official dump catalogue  
+**Author:** Abu Muhammad al-Husayn ibn Mas'ud al-Baghawi (d. 516 AH)  
+**Edition metadata shown by Quranpedia:** Dar Taiba for Publishing and Distribution; fourth edition; eight volumes; edited/annotated by Muhammad Abdullah al-Nimr, Uthman Jum'ah Damiriyah, and Sulayman Muslim al-Harsh.
+
+### Coverage and style evidence
+
+- Quranpedia's book index at `/tafsirs/2` lists **114 surahs**.
+- The official Al-Fatiha page for book 2 includes commentary beginning with the basmala and describes the seven verses.
+- Quranpedia describes the work as **متوسط** (medium/moderate in scope), and says it draws on reports from the Companions, Successors and later scholars.
+- This makes it a plausible more complete default than Jalalayn, whose Al-Fatiha 1:1 page explicitly has no separate commentary. It is also still small as a compressed app content pack at 4.3 MB, though larger than the sub-1MB candidates.
+
+### Rights boundary
+
+The underlying Baghawi work is classical, so it is a candidate for Quranpedia's classical-works provision. However, the book record identifies a modern publisher, a fourth edition, and three modern editors/annotators. The exact gzip file was not inspected, and the public-facing data licence does not automatically prove that every modern editorial addition in that edition may be redistributed inside Athaar.
+
+**Decision:** a strong candidate for the *content/coverage* requirement, but still **CONDITIONAL / RIGHTS REVIEW REQUIRED** for this exact published edition. Before bundling, verify whether the file contains only the classical underlying text plus Quranpedia's permitted digitization/verification, or also protected modern editorial contributions. Obtain clarification from Quranpedia and/or Dar Taiba if the latter content is included.
+
+### Updated comparison
+
+| Candidate | Compressed size | Surah index | Fatiha 1:1 | Current rights state |
+|---|---:|---|---|---|
+| Al-Muyassar (2012) | 616 KB | 114 surahs | Commentary present | Blocked pending King Fahd Complex authorization |
+| Ma'alim al-Tanzil / al-Baghawi (2) | 4.3 MB | 114 surahs | Commentary begins with basmala | Classical-work candidate; modern edition/editorial rights need verification |
+| Jalalayn (272) | 838 KB | 114-surah catalogue candidate | Explicitly no separate commentary | Conditional classical candidate with known gap |
+
+**Recommended next check:** prioritize a rights clarification for book 2 as the compact-classical fallback while also pursuing the smaller Al-Muyassar permission request. The file remains unapproved for bundling until its exact SHA-256, 6,236-reference coverage, edition provenance and rights are verified.
+
+Official pages:
+- Dump catalogue (book 2, 4.3 MB): https://api.quranpedia.net/dumps?lang=en
+- Book record: https://quranpedia.net/book/2
+- 114-surah index: https://quranpedia.net/tafsirs/2
+- Al-Fatiha commentary: https://quranpedia.net/surah/1/1/book/2
+
