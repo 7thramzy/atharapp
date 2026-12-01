@@ -205,7 +205,6 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-
   static Future<void> _showTextScaleDialog(
     BuildContext context,
     WidgetRef ref,
