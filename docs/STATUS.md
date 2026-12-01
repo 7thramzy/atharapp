@@ -83,3 +83,33 @@ Do not advertise features as shipped unless they are merged and tested. In parti
 - The official computer-publishing application/font catalogue are documented as source references, not treated as a ready-to-integrate Flutter asset bundle.
 - Existing `qcf_quran_plus` embedded files remain blocked until exact asset provenance is proven or they are replaced through a separately engineered official-source renderer.
 - A request for written clarification and scientific/technical review is prepared; no approval has been received yet.
+
+
+## 2026-12-02 — Owner-approved release direction and live PR recheck
+
+**Current release direction:** maximum offline-first and all agreed product features completed before the first public release. The detailed plan is `docs/qa/offline-complete-first-release-plan.md`; the acceptance matrix is `docs/qa/offline-first-acceptance-test-plan.md`.
+
+### Current PR state observed on 2026-12-02
+
+| PR | Current head (short) | State / latest observed CI | Required next action |
+|---|---|---|---|
+| #50 Adhkar catalogue | `09e82cf` | Open; workflow conclusion `action_required`, no jobs returned | Resolve bundled/remote OpenDua duplicate identity; add regression test for importing both datasets; remove unrelated Quran manifest/payload changes |
+| #51 Audio download hardening | `388ab8a` | Open; workflow conclusion `action_required`, no jobs returned | Validate HTTP 206 `Content-Range` start/end/total before append; test missing/malformed/wrong offset; remove unrelated Quran manifest/payload changes |
+| #52 Offline startup/migrations | `4d566da` | Open; format/analyze/test success; Web success; Android and Windows in progress; iOS queued at last inspection | Wait for exact-head platform jobs; review first-launch offline test and migration evidence |
+| #53 Accessibility | `5991f1e` | Open; format/analyze/test, Windows, iOS, Web success; Android job failed | Failure log shows sqlite3 precompiled Android library download returned HTTP 500 from GitHub Releases; retry exact-head build and verify no code-related failure |
+| #54 Release audit | `e52a421` | Open; workflow conclusion `action_required`, no jobs returned | Remove unrelated Quran manifest/payload changes; keep audit diff documentation-only |
+| #55 Share-card PNG tests | `cfc9f7d` | Open; format/analyze/test, Windows and Web success; Android in progress; iOS queued | Await exact-head platform results; tests do not replace device sharing QA |
+| #56 Points idempotency tests | `1708eb3` | Open; format/analyze/test and Web success; Android/Windows in progress; iOS queued | Await exact-head platform results and review point rules against product specification |
+
+All seven PRs were observed open and unmerged at inspection time. No merge was performed. PR workflow runs marked `action_required` with no job details are unresolved; do not assume they passed or infer the reason. CI does not replace physical-device verification.
+
+### Confirmed review blockers
+
+- #50: current diff still contains the bundled 103-entry OpenDua seed alongside the existing full-catalogue importer with a separate ID namespace. A text-only deduplication strategy is not sufficient where source variations are meaningful; use stable source-entry/variation/dua mapping and a regression test preserving user progress.
+- #51: current diff does not validate `Content-Range` for HTTP 206 resume responses. Do not append bytes from an unverified range.
+- #50, #51, and #54: current diffs include generated Quran source manifest/payload paths unrelated to their stated scope. Remove them or provide exact canonical before/after SHA-256 evidence and an explicit reason; Quran payload must not drift as a side effect of CI source acquisition.
+- #53: Android build failed while fetching `libsqlite3.arm64.android.so` from GitHub Releases with HTTP 500. Retry before classifying as a code defect or accepting the PR.
+
+### Environment and release truth
+
+Flutter/Dart is not installed in the Windows worktree used for this coordination session; validation is through GitHub Actions. CI test success is not physical-device QA. No PR has been merged and no production-signed release artifact has been established by this update.
