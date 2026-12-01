@@ -83,3 +83,20 @@ Do not advertise features as shipped unless they are merged and tested. In parti
 - The official computer-publishing application/font catalogue are documented as source references, not treated as a ready-to-integrate Flutter asset bundle.
 - Existing `qcf_quran_plus` embedded files remain blocked until exact asset provenance is proven or they are replaced through a separately engineered official-source renderer.
 - A request for written clarification and scientific/technical review is prepared; no approval has been received yet.
+
+
+## Product-owner decision — 2026-12-02: maximum offline-first, complete first release
+
+The approved target is not an MVP. All agreed first-release features must be implemented and verified before the first public release. A clean install must contain and expose every content item whose exact licence permits app-package redistribution, without requiring a first online launch, account, or remote import.
+
+The detailed execution plan and CI/device test matrix are in [OFFLINE_FIRST_RELEASE_PLAN.md](OFFLINE_FIRST_RELEASE_PLAN.md).
+
+### Acceptance implications
+- Replace first-online-launch content imports with deterministic versioned local seeding for rights-cleared baseline content.
+- Keep online services optional: admin push delivery, updates, optional sync/backup and remote-only providers must fail gracefully offline and must not be described as offline features.
+- Do not bundle AlQuran Cloud audio, QCF assets, tafsir, translations or word-level datasets unless the exact resource terms permit that distribution mode. Obtain written permission or choose a cleared alternative; this remains a release blocker.
+- Keep OpenDua review state explicit; correct attribution and independent scholarly review are required before claiming verified religious content.
+- CI must cover manifest hashes/counts, Quran integrity, offline startup with network disabled, provisioning idempotency, migration/data preservation, deduplication, audio integrity, sharing, points and notification authorization.
+- Physical-device acceptance is mandatory for Mushaf visuals, audio/background behavior, local notifications, offline restart, accessibility, install/upgrade and storage pressure.
+
+**Current status:** this is an approved target and plan, not a claim that the work is complete. Known rights, device-QA, privacy and production-signing blockers remain open until evidenced closed.
