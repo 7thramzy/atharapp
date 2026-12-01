@@ -11,11 +11,10 @@ enum TafsirRightsApproval {
   blocked,
 }
 
-/// A single edition from an independently reviewed source catalogue.
+/// Metadata for one exact Quranpedia edition approved for offline use.
 ///
-/// The app must only create descriptors with [rightsApproval] set to
-/// [TafsirRightsApproval.approved] after the exact resource and intended
-/// offline use have been cleared. A public catalogue entry is not approval.
+/// [rightsReference] must point to the written permission or exact resource
+/// licence review that authorizes this edition's intended offline use.
 class TafsirPackDescriptor {
   const TafsirPackDescriptor({
     required this.bookId,
@@ -55,6 +54,10 @@ class TafsirPackDescriptor {
   };
 
   factory TafsirPackDescriptor.fromJson(Map<String, dynamic> json) {
+    final approval = TafsirRightsApproval.values.firstWhere(
+      (value) => value.name == json['rightsApproval'],
+      orElse: () => TafsirRightsApproval.reviewRequired,
+    );
     return TafsirPackDescriptor(
       bookId: _asInt(json['bookId']),
       title: _asString(json['title']),
@@ -64,11 +67,7 @@ class TafsirPackDescriptor {
       downloadUri: Uri.parse(_asString(json['downloadUri'])),
       sha256: _asString(json['sha256']),
       compressedBytes: _asInt(json['compressedBytes']),
-      // Approval is persisted for auditability, but still validated before
-      // the pack is exposed by the store.
-      rightsApproval: json['rightsApproval'] == 'approved'
-          ? TafsirRightsApproval.approved
-          : TafsirRightsApproval.reviewRequired,
+      rightsApproval: approval,
       rightsReference: _asString(json['rightsReference']),
     );
   }
@@ -84,8 +83,10 @@ class InstalledTafsirPack {
   final File file;
 }
 
-/// App-private, checksum-verified storage for user-selected Quranpedia tafsir
-/// packs. This stores raw content files, not user-domain records.
+/// Private, checksum-verified storage for user-selected Quranpedia tafsir packs.
+///
+/// This stores source files in app-private support storage. It does not write
+/// to Drift or alter Quran text, notes, bookmarks, or reading progress.
 class QuranpediaTafsirPackStore {
   QuranpediaTafsirPackStore({
     http.Client? client,
@@ -100,15 +101,28 @@ class QuranpediaTafsirPackStore {
 
   static const String _rootName = 'athaar_tafsir_packs';
 
-  /// Books withdrawn by Quranpedia on 2026-11-30 for copyright reasons.
-  /// This list must be refreshed from the official /v1/changes feed whenever
-  /// the pinned dump version is updated.
+  /// Exact book IDs listed by Quranpedia as withdrawn on 2026-11-30.
+  ///
+  /// Refresh this list from the official /v1/changes feed whenever the pinned
+  /// Quranpedia dump version changes. The official page currently lists
+  /// 34 IDs, despite describing the event as 33 book removals.
   static const Set<int> withdrawnBookIds = {
     206, 284, 329, 347, 468, 521, 655, 1554, 1573, 1574, 2757, 2758,
     14504, 14598, 14671, 14724, 14730, 14753, 14781, 14793, 15160,
     15173, 15358, 15371, 15372, 15504, 15560, 15712, 16841, 18952,
     27777, 27788, 27789, 27807,
   };
+
+  // Standard Hafs/Madinah ayah counts, indexed by surah number - 1.
+  static const List<int> _ayahCounts = [
+    7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99,
+    128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34,
+    30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29,
+    18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12,
+    12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19,
+    36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11,
+    11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6,
+  ];
 
   Future<Directory> _rootDirectory() async {
     final support = await _supportDirectory();
@@ -133,7 +147,7 @@ class QuranpediaTafsirPackStore {
     _validateVersion(version);
     final book = await _bookDirectory(bookId);
     return Directory(
-      '${book.path}${Platform.pathSeparator}${version.replaceAll('.', '_')}',
+      '${book.path}${Platform.pathSeparator}${version.replaceAll('-', '_')}',
     );
   }
 
@@ -144,18 +158,28 @@ class QuranpediaTafsirPackStore {
   }
 
   void _validateVersion(String version) {
-    if (!RegExp(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}$').hasMatch(version)) {
+    final match = RegExp(r'^([0-9]{4})-([0-9]{2})-([0-9]{2})$')
+        .firstMatch(version);
+    if (match == null) {
       throw ArgumentError.value(
         version,
         'dumpVersion',
         'Expected a pinned Quranpedia date version (YYYY-MM-DD).',
       );
     }
+    final year = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final day = int.parse(match.group(3)!);
+    final parsed = DateTime.utc(year, month, day);
+    if (parsed.year != year || parsed.month != month || parsed.day != day) {
+      throw ArgumentError.value(version, 'dumpVersion', 'Invalid calendar date.');
+    }
   }
 
   void _validateDescriptor(TafsirPackDescriptor descriptor) {
     _validateBookId(descriptor.bookId);
     _validateVersion(descriptor.dumpVersion);
+
     if (withdrawnBookIds.contains(descriptor.bookId)) {
       throw StateError(
         'Quranpedia book ${descriptor.bookId} was withdrawn and cannot be installed.',
@@ -197,9 +221,10 @@ class QuranpediaTafsirPackStore {
     }
   }
 
-  /// Downloads, validates and atomically installs one explicitly approved
-  /// book. The descriptor's exact byte count and SHA-256 must come from the
-  /// official versioned dump manifest.
+  /// Downloads, verifies and atomically installs one explicitly approved book.
+  ///
+  /// The exact byte count and SHA-256 must come from the official versioned
+  /// Quranpedia manifest, not from a caller-supplied guess.
   Future<InstalledTafsirPack> downloadAndInstall(
     TafsirPackDescriptor descriptor,
   ) async {
@@ -306,7 +331,7 @@ class QuranpediaTafsirPackStore {
     required int expectedBookId,
     required String expectedVersion,
   }) {
-    late final List<int> uncompressed;
+    final List<int> uncompressed;
     try {
       uncompressed = gzip.decode(compressedBytes);
     } on FormatException {
@@ -332,25 +357,24 @@ class QuranpediaTafsirPackStore {
       }
     }
 
-    var records = 0;
+    var segmentCount = 0;
     if (decoded is Map<String, dynamic>) {
-      records += _validateBookResponse(decoded, expectedBookId);
+      segmentCount += _validateBookResponse(decoded, expectedBookId);
     } else if (decoded is List) {
       for (final item in decoded) {
         if (item is! Map<String, dynamic>) {
           throw const FormatException('Invalid tafsir record in dump list.');
         }
-        records += _validateBookResponse(item, expectedBookId);
+        segmentCount += _validateBookResponse(item, expectedBookId);
       }
     } else {
       throw const FormatException('Unsupported Quranpedia tafsir dump shape.');
     }
 
-    if (records == 0) {
+    if (segmentCount == 0) {
       throw const FormatException('Tafsir payload has no content segments.');
     }
-
-    return _ValidatedPayload(contentSegmentCount: records);
+    return _ValidatedPayload(contentSegmentCount: segmentCount);
   }
 
   String? _readDumpVersion(Object? decoded) {
@@ -389,133 +413,69 @@ class QuranpediaTafsirPackStore {
       if (text is! String || text.trim().isEmpty) {
         throw const FormatException('Tafsir segment has empty text.');
       }
-      if (ayahs is! String || !_hasValidAyahReferenceSyntax(ayahs)) {
+      if (ayahs is! String || !_hasValidAyahReferences(ayahs)) {
         throw const FormatException('Tafsir segment has invalid ayah references.');
       }
     }
     return content.length;
   }
 
-  bool _hasValidAyahReferenceSyntax(String value) {
+  bool _hasValidAyahReferences(String value) {
     if (value.trim().isEmpty) return false;
-    final reference = RegExp(
-      r'^\\d{1,3}:\\d{1,3}(?:-(?:\\d{1,3}:)?\\d{1,3})?  ///
-  /// Call this before exposing the installed-pack catalogue after updating
-  /// the pinned withdrawal list. The method is safe to run repeatedly.
-  Future<int> purgeWithdrawnBooks() async {
-    final root = await _rootDirectory();
-    var removed = 0;
-    await for (final entity in root.list(followLinks: false)) {
-      if (entity is! Directory) continue;
-      final name = _entityBaseName(entity);
-      final bookId = int.tryParse(name);
-      if (bookId == null || !withdrawnBookIds.contains(bookId)) continue;
-      await entity.delete(recursive: true);
-      removed++;
-    }
-    return removed;
-  }
-
-  Future<List<InstalledTafsirPack>> listInstalled() async {
-    await purgeWithdrawnBooks();
-    final root = await _rootDirectory();
-    final result = <InstalledTafsirPack>[];
-    await for (final bookEntity in root.list(followLinks: false)) {
-      if (bookEntity is! Directory ||
-          !RegExp(r'^[0-9]+
-        continue;
-      }
-      await for (final versionEntity in bookEntity.list(followLinks: false)) {
-        if (versionEntity is! Directory) continue;
-        final pack = await _readInstalledDirectory(versionEntity);
-        if (pack != null) result.add(pack);
-      }
-    }
-    result.sort((a, b) {
-      final byTitle = a.descriptor.title.compareTo(b.descriptor.title);
-      if (byTitle != 0) return byTitle;
-      return a.descriptor.dumpVersion.compareTo(b.descriptor.dumpVersion);
-    });
-    return result;
-  }
-
-  Future<InstalledTafsirPack?> getInstalledPack({
-    required int bookId,
-    required String dumpVersion,
-  }) async {
-    _validateBookId(bookId);
-    _validateVersion(dumpVersion);
-    final directory = await _packDirectory(bookId, dumpVersion);
-    return _readInstalledDirectory(directory);
-  }
-
-  Future<InstalledTafsirPack?> _readInstalledDirectory(
-    Directory directory,
-  ) async {
-    final manifestFile = File(
-      '${directory.path}${Platform.pathSeparator}manifest.json',
-    );
-    final contentFile = File(
-      '${directory.path}${Platform.pathSeparator}tafsir.json.gz',
-    );
-    if (!await manifestFile.exists() || !await contentFile.exists()) {
-      return null;
-    }
-
-    try {
-      final data = jsonDecode(await manifestFile.readAsString());
-      if (data is! Map<String, dynamic>) return null;
-      final descriptor = TafsirPackDescriptor.fromJson(data);
-      _validateDescriptor(descriptor);
-      if (!await contentFile.exists() ||
-          await contentFile.length() != descriptor.compressedBytes) {
-        return null;
-      }
-      final bytes = await contentFile.readAsBytes();
-      if (sha256.convert(bytes).toString() != descriptor.sha256.toLowerCase()) {
-        return null;
-      }
-      return InstalledTafsirPack(
-        descriptor: descriptor,
-        file: contentFile,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> deletePack({
-    required int bookId,
-    required String dumpVersion,
-  }) async {
-    _validateBookId(bookId);
-    _validateVersion(dumpVersion);
-    final directory = await _packDirectory(bookId, dumpVersion);
-    if (await directory.exists()) {
-      await directory.delete(recursive: true);
-    }
-  }
-
-  void close() => _client.close();
-}
-
-class _ValidatedPayload {
-  const _ValidatedPayload({required this.contentSegmentCount});
-
-  final int contentSegmentCount;
-}
-
-int _asInt(Object? value) {
-  if (value is int) return value;
-  return int.tryParse(value?.toString() ?? '') ?? -1;
-}
-
-String _asString(Object? value) => value == null ? '' : value.toString();
-,
-    );
     final references = value.split(',');
-    return references.isNotEmpty &&
-        references.every((item) => reference.hasMatch(item.trim()));
+    if (references.isEmpty) return false;
+
+    for (final rawReference in references) {
+      final reference = rawReference.trim();
+      if (reference.isEmpty) return false;
+      final halves = reference.split('-');
+      if (halves.length > 2) return false;
+      final start = _parseAyahCoordinate(halves.first);
+      if (start == null) return false;
+      final end = halves.length == 1
+          ? start
+          : _parseAyahCoordinate(halves.last, defaultSurah: start.$1);
+      if (end == null) return false;
+      if (_globalAyahIndex(end.$1, end.$2) <
+          _globalAyahIndex(start.$1, start.$2)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  (int, int)? _parseAyahCoordinate(
+    String value, {
+    int? defaultSurah,
+  }) {
+    final parts = value.split(':');
+    late final int surah;
+    late final int ayah;
+    if (parts.length == 2) {
+      surah = int.tryParse(parts[0]) ?? -1;
+      ayah = int.tryParse(parts[1]) ?? -1;
+    } else if (parts.length == 1 && defaultSurah != null) {
+      surah = defaultSurah;
+      ayah = int.tryParse(parts[0]) ?? -1;
+    } else {
+      return null;
+    }
+
+    if (surah < 1 ||
+        surah > _ayahCounts.length ||
+        ayah < 1 ||
+        ayah > _ayahCounts[surah - 1]) {
+      return null;
+    }
+    return (surah, ayah);
+  }
+
+  int _globalAyahIndex(int surah, int ayah) {
+    var index = ayah - 1;
+    for (var i = 0; i < surah - 1; i++) {
+      index += _ayahCounts[i];
+    }
+    return index;
   }
 
   String _entityBaseName(FileSystemEntity entity) {
@@ -525,17 +485,15 @@ String _asString(Object? value) => value == null ? '' : value.toString();
     return segments.isEmpty ? '' : segments.last;
   }
 
-  /// Deletes local copies of books withdrawn from Quranpedia.
+  /// Deletes local copies of Quranpedia books withdrawn from distribution.
   ///
-  /// Call this before exposing the installed-pack catalogue after updating
-  /// the pinned withdrawal list. The method is safe to run repeatedly.
+  /// This list must be refreshed when the pinned Quranpedia version changes.
   Future<int> purgeWithdrawnBooks() async {
     final root = await _rootDirectory();
     var removed = 0;
     await for (final entity in root.list(followLinks: false)) {
       if (entity is! Directory) continue;
-      final name = entity.uri.pathSegments.last;
-      final bookId = int.tryParse(name);
+      final bookId = int.tryParse(_entityBaseName(entity));
       if (bookId == null || !withdrawnBookIds.contains(bookId)) continue;
       await entity.delete(recursive: true);
       removed++;
@@ -549,7 +507,7 @@ String _asString(Object? value) => value == null ? '' : value.toString();
     final result = <InstalledTafsirPack>[];
     await for (final bookEntity in root.list(followLinks: false)) {
       if (bookEntity is! Directory ||
-          !RegExp(r'^[0-9]+$').hasMatch(bookEntity.uri.pathSegments.last)) {
+          !RegExp(r'^[0-9]+$').hasMatch(_entityBaseName(bookEntity))) {
         continue;
       }
       await for (final versionEntity in bookEntity.list(followLinks: false)) {
@@ -572,6 +530,7 @@ String _asString(Object? value) => value == null ? '' : value.toString();
   }) async {
     _validateBookId(bookId);
     _validateVersion(dumpVersion);
+    if (withdrawnBookIds.contains(bookId)) return null;
     final directory = await _packDirectory(bookId, dumpVersion);
     return _readInstalledDirectory(directory);
   }
@@ -594,234 +553,20 @@ String _asString(Object? value) => value == null ? '' : value.toString();
       if (data is! Map<String, dynamic>) return null;
       final descriptor = TafsirPackDescriptor.fromJson(data);
       _validateDescriptor(descriptor);
-      if (!await contentFile.exists() ||
-          await contentFile.length() != descriptor.compressedBytes) {
+      if (await contentFile.length() != descriptor.compressedBytes) {
         return null;
       }
       final bytes = await contentFile.readAsBytes();
       if (sha256.convert(bytes).toString() != descriptor.sha256.toLowerCase()) {
         return null;
       }
-      return InstalledTafsirPack(
-        descriptor: descriptor,
-        file: contentFile,
+      // Recheck gzip and the manifest-bound book/version before exposing it.
+      _decodeAndValidatePayload(
+        bytes,
+        expectedBookId: descriptor.bookId,
+        expectedVersion: descriptor.dumpVersion,
       );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> deletePack({
-    required int bookId,
-    required String dumpVersion,
-  }) async {
-    _validateBookId(bookId);
-    _validateVersion(dumpVersion);
-    final directory = await _packDirectory(bookId, dumpVersion);
-    if (await directory.exists()) {
-      await directory.delete(recursive: true);
-    }
-  }
-
-  void close() => _client.close();
-}
-
-class _ValidatedPayload {
-  const _ValidatedPayload({required this.contentSegmentCount});
-
-  final int contentSegmentCount;
-}
-
-int _asInt(Object? value) {
-  if (value is int) return value;
-  return int.tryParse(value?.toString() ?? '') ?? -1;
-}
-
-String _asString(Object? value) => value == null ? '' : value.toString();
-).hasMatch(_entityBaseName(bookEntity))) {
-        continue;
-      }
-      await for (final versionEntity in bookEntity.list(followLinks: false)) {
-        if (versionEntity is! Directory) continue;
-        final pack = await _readInstalledDirectory(versionEntity);
-        if (pack != null) result.add(pack);
-      }
-    }
-    result.sort((a, b) {
-      final byTitle = a.descriptor.title.compareTo(b.descriptor.title);
-      if (byTitle != 0) return byTitle;
-      return a.descriptor.dumpVersion.compareTo(b.descriptor.dumpVersion);
-    });
-    return result;
-  }
-
-  Future<InstalledTafsirPack?> getInstalledPack({
-    required int bookId,
-    required String dumpVersion,
-  }) async {
-    _validateBookId(bookId);
-    _validateVersion(dumpVersion);
-    final directory = await _packDirectory(bookId, dumpVersion);
-    return _readInstalledDirectory(directory);
-  }
-
-  Future<InstalledTafsirPack?> _readInstalledDirectory(
-    Directory directory,
-  ) async {
-    final manifestFile = File(
-      '${directory.path}${Platform.pathSeparator}manifest.json',
-    );
-    final contentFile = File(
-      '${directory.path}${Platform.pathSeparator}tafsir.json.gz',
-    );
-    if (!await manifestFile.exists() || !await contentFile.exists()) {
-      return null;
-    }
-
-    try {
-      final data = jsonDecode(await manifestFile.readAsString());
-      if (data is! Map<String, dynamic>) return null;
-      final descriptor = TafsirPackDescriptor.fromJson(data);
-      _validateDescriptor(descriptor);
-      if (!await contentFile.exists() ||
-          await contentFile.length() != descriptor.compressedBytes) {
-        return null;
-      }
-      final bytes = await contentFile.readAsBytes();
-      if (sha256.convert(bytes).toString() != descriptor.sha256.toLowerCase()) {
-        return null;
-      }
-      return InstalledTafsirPack(
-        descriptor: descriptor,
-        file: contentFile,
-      );
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<void> deletePack({
-    required int bookId,
-    required String dumpVersion,
-  }) async {
-    _validateBookId(bookId);
-    _validateVersion(dumpVersion);
-    final directory = await _packDirectory(bookId, dumpVersion);
-    if (await directory.exists()) {
-      await directory.delete(recursive: true);
-    }
-  }
-
-  void close() => _client.close();
-}
-
-class _ValidatedPayload {
-  const _ValidatedPayload({required this.contentSegmentCount});
-
-  final int contentSegmentCount;
-}
-
-int _asInt(Object? value) {
-  if (value is int) return value;
-  return int.tryParse(value?.toString() ?? '') ?? -1;
-}
-
-String _asString(Object? value) => value == null ? '' : value.toString();
-,
-    );
-    final references = value.split(',');
-    return references.isNotEmpty &&
-        references.every((item) => reference.hasMatch(item.trim()));
-  }
-
-  String _entityBaseName(FileSystemEntity entity) {
-    final segments = entity.uri.pathSegments
-        .where((segment) => segment.isNotEmpty)
-        .toList(growable: false);
-    return segments.isEmpty ? '' : segments.last;
-  }
-
-  /// Deletes local copies of books withdrawn from Quranpedia.
-  ///
-  /// Call this before exposing the installed-pack catalogue after updating
-  /// the pinned withdrawal list. The method is safe to run repeatedly.
-  Future<int> purgeWithdrawnBooks() async {
-    final root = await _rootDirectory();
-    var removed = 0;
-    await for (final entity in root.list(followLinks: false)) {
-      if (entity is! Directory) continue;
-      final name = entity.uri.pathSegments.last;
-      final bookId = int.tryParse(name);
-      if (bookId == null || !withdrawnBookIds.contains(bookId)) continue;
-      await entity.delete(recursive: true);
-      removed++;
-    }
-    return removed;
-  }
-
-  Future<List<InstalledTafsirPack>> listInstalled() async {
-    await purgeWithdrawnBooks();
-    final root = await _rootDirectory();
-    final result = <InstalledTafsirPack>[];
-    await for (final bookEntity in root.list(followLinks: false)) {
-      if (bookEntity is! Directory ||
-          !RegExp(r'^[0-9]+$').hasMatch(bookEntity.uri.pathSegments.last)) {
-        continue;
-      }
-      await for (final versionEntity in bookEntity.list(followLinks: false)) {
-        if (versionEntity is! Directory) continue;
-        final pack = await _readInstalledDirectory(versionEntity);
-        if (pack != null) result.add(pack);
-      }
-    }
-    result.sort((a, b) {
-      final byTitle = a.descriptor.title.compareTo(b.descriptor.title);
-      if (byTitle != 0) return byTitle;
-      return a.descriptor.dumpVersion.compareTo(b.descriptor.dumpVersion);
-    });
-    return result;
-  }
-
-  Future<InstalledTafsirPack?> getInstalledPack({
-    required int bookId,
-    required String dumpVersion,
-  }) async {
-    _validateBookId(bookId);
-    _validateVersion(dumpVersion);
-    final directory = await _packDirectory(bookId, dumpVersion);
-    return _readInstalledDirectory(directory);
-  }
-
-  Future<InstalledTafsirPack?> _readInstalledDirectory(
-    Directory directory,
-  ) async {
-    final manifestFile = File(
-      '${directory.path}${Platform.pathSeparator}manifest.json',
-    );
-    final contentFile = File(
-      '${directory.path}${Platform.pathSeparator}tafsir.json.gz',
-    );
-    if (!await manifestFile.exists() || !await contentFile.exists()) {
-      return null;
-    }
-
-    try {
-      final data = jsonDecode(await manifestFile.readAsString());
-      if (data is! Map<String, dynamic>) return null;
-      final descriptor = TafsirPackDescriptor.fromJson(data);
-      _validateDescriptor(descriptor);
-      if (!await contentFile.exists() ||
-          await contentFile.length() != descriptor.compressedBytes) {
-        return null;
-      }
-      final bytes = await contentFile.readAsBytes();
-      if (sha256.convert(bytes).toString() != descriptor.sha256.toLowerCase()) {
-        return null;
-      }
-      return InstalledTafsirPack(
-        descriptor: descriptor,
-        file: contentFile,
-      );
+      return InstalledTafsirPack(descriptor: descriptor, file: contentFile);
     } catch (_) {
       return null;
     }
