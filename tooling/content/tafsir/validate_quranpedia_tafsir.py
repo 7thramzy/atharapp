@@ -13,7 +13,7 @@ import gzip
 import hashlib
 import json
 import re
-import sys
+import zlib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -269,7 +269,7 @@ def validate_file(
     try:
         decoded = gzip.decompress(raw)
         payload = json.loads(decoded.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+    except (OSError, EOFError, zlib.error, UnicodeDecodeError, json.JSONDecodeError) as error:
         return ValidationReport(
             book_id=book_id,
             dump_version=dump_version,
