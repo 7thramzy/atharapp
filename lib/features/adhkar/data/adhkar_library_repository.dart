@@ -106,10 +106,9 @@ class AdhkarLibraryRepository {
     required String textArabic,
     required int targetCount,
     required String sourceReference,
-  }) =>
-      _store.createAdhkarItem(
-        textArabic: textArabic,
-        targetCount: targetCount,
-        sourceReference: sourceReference,
-      );
+  }) => _store.createAdhkarItem(
+    textArabic: textArabic,
+    targetCount: targetCount,
+    sourceReference: sourceReference,
+  );
 }

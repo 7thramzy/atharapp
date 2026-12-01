@@ -5,14 +5,46 @@
 import 'package:athaar/features/adhkar/domain/adhkar_models.dart';
 
 const List<AdhkarCategorySpec> kCoreAdhkarCategories = [
-  AdhkarCategorySpec(id: 'morning', nameAr: 'أذكار الصباح', nameEn: 'Morning adhkar'),
-  AdhkarCategorySpec(id: 'evening', nameAr: 'أذكار المساء', nameEn: 'Evening adhkar'),
-  AdhkarCategorySpec(id: 'after_prayer', nameAr: 'أذكار بعد الصلاة', nameEn: 'After-prayer adhkar'),
-  AdhkarCategorySpec(id: 'sleep', nameAr: 'أذكار النوم', nameEn: 'Sleep adhkar'),
-  AdhkarCategorySpec(id: 'waking', nameAr: 'أذكار الاستيقاظ', nameEn: 'Waking-up adhkar'),
-  AdhkarCategorySpec(id: 'travel', nameAr: 'أذكار السفر', nameEn: 'Travel adhkar'),
-  AdhkarCategorySpec(id: 'masjid', nameAr: 'أذكار المسجد', nameEn: 'Masjid adhkar'),
-  AdhkarCategorySpec(id: 'food', nameAr: 'أذكار الطعام', nameEn: 'Food & drink adhkar'),
+  AdhkarCategorySpec(
+    id: 'morning',
+    nameAr: 'أذكار الصباح',
+    nameEn: 'Morning adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'evening',
+    nameAr: 'أذكار المساء',
+    nameEn: 'Evening adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'after_prayer',
+    nameAr: 'أذكار بعد الصلاة',
+    nameEn: 'After-prayer adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'sleep',
+    nameAr: 'أذكار النوم',
+    nameEn: 'Sleep adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'waking',
+    nameAr: 'أذكار الاستيقاظ',
+    nameEn: 'Waking-up adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'travel',
+    nameAr: 'أذكار السفر',
+    nameEn: 'Travel adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'masjid',
+    nameAr: 'أذكار المسجد',
+    nameEn: 'Masjid adhkar',
+  ),
+  AdhkarCategorySpec(
+    id: 'food',
+    nameAr: 'أذكار الطعام',
+    nameEn: 'Food & drink adhkar',
+  ),
 ];
 
 const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
@@ -951,7 +983,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'بسم الله الرحمن الرحيم ﴿قُلْ هُوَ اللَّهُ أَحَدٌ * اللَّهُ الصَّمَدُ* لَمْ يَلِدْ وَلَمْ يُولَدْ* وَلَمْ يَكُن لَّهُ كُفُواً أَحَدٌ﴾. بسم الله الرحمن الرحيم ﴿قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ* مِن شَرِّ مَا خَلَقَ* وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ* وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ* وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ﴾. بسم الله الرحمن الرحيم ﴿قُلْ أَعُوذُ بِرَبِّ النَّاسِ* مَلِكِ النَّاسِ* إِلَهِ النَّاسِ* مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ* الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ* مِنَ الْجِنَّةِ وَ النَّاسِ﴾',
     target: 3,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 99 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 99 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000099',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '99',
@@ -967,7 +1000,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: '﴿اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ الْحَيُّ الْقَيُّومُ لاَ تَأْخُذُهُ سِنَةٌ وَلاَ نَوْمٌ لَّهُ مَا فِي السَّمَوَاتِ وَمَا فِي الأَرْضِ مَن ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلاَّ بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلاَ يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلاَّ بِمَا شَاء وَسِعَ كُرْسِيُّهُ السَّمَوَاتِ وَالأَرْضَ وَلاَ يَؤُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ﴾',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 100 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 100 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000100',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '100',
@@ -983,7 +1017,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: '﴿آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ كُلٌّ آمَنَ بِاللَّهِ وَمَلآئِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لاَ نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِ وَقَالُواْ سَمِعْنَا وَأَطَعْنَا غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ* لاَ يُكَلِّفُ اللَّهُ نَفْساً إِلاَّ وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ رَبَّنَا لاَ تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا رَبَّنَا وَلاَ تَحْمِلْ عَلَيْنَا إِصْراً كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلاَ تُحَمِّلْنَا مَا لاَ طَاقَةَ لَنَا بِهِ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَآ أَنتَ مَوْلاَنَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ﴾',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 101 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 101 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000101',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '101',
@@ -999,7 +1034,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'بِاسْمِكَ رَبِّي وَضَعْتُ جَنْبِي، وَبِكَ أَرْفَعُهُ، فَإِن أَمْسَكْتَ نَفْسِي فارْحَمْهَا، وَإِنْ أَرْسَلْتَهَا فَاحْفَظْهَا، بِمَا تَحْفَظُ بِهِ عِبَادَكَ الصَّالِحِينَ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 102 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 102 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000102',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '102',
@@ -1015,7 +1051,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'اللَّهُمَّ إِنَّكَ خَلَقْتَ نَفْسِي وَأَنْتَ تَوَفَّاهَا، لَكَ مَمَاتُهَا وَمَحْياهَا، إِنْ أَحْيَيْتَهَا فَاحْفَظْهَا، وَإِنْ أَمَتَّهَا فَاغْفِرْ لَهَا. اللَّهُمَّ إِنِّي أَسْأَلُكَ العَافِيَةَ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 103 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 103 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000103',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '103',
@@ -1031,7 +1068,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'اللَّهُمَّ قِنِي عَذَابَكَ يَوْمَ تَبْعَثُ عِبَادَكَ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 104 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 104 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000104',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '104',
@@ -1047,7 +1085,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 105 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 105 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000105',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '105',
@@ -1063,7 +1102,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'سُبْحَانَ اللَّهِ',
     target: 33,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 106 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 106 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000106',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '106',
@@ -1079,7 +1119,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'الْحَمْدُ لِلَّهِ',
     target: 33,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 106 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 106 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000106',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '106',
@@ -1095,7 +1136,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'اللَّهُ أَكْبَرُ',
     target: 34,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 106 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 106 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000106',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '106',
@@ -1111,7 +1153,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'اللَّهُمَّ رَبَّ السَّمَوَاتِ السَّبْعِ وَرَبَّ الأَرْضِ، وَرَبَّ الْعَرْشِ الْعَظِيمِ، رَبَّنَا وَرَبَّ كُلِّ شَيْءٍ، فَالِقَ الْحَبِّ وَالنَّوَى، وَمُنْزِلَ التَّوْرَاةِ وَالْإِنْجِيلِ، وَالْفُرْقَانِ، أَعُوذُ بِكَ مِنْ شَرِّ كُلِّ شَيْءٍ أَنْتَ آخِذٌ بِنَاصِيَتِهِ. اللَّهُمَّ أَنْتَ الأَوَّلُ فَلَيْسَ قَبْلَكَ شَيْءٌ، وَأَنْتَ الآخِرُ فَلَيسَ بَعْدَكَ شَيْءٌ، وَأَنْتَ الظَّاهِرُ فَلَيْسَ فَوْقَكَ شَيْءٌ، وَأَنْتَ الْبَاطِنُ فَلَيْسَ دُونَكَ شَيْءٌ، اقْضِ عَنَّا الدَّيْنَ وَأَغْنِنَا مِنَ الْفَقْرِ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 107 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 107 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000107',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '107',
@@ -1127,7 +1170,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنَا وَسَقَانَا، وَكَفَانَا، وَآوَانَا، فَكَمْ مِمَّنْ لاَ كَافِيَ لَهُ وَلاَ مُؤْوِيَ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 108 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 108 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000108',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '108',
@@ -1143,7 +1187,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'اللَّهُمَّ عَالِمَ الغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءاً، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 109 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 109 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000109',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '109',
@@ -1159,7 +1204,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Sleep adhkar',
     textAr: 'اللَّهُمَّ أَسْلَمْتُ نَفْسِي إِلَيْكَ، وَفَوَّضْتُ أَمْرِي إِلَيْكَ، وَوَجَّهْتُ وَجْهِي إِلَيْكَ، وَأَلْجَأْتُ ظَهْرِي إِلَيْكَ، رَغْبَةً وَرَهْبَةً إِلَيْكَ، لاَ مَلْجَأَ وَلاَ مَنْجَا مِنْكَ إِلاَّ إِلَيْكَ، آمَنْتُ بِكِتَابِكَ الَّذِي أَنْزَلْتَ، وَبِنَبِيِّكَ الَّذِي أَرْسَلْتَ',
     target: 1,
-    sourceReference: 'حصن المسلم (What to say before sleeping) — رقم 111 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (What to say before sleeping) — رقم 111 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000111',
     openDuaChapterId: 'chapter-000028',
     hisnReferenceNumber: '111',
@@ -1287,7 +1333,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Travel adhkar',
     textAr: 'اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، ﴿سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ * وَإِنَّا إِلَى رَبِّنَا لَمُنقَلِبُونَ﴾ اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَذَا البِرَّ وَالتَّقْوَى، وَمِنَ الْعَمَلِ مَا تَرْضَى، اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَذَا وَاطْوِ عَنَّا بُعْدَهُ، اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ، وَالْخَلِيفَةُ فِي الْأَهْلِ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ وَعْثَاءِ السَّفَرِ، وَكَآبَةِ الْمَنْظَرِ، وَسُوءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocation for traveling) — رقم 207 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocation for traveling) — رقم 207 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000207',
     openDuaChapterId: 'chapter-000096',
     hisnReferenceNumber: '207',
@@ -1303,7 +1350,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Travel adhkar',
     textAr: 'آيِبُونَ، تَائِبُونَ، عَابِدُونَ، لِرَبِّنَا حَامِدُونَ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocation for traveling) — رقم 207 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocation for traveling) — رقم 207 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000207',
     openDuaChapterId: 'chapter-000096',
     hisnReferenceNumber: '207',
@@ -1365,7 +1413,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryId: 'travel',
     categoryAr: 'أذكار السفر',
     categoryEn: 'Travel adhkar',
-    textAr: 'أَسْتَوْدِعُ اللَّهَ دِينَكَ، وَأَمَانَتَكَ، وَخَوَاتِيمَ عَمَلِكَ',
+    textAr:
+        'أَسْتَوْدِعُ اللَّهَ دِينَكَ، وَأَمَانَتَكَ، وَخَوَاتِيمَ عَمَلِكَ',
     target: 1,
     sourceReference: 'حصن المسلم (The resident\'s invocations for the traveler) — رقم 212 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000212',
@@ -1495,7 +1544,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Food & drink adhkar',
     textAr: 'بِسْمِ اللَّهِ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocations before eating) — رقم 178 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocations before eating) — رقم 178 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000178',
     openDuaChapterId: 'chapter-000069',
     hisnReferenceNumber: '178',
@@ -1511,7 +1561,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Food & drink adhkar',
     textAr: 'بِسْمِ اللَّهِ فِي أَوَّلِهِ وَآخِرِهِ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocations before eating) — رقم 178 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocations before eating) — رقم 178 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000178',
     openDuaChapterId: 'chapter-000069',
     hisnReferenceNumber: '178',
@@ -1527,7 +1578,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Food & drink adhkar',
     textAr: 'اللَّهُمَّ بَارِكْ لَنَا فِيهِ وَأَطْعِمْنَا خَيْراً مِنْهُ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocations before eating) — رقم 179 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocations before eating) — رقم 179 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000179',
     openDuaChapterId: 'chapter-000069',
     hisnReferenceNumber: '179',
@@ -1543,7 +1595,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Food & drink adhkar',
     textAr: 'اللَّهُمَّ بَارِكْ لَنَا فِيهِ وَزِدْنَا مِنْهُ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocations before eating) — رقم 179 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocations before eating) — رقم 179 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000179',
     openDuaChapterId: 'chapter-000069',
     hisnReferenceNumber: '179',
@@ -1559,7 +1612,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Food & drink adhkar',
     textAr: 'الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا، وَرَزَقَنِيهِ، مِنْ غَيْرِ حَوْلٍ مِنِّي وَلاَ قُوَّةٍ',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocations after eating) — رقم 180 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocations after eating) — رقم 180 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000180',
     openDuaChapterId: 'chapter-000070',
     hisnReferenceNumber: '180',
@@ -1575,7 +1629,8 @@ const List<AdhkarSeedEntry> kCoreOpenDuaAdhkarEntries = [
     categoryEn: 'Food & drink adhkar',
     textAr: 'الْحَمْدُ لِلَّهِ حَمْداً كَثِيراً طَيِّباً مُبَارَكاً فِيهِ، غَيْرَ [مَكْفِيٍّ وَلاَ ] مُوَدَّعٍ، وَلاَ مُسْتَغْنَىً عَنْهُ رَبَّنَا',
     target: 1,
-    sourceReference: 'حصن المسلم (Invocations after eating) — رقم 181 | OpenDua v0.0.4',
+    sourceReference:
+        'حصن المسلم (Invocations after eating) — رقم 181 | OpenDua v0.0.4',
     openDuaEntryId: 'entry-000181',
     openDuaChapterId: 'chapter-000070',
     hisnReferenceNumber: '181',

@@ -36,28 +36,31 @@ void main() {
       }
     });
 
-    test('every entry has valid Arabic text, source attribution, and target', () {
-      final arabicPattern = RegExp(r'[\u0600-\u06FF]');
+    test(
+      'every entry has valid Arabic text, source attribution, and target',
+      () {
+        final arabicPattern = RegExp(r'[\u0600-\u06FF]');
 
-      for (final entry in kCoreOpenDuaAdhkarEntries) {
-        expect(entry.id.trim(), isNotEmpty);
-        expect(requiredCategoryIds, contains(entry.categoryId));
-        expect(entry.textAr.trim(), isNotEmpty);
-        expect(
-          arabicPattern.hasMatch(entry.textAr),
-          isTrue,
-          reason: 'Entry ${entry.id} must contain Arabic text',
-        );
-        expect(entry.target, greaterThanOrEqualTo(1));
-        expect(entry.sourceReference, contains('حصن المسلم'));
-        expect(entry.sourceReference, contains('OpenDua v0.0.4'));
-        expect(entry.openDuaEntryId, startsWith('entry-'));
-        expect(entry.openDuaChapterId, startsWith('chapter-'));
-        expect(entry.sourceDataset, 'OpenDua / Hisn al-Muslim');
-        expect(entry.sourceVersion, '0.0.4');
-        expect(entry.reviewStatus, 'unreviewed');
-      }
-    });
+        for (final entry in kCoreOpenDuaAdhkarEntries) {
+          expect(entry.id.trim(), isNotEmpty);
+          expect(requiredCategoryIds, contains(entry.categoryId));
+          expect(entry.textAr.trim(), isNotEmpty);
+          expect(
+            arabicPattern.hasMatch(entry.textAr),
+            isTrue,
+            reason: 'Entry ${entry.id} must contain Arabic text',
+          );
+          expect(entry.target, greaterThanOrEqualTo(1));
+          expect(entry.sourceReference, contains('حصن المسلم'));
+          expect(entry.sourceReference, contains('OpenDua v0.0.4'));
+          expect(entry.openDuaEntryId, startsWith('entry-'));
+          expect(entry.openDuaChapterId, startsWith('chapter-'));
+          expect(entry.sourceDataset, 'OpenDua / Hisn al-Muslim');
+          expect(entry.sourceVersion, '0.0.4');
+          expect(entry.reviewStatus, 'unreviewed');
+        }
+      },
+    );
 
     test('contains no duplicate IDs or duplicate Arabic texts per category', () {
       final seenIds = <String>{};
@@ -69,8 +72,10 @@ void main() {
           isTrue,
           reason: 'Duplicate entry id: ${entry.id}',
         );
-        final categoryTexts =
-            seenTextsByCategory.putIfAbsent(entry.categoryId, () => <String>{});
+        final categoryTexts = seenTextsByCategory.putIfAbsent(
+          entry.categoryId,
+          () => <String>{},
+        );
         expect(
           categoryTexts.add(entry.textAr.trim()),
           isTrue,
@@ -102,38 +107,44 @@ void main() {
 
     tearDown(() async => database.close());
 
-    test('seeds all 8 categories offline and preserves progress on re-seed',
-        () async {
-      await repository.ensureCuratedLibrarySeeded();
+    test(
+      'seeds all 8 categories offline and preserves progress on re-seed',
+      () async {
+        await repository.ensureCuratedLibrarySeeded();
 
-      final categories = await repository.listCategories();
-      final categoryIds = categories.map((c) => c['id'] as String).toList();
-      expect(categoryIds.take(8).toList(), orderedEquals(requiredCategoryIds));
+        final categories = await repository.listCategories();
+        final categoryIds = categories.map((c) => c['id'] as String).toList();
+        expect(
+          categoryIds.take(8).toList(),
+          orderedEquals(requiredCategoryIds),
+        );
 
-      final items = await repository.listAdhkar();
-      expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length));
-      expect(
-        items.every(
-          (item) =>
-              item['verified'] == false &&
-              item['review_status'] == 'unreviewed',
-        ),
-        isTrue,
-      );
+        final items = await repository.listAdhkar();
+        expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length));
+        expect(
+          items.every(
+            (item) =>
+                item['verified'] == false &&
+                item['review_status'] == 'unreviewed',
+          ),
+          isTrue,
+        );
 
-      final firstId = items.first['id']! as String;
-      await repository.increment(firstId);
-      await repository.toggleFavorite(firstId);
+        final firstId = items.first['id']! as String;
+        await repository.increment(firstId);
+        await repository.toggleFavorite(firstId);
 
-      // Re-seeding must be idempotent and preserve user progress & favorites.
-      await repository.ensureCuratedLibrarySeeded();
+        // Re-seeding must be idempotent and preserve user progress & favorites.
+        await repository.ensureCuratedLibrarySeeded();
 
-      final reseededItems = await repository.listAdhkar();
-      expect(reseededItems, hasLength(kCoreOpenDuaAdhkarEntries.length));
-      final updatedFirst =
-          reseededItems.firstWhere((item) => item['id'] == firstId);
-      expect(updatedFirst['count'], 1);
-      expect(updatedFirst['favorite'], isTrue);
-    });
+        final reseededItems = await repository.listAdhkar();
+        expect(reseededItems, hasLength(kCoreOpenDuaAdhkarEntries.length));
+        final updatedFirst = reseededItems.firstWhere(
+          (item) => item['id'] == firstId,
+        );
+        expect(updatedFirst['count'], 1);
+        expect(updatedFirst['favorite'], isTrue);
+      },
+    );
   });
 }
