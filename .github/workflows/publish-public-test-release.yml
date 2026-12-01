@@ -78,15 +78,22 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk public-release/Athaar-0.2.1-android-test.apk
           cp apk-sha256.txt public-release/SHA256SUMS.txt
 
-      - name: Publish verified GitHub prerelease
+      - name: Publish immutable verified GitHub prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
+          set -euo pipefail
           SHA="$(cut -d ' ' -f1 apk-sha256.txt)"
-          gh release create v0.2.1-test \
-            public-release/Athaar-0.2.1-android-test.apk \
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+          TAG="v0.2.1-test-${SHORT_SHA}-run-${GITHUB_RUN_NUMBER}-attempt-${GITHUB_RUN_ATTEMPT}"
+          APK_NAME="Athaar-0.2.1-android-test-${SHORT_SHA}.apk"
+          mv public-release/Athaar-0.2.1-android-test.apk "public-release/${APK_NAME}"
+          gh release create "${TAG}" \
+            "public-release/${APK_NAME}" \
             public-release/SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "Athaar 0.2.1 — Android Device Test" \
+            --target "${GITHUB_SHA}" \
+            --title "Athaar 0.2.1 — Android Device Test (${SHORT_SHA})" \
             --prerelease \
-            --notes "Fresh universal Flutter release APK for device testing. Includes ARM64 native code. APK structure, zip alignment, package ID and Android signing were checked in CI. Test/debug signing only; not for Google Play production. SHA-256: ${SHA}"
+            --notes "Built from commit ${GITHUB_SHA}. Includes ARM64 native code. APK structure, zip alignment, package ID, merged INTERNET permission and Android signing were checked in CI. Test/debug signing only; not for Google Play production. SHA-256: ${SHA}. Each workflow run publishes a unique immutable tag."

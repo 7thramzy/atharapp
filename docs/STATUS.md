@@ -1,6 +1,18 @@
 # Athaar project status
 
-**Last verified:** 2026-11-28  
+## Latest verified snapshot — 2026-12-02
+
+- **Current main:** `ae01a081b2ea65308d19170b885aace6864ee123`.
+- **PR #44:** merged into `main` on 2026-12-01 as `ae01a081`. It adds first-launch notification permission handling, silent opted-in FCM restoration, and admin-only notification UI visibility backed by custom-claim authorization and Firestore rules.
+- **Open implementation/review PRs at this snapshot:** PR #43 (TajweedFormer integration), PR #45 (Arabic word-by-word source-rights review), and PR #46 (tafsir/translation rights review). Do not treat any of these as merged or shipped.
+- **PR #37:** closed without merge on 2026-11-28. Its earlier implementation notes below are historical and are not evidence of current `main`.
+- **Flutter CI on main:** run [46744638380](https://github.com/7thramzy/atharapp/actions/runs/46744638380). The notification authorization tests, widget tests, QCF tests, audio metric tests, offline recitation tests, static analysis and Drift tests passed. FCM worker validation and Tanzil source acquisition passed. Windows and Web builds passed. At the last inspection, the Android job had completed its build/signature/merged-manifest steps but was still running post-job cleanup, and the iOS simulator job was queued. Check the exact run before describing all platform builds as complete.
+- **Android test-release publishing:** run [46744638269](https://github.com/7thramzy/atharapp/actions/runs/46744638269) built and verified the APK, including its merged `INTERNET` permission, but release publication failed because the fixed tag `v0.2.1-test` already existed. The workflow is being changed to publish a unique immutable prerelease tag per workflow run. This artifact is test/debug-signed, not a production Play Store build.
+- **Release blockers remain:** QCF asset redistribution rights, physical-device Mushaf/audio QA, full 604-page verification, production signing, public privacy-policy/legal review, and store/device acceptance. Successful CI is not equivalent to release readiness.
+
+The remainder of this document records a 2026-11-28 historical snapshot and should be read as historical evidence, not as a live status report.
+
+**Last verified:** 2026-12-02  
 **Default branch:** `main`  
 **Current phase:** Integration and release-gate closure. Core local-first Flutter workflows are on `main`; the latest Quran/audio/memorization integration is under review in PR #37 and is not yet merged.
 
@@ -12,7 +24,7 @@
 - PR #36 merged: privacy-policy draft and release acceptance checklist. The privacy policy is an internal draft only; it is not published or legally approved.
 - Official Tanzil Uthmani v1.1 source acquisition/provenance work is maintained with a source manifest. Canonical Quran payload must remain verbatim.
 
-## Current integration candidate — PR #37
+## Historical integration candidate — PR #37 (closed without merge on 2026-11-28)
 
 PR: https://github.com/7thramzy/atharapp/pull/37  
 Branch: `agent/release/integrated-quran-audio-candidate`  
@@ -53,7 +65,7 @@ Do not advertise features as shipped unless they are merged and tested. In parti
 ## Related tracking
 
 - PR #36 — merged privacy draft and release acceptance checklist.
-- PR #37 — current integrated Quran/audio/memorization candidate; Draft, exact-head CI blocked by `action_required`.
+- PR #37 — historical integrated Quran/audio/memorization candidate; closed without merge. Its branch is not part of `main`.
 - Issue #21 — public release readiness master checklist.
 - Issue #26 — Mushaf ordering and 604-page integrity / physical QA.
 - Issue #31 — standalone basmala behavior.
@@ -64,7 +76,7 @@ Do not advertise features as shipped unless they are merged and tested. In parti
 
 **Release rule:** no APK/EXE/IPA handoff or public release until the integration is merged after exact-head CI, rights and privacy gates are closed, physical-device QA passes, and production signing is verified.
 
-## 2026-11-28 follow-up — evidence-based gate status
+## 2026-11-28 historical follow-up — evidence-based gate status
 
 - PR #37 branch synchronization: completed with merge commit `d4b7d9030c6abd66e2c6730073b227d54d218da9`; the branch was 33 commits ahead and zero behind current main. Subsequent documentation/privacy commits are on the same candidate branch. It remains Draft.
 - Exact-head CI for synchronized commit `d4b7d9030c6abd66e2c6730073b227d54d218da9`: run `46157672886`. Tanzil acquisition and Flutter format/analyze/tests passed; platform build jobs were still running at the last inspection. Later commits require their own exact-head CI.
