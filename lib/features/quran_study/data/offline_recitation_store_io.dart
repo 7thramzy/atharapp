@@ -142,6 +142,46 @@ class OfflineRecitationStore {
     }
   }
 
+  int? _validateContentRange({
+    required Map<String, String> headers,
+    required int existingBytes,
+    required int? contentLength,
+  }) {
+    final raw = headers['content-range']?.trim();
+    if (raw == null || raw.isEmpty) {
+      throw const FormatException(
+        'Missing Content-Range header for 206 Partial Content response.',
+      );
+    }
+    final match = RegExp(
+      r'^bytes\s+(\d+)-(\d+)/(\d+|\*)$',
+      caseSensitive: false,
+    ).firstMatch(raw);
+    if (match == null) {
+      throw FormatException('Invalid Content-Range header: $raw.');
+    }
+    final start = int.tryParse(match.group(1)!);
+    final end = int.tryParse(match.group(2)!);
+    final totalRaw = match.group(3)!;
+    if (start == null || end == null || start != existingBytes || end < start) {
+      throw FormatException(
+        'Mismatched Content-Range ($raw) for offset $existingBytes.',
+      );
+    }
+    final chunkLength = end - start + 1;
+    if (contentLength != null && chunkLength != contentLength) {
+      throw FormatException(
+        'Content-Range length ($chunkLength) does not match Content-Length ($contentLength).',
+      );
+    }
+    if (totalRaw == '*') return null;
+    final total = int.tryParse(totalRaw);
+    if (total == null || total <= end) {
+      throw FormatException('Invalid Content-Range total in: $raw.');
+    }
+    return total;
+  }
+
   Future<String> downloadSurah({
     required String edition,
     required int surah,
@@ -193,11 +233,36 @@ class OfflineRecitationStore {
 
           _validateAudioContentType(response.headers);
 
-          final isResumed = response.statusCode == 206 && existingBytes > 0;
+          final isResumed = response.statusCode == 206;
           final contentLength = response.contentLength;
-          final expectedTotalBytes = contentLength != null && contentLength > 0
-              ? (isResumed ? existingBytes + contentLength : contentLength)
-              : null;
+          int? expectedTotalBytes;
+          if (isResumed) {
+            if (existingBytes <= 0) {
+              await response.stream.drain<void>();
+              throw const FormatException(
+                'Unexpected 206 Partial Content response without a partial file.',
+              );
+            }
+            try {
+              final rangeTotal = _validateContentRange(
+                headers: response.headers,
+                existingBytes: existingBytes,
+                contentLength: contentLength,
+              );
+              expectedTotalBytes =
+                  rangeTotal ??
+                  (contentLength != null && contentLength > 0
+                      ? existingBytes + contentLength
+                      : null);
+            } catch (_) {
+              await response.stream.drain<void>();
+              rethrow;
+            }
+          } else {
+            expectedTotalBytes = contentLength != null && contentLength > 0
+                ? contentLength
+                : null;
+          }
 
           if (!isResumed && await partial.exists()) {
             await partial.delete();
