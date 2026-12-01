@@ -71,7 +71,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   Future<void> _loadAyahs() async {
     try {
-      final rows = await ref.read(athaarFeatureStoreProvider)
+      final rows = await ref
+          .read(athaarFeatureStoreProvider)
           .getSurahAyahs(widget.surahNumber);
       if (!mounted) return;
       if (rows.isEmpty) {
@@ -89,19 +90,24 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         _loadingAyahs = false;
       });
     } catch (error) {
-      if (mounted) setState(() {
-        _error = error.toString();
-        _loadingAyahs = false;
-      });
+      if (mounted) {
+        setState(() {
+          _error = error.toString();
+          _loadingAyahs = false;
+        });
+      }
     }
   }
 
   String get _expectedText {
     if (_startAyah == null || _endAyah == null) return '';
-    return _ayahs.where((row) {
-      final n = row['number'] as int;
-      return n >= _startAyah! && n <= _endAyah!;
-    }).map((row) => row['text'] as String).join(' ');
+    return _ayahs
+        .where((row) {
+          final n = row['number'] as int;
+          return n >= _startAyah! && n <= _endAyah!;
+        })
+        .map((row) => row['text'] as String)
+        .join(' ');
   }
 
   Future<void> _prepareEngine() async {
@@ -112,10 +118,12 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       _downloadProgress = null;
     });
     try {
-      await _engine.initialize(onProgress: (received, total) {
-        if (!mounted || total == null || total <= 0) return;
-        setState(() => _downloadProgress = received / total);
-      });
+      await _engine.initialize(
+        onProgress: (received, total) {
+          if (!mounted || total == null || total <= 0) return;
+          setState(() => _downloadProgress = received / total);
+        },
+      );
       if (mounted) setState(() => _ready = true);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -178,12 +186,14 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         expectedText: _expectedText,
         recognizedText: text,
       );
-      if (mounted) setState(() {
-        _transcript = text;
-        _comparison = comparison;
-        _showTargetText = false;
-        _recordingPath = null;
-      });
+      if (mounted) {
+        setState(() {
+          _transcript = text;
+          _comparison = comparison;
+          _showTargetText = false;
+          _recordingPath = null;
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
@@ -192,41 +202,55 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
-  Future<void> _deleteRecording(String path) =>
-      deleteTasmiRecording(path);
+  Future<void> _deleteRecording(String path) => deleteTasmiRecording(path);
 
   Color _color(TasmiWordMatchKind kind) => switch (kind) {
-        TasmiWordMatchKind.matched => Colors.green.shade700,
-        TasmiWordMatchKind.substituted => Colors.orange.shade800,
-        TasmiWordMatchKind.missing => Theme.of(context).colorScheme.error,
-        TasmiWordMatchKind.extra => Colors.blue.shade700,
-      };
+    TasmiWordMatchKind.matched => Colors.green.shade700,
+    TasmiWordMatchKind.substituted => Colors.orange.shade800,
+    TasmiWordMatchKind.missing => Theme.of(context).colorScheme.error,
+    TasmiWordMatchKind.extra => Colors.blue.shade700,
+  };
 
   Widget _comparisonCard() {
     final result = _comparison;
     if (result == null) return const SizedBox.shrink();
-    final uncertain = result.similarity < 0.60 ||
-        result.recognizedWordCount < 3;
+    final uncertain =
+        result.similarity < 0.60 || result.recognizedWordCount < 3;
     final matched = result.words
-        .where((w) => w.kind == TasmiWordMatchKind.matched).length;
+        .where((w) => w.kind == TasmiWordMatchKind.matched)
+        .length;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(_tasmiText(context, 'المطابقة النصية التقديرية', 'Estimated text match'),
-                style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              _tasmiText(
+                context,
+                'المطابقة النصية التقديرية',
+                'Estimated text match',
+              ),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Text(
-              uncertain ? _tasmiText(context, 'غير متأكد — أعد التسجيل.', 'Uncertain — please record again.') : '${(result.similarity * 100).round()}%',
+              uncertain
+                  ? _tasmiText(
+                      context,
+                      'غير متأكد — أعد التسجيل.',
+                      'Uncertain — please record again.',
+                    )
+                  : '${(result.similarity * 100).round()}%',
               style: Theme.of(context).textTheme.headlineMedium,
             ),
-            Text(_tasmiText(
-              context,
-              'متطابق: $matched · استبدال: ${result.substitutions} · سقط: ${result.omissions} · زائد: ${result.additions}',
-              'Matched: $matched · Substitutions: ${result.substitutions} · Omissions: ${result.omissions} · Extra: ${result.additions}',
-            )),
+            Text(
+              _tasmiText(
+                context,
+                'متطابق: $matched · استبدال: ${result.substitutions} · سقط: ${result.omissions} · زائد: ${result.additions}',
+                'Matched: $matched · Substitutions: ${result.substitutions} · Omissions: ${result.omissions} · Extra: ${result.additions}',
+              ),
+            ),
             const SizedBox(height: 12),
             Wrap(
               textDirection: TextDirection.rtl,
@@ -235,7 +259,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               children: result.words.map((word) {
                 final label = switch (word.kind) {
                   TasmiWordMatchKind.matched => word.expected,
-                  TasmiWordMatchKind.substituted => '${word.expected} ← ${word.recognized}',
+                  TasmiWordMatchKind.substituted =>
+                    '${word.expected} ← ${word.recognized}',
                   TasmiWordMatchKind.missing => '${word.expected} · سقطت',
                   TasmiWordMatchKind.extra => '${word.recognized} · زائدة',
                 };
@@ -255,13 +280,21 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   Widget build(BuildContext context) {
     if (_loadingAyahs) {
       return Scaffold(
-        appBar: AppBar(title: Text(_tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'))),
+        appBar: AppBar(
+          title: Text(
+            _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
+          ),
+        ),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
     final count = _ayahs.length;
     return Scaffold(
-      appBar: AppBar(title: Text(_tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'))),
+      appBar: AppBar(
+        title: Text(
+          _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
+        ),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -271,47 +304,94 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('${widget.surahName} · ${widget.surahNumber}',
-                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    '${widget.surahName} · ${widget.surahNumber}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
-                  Text(_tasmiText(context, 'حدّد الآيات التي ستسمّعها من حفظك.', 'Choose the ayahs you will recite from memory.')),
+                  Text(
+                    _tasmiText(
+                      context,
+                      'حدّد الآيات التي ستسمّعها من حفظك.',
+                      'Choose the ayahs you will recite from memory.',
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
                     initialValue: _startAyah,
-                    decoration: InputDecoration(labelText: _tasmiText(context, 'من الآية', 'From ayah')),
-                    items: List.generate(count, (i) => DropdownMenuItem(value: i + 1, child: Text('${i + 1}'))),
-                    onChanged: _recording || _recognizing ? null : (v) => setState(() {
-                      _startAyah = v;
-                      if (v != null && (_endAyah == null || _endAyah! < v)) _endAyah = v;
-                      _comparison = null;
-                    }),
+                    decoration: InputDecoration(
+                      labelText: _tasmiText(context, 'من الآية', 'From ayah'),
+                    ),
+                    items: List.generate(
+                      count,
+                      (i) => DropdownMenuItem(
+                        value: i + 1,
+                        child: Text('${i + 1}'),
+                      ),
+                    ),
+                    onChanged: _recording || _recognizing
+                        ? null
+                        : (v) => setState(() {
+                            _startAyah = v;
+                            if (v != null &&
+                                (_endAyah == null || _endAyah! < v)) {
+                              _endAyah = v;
+                            }
+                            _comparison = null;
+                          }),
                   ),
                   const SizedBox(height: 10),
                   DropdownButtonFormField<int>(
-                    value: _endAyah,
-                    decoration: InputDecoration(labelText: _tasmiText(context, 'إلى الآية', 'To ayah')),
-                    items: List.generate(count - (_startAyah ?? 1) + 1,
-                      (i) => DropdownMenuItem(value: (_startAyah ?? 1) + i, child: Text('${(_startAyah ?? 1) + i}'))),
-                    onChanged: _recording || _recognizing ? null : (v) => setState(() {
-                      _endAyah = v;
-                      _comparison = null;
-                    }),
+                    initialValue: _endAyah,
+                    decoration: InputDecoration(
+                      labelText: _tasmiText(context, 'إلى الآية', 'To ayah'),
+                    ),
+                    items: List.generate(
+                      count - (_startAyah ?? 1) + 1,
+                      (i) => DropdownMenuItem(
+                        value: (_startAyah ?? 1) + i,
+                        child: Text('${(_startAyah ?? 1) + i}'),
+                      ),
+                    ),
+                    onChanged: _recording || _recognizing
+                        ? null
+                        : (v) => setState(() {
+                            _endAyah = v;
+                            _comparison = null;
+                          }),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: () => setState(() => _showTargetText = !_showTargetText),
-                    icon: Icon(_showTargetText ? Icons.visibility_off : Icons.visibility),
-                    label: Text(_showTargetText
-                        ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
-                        : _tasmiText(context, 'إظهار النص للمراجعة', 'Reveal passage for review')),
+                    onPressed: () =>
+                        setState(() => _showTargetText = !_showTargetText),
+                    icon: Icon(
+                      _showTargetText ? Icons.visibility_off : Icons.visibility,
+                    ),
+                    label: Text(
+                      _showTargetText
+                          ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
+                          : _tasmiText(
+                              context,
+                              'إظهار النص للمراجعة',
+                              'Reveal passage for review',
+                            ),
+                    ),
                   ),
                   if (_showTargetText)
-                    Text(_expectedText, textDirection: TextDirection.rtl,
+                    Text(
+                      _expectedText,
+                      textDirection: TextDirection.rtl,
                       textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 2))
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(height: 2),
+                    )
                   else
                     Text(
-                      _tasmiText(context, 'النص مخفي حتى تتمكن من التسميع من حفظك.', 'The passage is hidden so you can recite from memory.'),
+                      _tasmiText(
+                        context,
+                        'النص مخفي حتى تتمكن من التسميع من حفظك.',
+                        'The passage is hidden so you can recite from memory.',
+                      ),
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
@@ -326,12 +406,28 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(_tasmiText(context, 'محرك التعرف المحلي', 'On-device recognition engine'),
-                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    _tasmiText(
+                      context,
+                      'محرك التعرف المحلي',
+                      'On-device recognition engine',
+                    ),
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 6),
-                  Text(_ready
-                      ? _tasmiText(context, 'المحرك جاهز ويعمل دون إنترنت.', 'Engine ready; works offline.')
-                      : _tasmiText(context, 'تنزيل أولي لنموذج التعرف (نحو 36 ميغابايت).', 'Initial model download (about 36 MB).')),
+                  Text(
+                    _ready
+                        ? _tasmiText(
+                            context,
+                            'المحرك جاهز ويعمل دون إنترنت.',
+                            'Engine ready; works offline.',
+                          )
+                        : _tasmiText(
+                            context,
+                            'تنزيل أولي لنموذج التعرف (نحو 36 ميغابايت).',
+                            'Initial model download (about 36 MB).',
+                          ),
+                  ),
                   if (_preparing) ...[
                     const SizedBox(height: 10),
                     LinearProgressIndicator(value: _downloadProgress),
@@ -340,11 +436,21 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                   OutlinedButton.icon(
                     onPressed: _preparing || _ready ? null : _prepareEngine,
                     icon: const Icon(Icons.download_for_offline_outlined),
-                    label: Text(_preparing
-                        ? _tasmiText(context, 'جارٍ تجهيز المحرك…', 'Preparing engine…')
-                        : _ready
-                            ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
-                            : _tasmiText(context, 'تنزيل وتجهيز المحرك', 'Download and prepare engine')),
+                    label: Text(
+                      _preparing
+                          ? _tasmiText(
+                              context,
+                              'جارٍ تجهيز المحرك…',
+                              'Preparing engine…',
+                            )
+                          : _ready
+                          ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
+                          : _tasmiText(
+                              context,
+                              'تنزيل وتجهيز المحرك',
+                              'Download and prepare engine',
+                            ),
+                    ),
                   ),
                 ],
               ),
@@ -352,13 +458,25 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: !_ready || _recognizing ? null : (_recording ? _stopAndAnalyze : _startRecording),
+            onPressed: !_ready || _recognizing
+                ? null
+                : (_recording ? _stopAndAnalyze : _startRecording),
             icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
-            label: Text(_recording
-                ? _tasmiText(context, 'إنهاء التسميع ومراجعته', 'Stop and review')
-                : _recognizing
-                    ? _tasmiText(context, 'جارٍ تحليل التلاوة…', 'Analyzing recitation…')
-                    : _tasmiText(context, 'ابدأ التسميع', 'Start recitation')),
+            label: Text(
+              _recording
+                  ? _tasmiText(
+                      context,
+                      'إنهاء التسميع ومراجعته',
+                      'Stop and review',
+                    )
+                  : _recognizing
+                  ? _tasmiText(
+                      context,
+                      'جارٍ تحليل التلاوة…',
+                      'Analyzing recitation…',
+                    )
+                  : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
+            ),
           ),
           if (_recognizing) ...[
             const SizedBox(height: 12),
@@ -372,12 +490,22 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(_tasmiText(context, 'النص الذي تعرّف عليه المحرك', 'Recognized transcript'),
-                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(
+                      _tasmiText(
+                        context,
+                        'النص الذي تعرّف عليه المحرك',
+                        'Recognized transcript',
+                      ),
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     const SizedBox(height: 8),
-                    SelectableText(_transcript!, textDirection: TextDirection.rtl,
-                        textAlign: TextAlign.right,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(height: 1.8)),
+                    SelectableText(
+                      _transcript!,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      style: Theme.of(context).textTheme.bodyLarge
+                          ?.copyWith(height: 1.8),
+                    ),
                   ],
                 ),
               ),

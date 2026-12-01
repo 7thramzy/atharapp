@@ -45,11 +45,11 @@ Roles:
 - admin: create campaigns, view history, broadcast to all opted-in devices, or target one Firebase Auth UID.
 - notification_manager: create broadcasts to all opted-in devices and view history; individual targeting is denied by Firestore rules.
 
-The client-side role check only controls the interface. Firestore rules enforce roles on every campaign read/create.
+The admin notification entry is hidden in Settings unless the current signed-in, non-anonymous Firebase user has the admin or notification_manager custom claim. The admin route also validates claims after login. The client-side role check only controls the interface. Firestore rules enforce roles on every campaign read/create.
 
-## Opt-in and delivery
+## First-launch permission and delivery
 
-Users must explicitly enable remote announcements. The app then creates an anonymous Firebase Auth identity, requests OS notification permission, and writes the FCM token to a SHA-256-named Firestore document owned by that UID. Opt-out disables the preference and registered devices.
+On the first app launch, Athaar requests OS notification permission after the initial screen is rendered. If permission is granted, the app creates an anonymous Firebase Auth identity, enables admin announcements, and writes the FCM token to a SHA-256-named Firestore document owned by that UID. If permission is denied, no token is registered; the app records that the first-launch prompt was handled and does not repeatedly prompt on later launches. Users can enable notifications later from the device's app settings and the Athaar notification settings screen. Opt-out disables the preference and registered devices. Local morning/evening reminders remain separately controlled by the user.
 
 The worker sends in batches of at most 500 and enforces a 10,000-device campaign ceiling. Invalid tokens are removed. FCM accepted/failed counts do not prove device delivery or reading.
 

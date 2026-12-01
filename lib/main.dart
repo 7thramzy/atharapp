@@ -10,6 +10,7 @@ import 'package:athaar/core/firebase/athaar_firebase.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
+import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
@@ -50,6 +51,11 @@ Future<void> main() async {
       child: const AthaarApp(),
     ),
   );
+
+  // Ask only after the first real app frame is on screen.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_requestNotificationsOnFirstLaunch(database));
+  });
 }
 
 /// Imports the bundled, checksum-verified Quran dataset once per dataset version.
@@ -91,12 +97,76 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
     if (response.statusCode != 200) {
       throw FormatException('OpenDua returned HTTP ${response.statusCode}.');
     }
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes))
-        as Map<String, dynamic>;
+    final decoded =
+        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
     await store.importOpenDuaCatalogue(decoded);
     await database.saveMetadata(key: 'opendua_version', value: version);
   } catch (error) {
     // Keep startup available offline; retry the import on the next launch.
-    debugPrint('OpenDua import deferred until an internet connection is available: $error');
+    debugPrint(
+      'OpenDua import deferred until an internet connection is available: $error',
+    );
   }
+}
+
+/// Ask once after the first frame. Later launches restore the registration
+/// silently, without showing another OS permission dialog.
+Future<void> _requestNotificationsOnFirstLaunch(AppDatabase database) =>
+    handleFirstLaunchNotificationPermission(database);
+
+@visibleForTesting
+Future<void> handleFirstLaunchNotificationPermission(
+  AppDatabase database, {
+  bool? pushReady,
+  Future<bool> Function()? requestPushPermission,
+  Future<bool> Function()? hasPushPermission,
+  Future<bool> Function()? registerPushIfGranted,
+  Future<bool> Function()? requestLocalPermission,
+}) async {
+  const handledKey = 'notifications.startupPermissionHandled.v1';
+  const prefsKey = 'notifications.preferences.v1';
+  final isPushReady = pushReady ?? AthaarPushNotifications.isReady;
+
+  Map<String, dynamic> preferences = <String, dynamic>{};
+  try {
+    final raw = await database.readMetadata(prefsKey);
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        preferences = Map<String, dynamic>.from(decoded);
+      }
+    }
+  } catch (_) {
+    // Ignore corrupted local preference JSON and continue safely.
+  }
+
+  final handled = await database.readMetadata(handledKey) == 'true';
+  if (handled) {
+    if (isPushReady && preferences['adminBroadcastsEnabled'] == true) {
+      await (registerPushIfGranted ??
+          AthaarPushNotifications.registerIfPermissionGranted)();
+    }
+    return;
+  }
+
+  bool permissionGranted;
+  if (isPushReady) {
+    final registered =
+        await (requestPushPermission ??
+            AthaarPushNotifications.requestPermissionAndEnableBroadcast)();
+    permissionGranted =
+        registered ||
+        await (hasPushPermission ??
+            AthaarPushNotifications.hasNotificationPermission)();
+  } else {
+    // Offline / unconfigured Firebase fallback: request local notification
+    // permission once so the prompt never repeats on future launches.
+    permissionGranted =
+        await (requestLocalPermission ??
+            AthaarNotifications.requestPermission)();
+  }
+
+  preferences['adminBroadcastsEnabled'] = permissionGranted;
+  await database.saveMetadata(key: prefsKey, value: jsonEncode(preferences));
+  await database.saveMetadata(key: handledKey, value: 'true');
 }

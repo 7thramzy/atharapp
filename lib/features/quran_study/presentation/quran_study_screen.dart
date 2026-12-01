@@ -1130,7 +1130,11 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen> {
           title: Text(_studyText(context, 'دراسة الآية', 'Study this ayah')),
           actions: [
             IconButton(
-              tooltip: _studyText(context, 'التسميع التلقائي', 'Automatic tasmee'),
+              tooltip: _studyText(
+                context,
+                'التسميع التلقائي',
+                'Automatic tasmee',
+              ),
               icon: const Icon(Icons.mic_none_rounded),
               onPressed: () {
                 Navigator.of(context).push(

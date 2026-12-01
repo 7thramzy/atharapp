@@ -23,6 +23,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _adminBroadcastsEnabled = false;
   bool _pushReady = false;
   bool _busy = false;
+  bool _permissionDenied = false;
   String? _message;
 
   @override
@@ -36,8 +37,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final ready = await AthaarPushNotifications.initialize();
     if (mounted) {
       setState(() => _pushReady = ready);
-      if (ready && _adminBroadcastsEnabled) {
-        unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
+      if (ready &&
+          _adminBroadcastsEnabled &&
+          !AthaarPushNotifications.isBroadcastEnabled) {
+        unawaited(AthaarPushNotifications.registerIfPermissionGranted());
       }
     }
   }
@@ -64,8 +67,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           minute: (value['eveningMinute'] as int?) ?? 0,
         );
       });
-      if (_adminBroadcastsEnabled && _pushReady) {
-        unawaited(AthaarPushNotifications.setBroadcastEnabled(true));
+      if (_adminBroadcastsEnabled &&
+          _pushReady &&
+          !AthaarPushNotifications.isBroadcastEnabled) {
+        unawaited(AthaarPushNotifications.registerIfPermissionGranted());
       }
     } catch (_) {
       // Invalid local preference data is ignored; defaults remain safe.
@@ -89,21 +94,34 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     });
   }
 
+  Future<void> _openAppSettings() async {
+    final opened = await AthaarNotifications.openAppSettings();
+    if (!opened && mounted) {
+      setState(() {
+        _message = 'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
+      });
+    }
+  }
+
   Future<void> _apply() async {
     setState(() {
       _busy = true;
+      _permissionDenied = false;
       _message = null;
     });
     try {
       final anyEnabled = _morningEnabled || _eveningEnabled;
+      // The OS permission is requested once during first launch. This
+      // screen only checks the existing permission and never prompts again.
       final granted = anyEnabled
-          ? await AthaarNotifications.requestPermission()
+          ? await AthaarNotifications.hasPermission()
           : true;
       if (!granted) {
-        setState(
-          () => _message =
-              'لم يتم منح إذن الإشعارات. يمكنك تفعيله من إعدادات الجهاز.',
-        );
+        setState(() {
+          _permissionDenied = true;
+          _message =
+              'لم يتم منح إذن الإشعارات. يمكنك تفعيله من إعدادات الجهاز.';
+        });
         return;
       }
       if (_morningEnabled) {
@@ -128,19 +146,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       } else {
         await AthaarNotifications.cancel(4102);
       }
-      if (_adminBroadcastsEnabled) {
-        if (!_pushReady) {
-          throw StateError('خدمة Firebase غير مهيأة لهذا الإصدار بعد.');
-        }
-        final subscribed = await AthaarPushNotifications.setBroadcastEnabled(
-          true,
-        );
-        if (!subscribed) {
-          throw StateError('لم يتم منح إذن استقبال الإعلانات على هذا الجهاز.');
-        }
-      } else if (_pushReady) {
-        await AthaarPushNotifications.setBroadcastEnabled(false);
-      }
       await ref
           .read(appDatabaseProvider)
           .saveMetadata(
@@ -155,8 +160,29 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               'adminBroadcastsEnabled': _adminBroadcastsEnabled,
             }),
           );
+
+      String resultMessage = 'تم تحديث تذكيرات هذا الجهاز.';
+      if (_adminBroadcastsEnabled) {
+        if (!_pushReady) {
+          resultMessage = 'تم حفظ التذكيرات المحلية، وخدمة الإعلانات غير مهيأة لهذا الإصدار بعد.';
+        } else {
+          final status =
+              await AthaarPushNotifications.setBroadcastEnabledDetailed(true);
+          if (status == PushBroadcastUpdateStatus.permissionDenied) {
+            if (mounted) {
+              setState(() => _permissionDenied = true);
+            }
+            resultMessage = 'تم حفظ التذكيرات المحلية، لكن إذن استقبال الإعلانات غير ممنوح في إعدادات الجهاز.';
+          } else if (status == PushBroadcastUpdateStatus.unavailable) {
+            resultMessage = 'تم حفظ التذكيرات المحلية، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
+          }
+        }
+      } else if (_pushReady) {
+        await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+      }
+
       if (mounted) {
-        setState(() => _message = 'تم تحديث تذكيرات هذا الجهاز.');
+        setState(() => _message = resultMessage);
       }
     } catch (error) {
       if (mounted) {
@@ -253,6 +279,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         if (_message != null) ...[
           const SizedBox(height: 12),
           Text(_message!, textAlign: TextAlign.center),
+        ],
+        if (_permissionDenied) ...[
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _openAppSettings,
+            icon: const Icon(Icons.settings_outlined),
+            label: const Text('فتح إعدادات الإشعارات'),
+          ),
         ],
         const SizedBox(height: 24),
         const Divider(),

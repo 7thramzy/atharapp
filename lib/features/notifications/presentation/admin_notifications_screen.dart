@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/firebase/athaar_firebase.dart';
+import 'package:athaar/core/notifications/notification_admin_access.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -25,6 +26,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   String _audience = 'all_opted_in';
   bool _checking = true;
   bool _authorized = false;
+  bool _isAdmin = false;
   bool _busy = false;
   bool _supported = true;
   bool _configurationMissing = false;
@@ -46,11 +48,12 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     super.dispose();
   }
 
-  Future<bool> _hasAdminRole(User user) async {
+  Future<({bool canManage, bool isAdmin})> _fetchRoles(User user) async {
     final token = await user.getIdTokenResult(true);
-    final roles = token.claims?['roles'];
-    return roles is List &&
-        (roles.contains('admin') || roles.contains('notification_manager'));
+    final claims = token.claims;
+    final roles = claims?['roles'];
+    final isAdmin = roles is List && roles.contains('admin');
+    return (canManage: canManageNotificationUi(claims), isAdmin: isAdmin);
   }
 
   Future<void> _checkSession() async {
@@ -82,19 +85,26 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         return;
       }
       final user = FirebaseAuth.instance.currentUser;
-      final allowed =
-          user != null && !user.isAnonymous && await _hasAdminRole(user);
+      final roles = user != null && !user.isAnonymous
+          ? await _fetchRoles(user)
+          : (canManage: false, isAdmin: false);
       if (!mounted) {
         return;
       }
 
       setState(() {
-        _authorized = allowed;
+        _authorized = roles.canManage;
+        _isAdmin = roles.isAdmin;
+        if (!_isAdmin && _audience == 'user') {
+          _audience = 'all_opted_in';
+        }
         _checking = false;
       });
-      if (allowed) {
+      if (roles.canManage) {
         await _loadCampaigns();
-        await _loadRecipients();
+        if (roles.isAdmin) {
+          await _loadRecipients();
+        }
       }
     } catch (_) {
       if (mounted) {
@@ -116,16 +126,25 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         email: _email.text.trim(),
         password: _password.text,
       );
-      if (!await _hasAdminRole(credential.user!)) {
+      final roles = await _fetchRoles(credential.user!);
+      if (!roles.canManage) {
         await FirebaseAuth.instance.signOut();
         throw StateError('هذا الحساب لا يملك صلاحية إدارة الإشعارات.');
       }
       if (!mounted) {
         return;
       }
-      setState(() => _authorized = true);
+      setState(() {
+        _authorized = true;
+        _isAdmin = roles.isAdmin;
+        if (!_isAdmin && _audience == 'user') {
+          _audience = 'all_opted_in';
+        }
+      });
       await _loadCampaigns();
-      await _loadRecipients();
+      if (roles.isAdmin) {
+        await _loadRecipients();
+      }
     } on FirebaseAuthException catch (error) {
       if (mounted) {
         setState(() => _error = _authError(error.code));
@@ -175,12 +194,18 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   Future<void> _loadRecipients() async {
     try {
       final snapshot = await FirebaseFirestore.instance
-          .collection('notificationRecipients').orderBy('label').limit(500).get();
+          .collection('notificationRecipients')
+          .orderBy('label')
+          .limit(500)
+          .get();
       if (!mounted) {
         return;
       }
-      setState(() => _recipients = snapshot.docs
-          .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()}).toList());
+      setState(
+        () => _recipients = snapshot.docs
+            .map((doc) => <String, dynamic>{'uid': doc.id, ...doc.data()})
+            .toList(),
+      );
     } catch (error) {
       if (mounted) {
         setState(() => _error = 'تعذر تحميل قائمة المستخدمين: $error');
@@ -199,8 +224,14 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         title: const Text('إلغاء الحملة؟'),
         content: const Text('لن تُرسل هذه الحملة إذا بقيت في قائمة الانتظار.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('رجوع')),
-          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('إلغاء الحملة')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('رجوع'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إلغاء الحملة'),
+          ),
         ],
       ),
     );
@@ -208,9 +239,21 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       return;
     }
     try {
-      await FirebaseFirestore.instance.collection('notificationCampaigns').doc(id).update({
-        'status': 'cancelled', 'cancelledAt': FieldValue.serverTimestamp(),
-      });
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null || user.isAnonymous) {
+        throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
+      }
+      final roles = await _fetchRoles(user);
+      if (!roles.canManage) {
+        throw StateError('انتهت صلاحية إدارة الإشعارات لهذا الحساب.');
+      }
+      await FirebaseFirestore.instance
+          .collection('notificationCampaigns')
+          .doc(id)
+          .update({
+            'status': 'cancelled',
+            'cancelledAt': FieldValue.serverTimestamp(),
+          });
       await _loadCampaigns();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -239,13 +282,20 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       _error = null;
     });
     try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null || user.isAnonymous) {
+        throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
+      }
+      final roles = await _fetchRoles(user);
+      if (!roles.canManage) {
+        throw StateError('انتهت صلاحية إدارة الإشعارات لهذا الحساب.');
+      }
+      if (_audience == 'user' && !roles.isAdmin) {
+        throw StateError('استهداف مستخدم محدد متاح للمشرف العام فقط.');
+      }
       final audience = _audience == 'user'
           ? {'type': 'user', 'uid': _targetUid!}
           : {'type': 'all_opted_in'};
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null) {
-        throw StateError('انتهت جلسة الإدارة. سجّل الدخول مجدداً.');
-      }
       await FirebaseFirestore.instance.collection('notificationCampaigns').add({
         'title': _title.text.trim(),
         'body': _body.text.trim(),
@@ -428,12 +478,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             labelText: 'الجمهور',
             border: OutlineInputBorder(),
           ),
-          items: const [
-            DropdownMenuItem(
+          items: [
+            const DropdownMenuItem(
               value: 'all_opted_in',
               child: Text('كل الأجهزة التي وافقت على الاستقبال'),
             ),
-            DropdownMenuItem(value: 'user', child: Text('مستخدم محدد')),
+            if (_isAdmin)
+              const DropdownMenuItem(value: 'user', child: Text('مستخدم محدد')),
           ],
           onChanged: _busy
               ? null
@@ -444,15 +495,31 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           DropdownButtonFormField<String>(
             initialValue: _targetUid,
             isExpanded: true,
-            decoration: const InputDecoration(labelText: 'اختر المستخدم', border: OutlineInputBorder()),
+            decoration: const InputDecoration(
+              labelText: 'اختر المستخدم',
+              border: OutlineInputBorder(),
+            ),
             items: _recipients.map((recipient) {
               final uid = recipient['uid'] as String;
-              return DropdownMenuItem(value: uid, child: Text(recipient['label']?.toString() ?? uid, overflow: TextOverflow.ellipsis));
+              return DropdownMenuItem(
+                value: uid,
+                child: Text(
+                  recipient['label']?.toString() ?? uid,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              );
             }).toList(),
-            onChanged: _busy ? null : (value) => setState(() => _targetUid = value),
+            onChanged: _busy
+                ? null
+                : (value) => setState(() => _targetUid = value),
           ),
           if (_recipients.isEmpty)
-            const Padding(padding: EdgeInsets.only(top: 6), child: Text('لا توجد حسابات لديها أجهزة وافقت على استقبال الإشعارات بعد.')),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'لا توجد حسابات لديها أجهزة وافقت على استقبال الإشعارات بعد.',
+              ),
+            ),
         ],
         const SizedBox(height: 12),
         FilledButton.icon(
@@ -500,7 +567,13 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                 'أخفق: ${item['failedAtFcm'] ?? 0}',
               ),
               isThreeLine: true,
-              trailing: item['status'] == 'queued' ? IconButton(tooltip: 'إلغاء الحملة', onPressed: () => _cancelCampaign(item), icon: const Icon(Icons.cancel_outlined)) : const Icon(Icons.notifications_active_outlined),
+              trailing: item['status'] == 'queued'
+                  ? IconButton(
+                      tooltip: 'إلغاء الحملة',
+                      onPressed: () => _cancelCampaign(item),
+                      icon: const Icon(Icons.cancel_outlined),
+                    )
+                  : const Icon(Icons.notifications_active_outlined),
             ),
           ),
         ),

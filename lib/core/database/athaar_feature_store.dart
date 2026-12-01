@@ -380,7 +380,9 @@ class AthaarFeatureStore {
         counts['entries'] != 267 ||
         decoded['entries'] is! List ||
         decoded['chapters'] is! List) {
-      throw const FormatException('Unsupported OpenDua catalogue version or shape.');
+      throw const FormatException(
+        'Unsupported OpenDua catalogue version or shape.',
+      );
     }
 
     const categoryNames = <String, String>{
@@ -422,8 +424,8 @@ class AthaarFeatureStore {
         final chapter = chapters[entry['chapterId']];
         final chapterTitle = chapter?['title']?.toString() ?? 'أذكار متنوعة';
         final sourceNumber = entry['sourceReference']?.toString() ?? '';
-        final source = 'حصن المسلم، $chapterTitle' +
-            (sourceNumber.isEmpty ? '' : ' — رقم $sourceNumber');
+        final source =
+            'حصن المسلم، $chapterTitle${sourceNumber.isEmpty ? '' : ' — رقم $sourceNumber'}';
         final entryId = entry['id']?.toString() ?? '';
         if (entryId.isEmpty) continue;
 
@@ -433,16 +435,21 @@ class AthaarFeatureStore {
         );
 
         final legacyId = 'opendua-$entryId';
-        final legacyMetadata = await db.customSelect(
-          'SELECT is_favorite FROM adhkar_item_metadata WHERE item_id = ?',
-          variables: [Variable.withString(legacyId)],
-        ).get();
-        final legacyFavorite = legacyMetadata.isNotEmpty &&
+        final legacyMetadata = await db
+            .customSelect(
+              'SELECT is_favorite FROM adhkar_item_metadata WHERE item_id = ?',
+              variables: [Variable.withString(legacyId)],
+            )
+            .get();
+        final legacyFavorite =
+            legacyMetadata.isNotEmpty &&
             legacyMetadata.first.read<int>('is_favorite') == 1;
-        final legacyProgress = await db.customSelect(
-          'SELECT local_date, count, updated_at FROM adhkar_progress WHERE item_id = ?',
-          variables: [Variable.withString(legacyId)],
-        ).get();
+        final legacyProgress = await db
+            .customSelect(
+              'SELECT local_date, count, updated_at FROM adhkar_progress WHERE item_id = ?',
+              variables: [Variable.withString(legacyId)],
+            )
+            .get();
 
         final recitations = <Map<String, Object?>>[];
         void collectRecitationItems(Object? stepsValue, String variationId) {
@@ -528,7 +535,11 @@ class AthaarFeatureStore {
                  source_version=excluded.source_version,
                  sort_order=excluded.sort_order,
                  review_status=excluded.review_status''',
-            [itemId, sourceOrder + itemIndex, itemIndex == 0 && legacyFavorite ? 1 : 0],
+            [
+              itemId,
+              sourceOrder + itemIndex,
+              itemIndex == 0 && legacyFavorite ? 1 : 0,
+            ],
           );
           if (itemIndex == 0) {
             for (final progress in legacyProgress) {
@@ -550,10 +561,9 @@ class AthaarFeatureStore {
           imported++;
         }
         // Remove the former combined record after migrating its progress/favorite.
-        await db.customStatement(
-          'DELETE FROM adhkar_items WHERE id = ?',
-          [legacyId],
-        );
+        await db.customStatement('DELETE FROM adhkar_items WHERE id = ?', [
+          legacyId,
+        ]);
       }
     });
 
