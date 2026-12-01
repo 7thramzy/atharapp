@@ -125,3 +125,54 @@ The API policy expressly discourages scraping/mirroring the live API and points 
 4. Quranpedia changes endpoint documentation linked from the API docs: https://api.quranpedia.net/ (Changes / delta sync section)
 
 **Limitations:** The gzip content files were not downloaded or inspected for this review. No content schema, exact book metadata, complete word alignment or text accuracy claim is made. The dossier is a source-rights and feasibility review, not a scholarly endorsement or legal opinion.
+
+
+## 9. Compact default tafsir strategy for Athaar
+
+The product requirement is **one compact tafsir that provides a useful default explanation across the Qur'an**, with additional tafsir books offered as optional user-initiated downloads. Athaar should not bundle the 147-book catalogue or the 897.7 MB aggregate archive.
+
+### Recommended candidate: Tafsir al-Jalalayn
+
+The current official dump catalogue lists:
+- Book ID: `272`
+- File: `tafsir-book-272.json.gz`
+- Compressed size: **838 KB**
+- Catalogue description: one per-book file containing that book's content for Quran ayahs.
+- Quranpedia's book record describes Tafsir al-Jalalayn as concise and brief in expression, and records the authors as Jalal al-Din al-Mahalli and Jalal al-Din al-Suyuti. The record displays Dar al-Hadith, Cairo, first edition, 1422 AH / 2001 CE.
+
+This is the most suitable **current technical candidate** for the small preinstalled baseline: the underlying work is classical, its style is explicitly described as concise, and the official Quranpedia dataset license permits in-app use of the classical tafsir data. It is smaller than the alternative full-corpus candidates listed below.
+
+### Important comparison and rights boundary
+
+| Candidate | Official compressed size | Current decision |
+|---|---:|---|
+| Tafsir al-Jalalayn, book 272 | 838 KB | Preferred compact bundled candidate, subject to edition/source and coverage validation |
+| Al-Tafsir al-Muyassar, book 2012 | 616 KB | Do not assume the classical-works permission covers it; the book record identifies King Fahd Complex as author/rightsholder. Obtain an explicit resource-level permission/terms decision |
+| Al-Mukhtasar fi Tafsir al-Quran, book 2003 | 581 KB | Smaller, but book record identifies Tafsir Center for Quranic Studies as author and publisher; obtain explicit resource-level permission before bundling |
+| Al-Muntakhab fi Tafsir al-Quran, book 10 | 595 KB | Contemporary multi-author/publisher record; do not treat as cleared by the classical-works license |
+
+The fact that a candidate is smaller does not make it the better licensed choice. For now, use book 272 as the preferred rights-compatible candidate, not as a final content approval.
+
+### Required checks before it becomes the bundled default
+
+1. Obtain the exact `tafsir-book-272.json.gz` file from the official versioned dump and verify its SHA-256 against that version's manifest.
+2. Inspect its actual records and confirm coverage of the canonical Quran reference: every expected surah/ayah key must be present and unique, with no incorrect coordinate joins. Record missing/empty interpretation entries separately; do not silently claim full per-ayah coverage if any are absent.
+3. Compare a representative sample (beginning, middle and end of surahs, long/short passages, and known edge cases) against the Quranpedia text view and the named edition.
+4. Resolve the precise status of the 2001 Dar al-Hadith edition's editorial contribution. The Quranpedia data license covers classical tafsir works and Quranpedia's digitization/verification, but the book record identifies a modern publisher/edition; obtain written clarification from Quranpedia if the bundled file contains protected modern editorial matter beyond the classical source text.
+5. Have qualified reviewers check a representative sample for text accuracy and explanatory suitability before marking it reviewed.
+6. Bundle only after all checks pass. Keep the source/version/author/edition and any applicable notice in Athaar's About / Sources view.
+
+**Important:** The web documentation provides the catalogue size and states the per-book dump format covers Quran ayahs, but the gzip payload was not inspected in this review. This dossier does not claim that all 6,236 ayahs already have a non-empty al-Jalalayn record.
+
+### Delivery model for all other tafsir editions
+
+- The app installer contains only the one approved compact default tafsir.
+- Additional editions appear in an in-app “Download tafsir” catalogue, with name, author, language, edition, compressed/estimated download size, source, licence, and device-storage estimate.
+- A user starts each download explicitly. The app downloads only the selected resource from an approved source, verifies checksum/version, imports it atomically, and makes it available offline.
+- Provide pause/retry, progress, deletion per edition, and a clear “available offline” state. Deleting a downloaded tafsir must not delete notes, bookmarks, or reading progress.
+- Do not expose a download action for blocked, withdrawn, or rights-unclear books. A book being present in the public catalogue is not sufficient approval.
+- If a resource is online-only under its exact terms, show it as online-only rather than offering an offline download.
+- Keep the core Quran reader and default tafsir available without network regardless of the download catalogue or update service.
+
+The 147-book / 897.7 MB library is an optional catalogue, not part of the Athaar installer. Each book must be individually approved before it can be offered as a downloadable offline pack.
+
