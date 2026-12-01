@@ -198,13 +198,16 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> initializeDefaults() async {
     await transaction(() async {
-      await into(localSettings).insertOnConflictUpdate(
-        const LocalSettingsCompanion(
-          id: Value(1),
-          locale: Value('ar'),
-          themeMode: Value('system'),
-        ),
-      );
+      final existingSettings = await getLocalSettings();
+      if (existingSettings == null) {
+        await into(localSettings).insert(
+          const LocalSettingsCompanion(
+            id: Value(1),
+            locale: Value('ar'),
+            themeMode: Value('system'),
+          ),
+        );
+      }
       final existingPosition = await getReadingPosition();
       if (existingPosition == null) {
         await into(readingPositions).insert(
