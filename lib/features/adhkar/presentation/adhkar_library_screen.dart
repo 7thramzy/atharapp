@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/features/adhkar/data/adhkar_library_repository.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -26,11 +26,17 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
     unawaited(_load());
   }
 
+  bool _seeded = false;
+
   Future<void> _load() async {
     try {
-      final store = ref.read(athaarFeatureStoreProvider);
-      final items = await store.listAdhkar();
-      final categories = await store.listAdhkarCategories();
+      final repo = ref.read(adhkarLibraryRepositoryProvider);
+      if (!_seeded) {
+        await repo.ensureCuratedLibrarySeeded();
+        _seeded = true;
+      }
+      final items = await repo.listAdhkar();
+      final categories = await repo.listCategories();
       if (!mounted) {
         return;
       }
@@ -50,12 +56,12 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
   }
 
   Future<void> _increment(String id) async {
-    await ref.read(athaarFeatureStoreProvider).incrementAdhkar(id);
+    await ref.read(adhkarLibraryRepositoryProvider).increment(id);
     await _load();
   }
 
   Future<void> _favorite(String id) async {
-    await ref.read(athaarFeatureStoreProvider).toggleAdhkarFavorite(id);
+    await ref.read(adhkarLibraryRepositoryProvider).toggleFavorite(id);
     await _load();
   }
 
@@ -135,8 +141,8 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
     if (values == null) return;
     try {
       await ref
-          .read(athaarFeatureStoreProvider)
-          .createAdhkarItem(
+          .read(adhkarLibraryRepositoryProvider)
+          .createPersonalAdhkar(
             textArabic: values.$1,
             targetCount: values.$2,
             sourceReference: values.$3,
