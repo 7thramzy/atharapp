@@ -31,7 +31,7 @@ python3 -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v
 python3 tooling/content/tafsir/validate_quranpedia_tafsir.py \
   --file /path/to/tafsir-book-272.json.gz \
   --book-id 272 \
-  --dump-version 2026-12-01 \
+  --dump-version 2026-11-30 \
   --expected-sha256 <64-hex-sha-from-official-manifest>
 ```
 
