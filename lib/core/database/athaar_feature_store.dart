@@ -413,15 +413,19 @@ class AthaarFeatureStore {
     await db.transaction(() async {
       final coreRows = await db
           .customSelect(
-            "SELECT id, text_ar FROM adhkar_items WHERE id LIKE 'core-%'",
+            "SELECT id, category_id, text_ar FROM adhkar_items WHERE id LIKE 'core-%'",
           )
           .get();
       final coreIdBySourceKey = <String, String>{};
-      final coreIdByText = <String, String>{};
+      final coreIdsByText = <String, List<Map<String, String>>>{};
       for (final row in coreRows) {
         final coreId = row.read<String>('id');
+        final categoryId = row.read<String>('category_id');
         final textAr = row.read<String>('text_ar').trim();
-        coreIdByText.putIfAbsent(textAr, () => coreId);
+        coreIdsByText.putIfAbsent(textAr, () => <Map<String, String>>[]).add({
+          'id': coreId,
+          'categoryId': categoryId,
+        });
         final entryIndex = coreId.indexOf('entry-');
         if (entryIndex != -1) {
           coreIdBySourceKey.putIfAbsent(
@@ -430,6 +434,17 @@ class AthaarFeatureStore {
           );
         }
       }
+
+      // OpenDua groups several of Athaar's curated categories together.
+      // Text fallback is permitted only when it resolves to one unique core
+      // entry inside the incoming chapter's compatible category group.
+      const coreCategoriesByOpenDuaTag = <String, Set<String>>{
+        'morning-and-evening': {'morning', 'evening'},
+        'sleep-and-waking': {'sleep', 'waking'},
+        'prayer-and-the-masjid': {'after_prayer', 'masjid'},
+        'food-and-drink': {'food'},
+        'travel': {'travel'},
+      };
 
       for (final rawEntry in decoded['entries'] as List) {
         if (rawEntry is! Map<String, dynamic>) continue;
@@ -538,8 +553,18 @@ class AthaarFeatureStore {
           final sourceKey = itemId.startsWith('opendua-')
               ? itemId.substring('opendua-'.length)
               : itemId;
+          final sourceMatch = coreIdBySourceKey[sourceKey];
+          final compatibleCategories =
+              coreCategoriesByOpenDuaTag[tag] ?? const <String>{};
+          final textCandidates = (coreIdsByText[text] ?? const [])
+              .where(
+                (candidate) =>
+                    compatibleCategories.contains(candidate['categoryId']),
+              )
+              .toList();
           final matchingCoreId =
-              coreIdBySourceKey[sourceKey] ?? coreIdByText[text];
+              sourceMatch ??
+              (textCandidates.length == 1 ? textCandidates.single['id'] : null);
           if (matchingCoreId != null) {
             final existingFav = await db
                 .customSelect(
