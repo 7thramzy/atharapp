@@ -218,6 +218,53 @@ void main() {
     }
 
     test(
+      'seed migration does not merge ambiguous text shared across core categories',
+      () async {
+        final morningEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
+          (entry) => entry.categoryId == 'morning',
+        );
+        await database.customStatement(
+          '''INSERT INTO adhkar_items(
+               id, category_id, text_ar, target_count, source_reference,
+               source_verified, created_at
+             ) VALUES(?, ?, ?, 1, 'test fixture', 0, '2026-12-02T00:00:00Z')''',
+          [
+            'core-test-evening-collision',
+            'evening',
+            morningEntry.textAr,
+          ],
+        );
+        await database.customStatement(
+          '''INSERT INTO adhkar_items(
+               id, category_id, text_ar, target_count, source_reference,
+               source_verified, created_at
+             ) VALUES(?, ?, ?, 1, 'legacy test fixture', 0, '2026-12-02T00:00:00Z')''',
+          [
+            'opendua-test-ambiguous',
+            'opendua-morning-and-evening',
+            morningEntry.textAr,
+          ],
+        );
+
+        await repository.ensureCuratedLibrarySeeded();
+
+        final legacyRows = await database
+            .customSelect(
+              'SELECT id FROM adhkar_items WHERE id = ?',
+              variables: [
+                Variable.withString('opendua-test-ambiguous'),
+              ],
+            )
+            .get();
+        expect(
+          legacyRows,
+          hasLength(1),
+          reason: 'An ambiguous cross-category text match must not be migrated.',
+        );
+      },
+    );
+
+    test(
       'curated seed + importOpenDuaCatalogue avoids duplicates and preserves progress',
       () async {
         await repository.ensureCuratedLibrarySeeded();
