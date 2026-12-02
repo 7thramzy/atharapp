@@ -25,7 +25,8 @@ Future<void> main() async {
 
   // Android/iOS background playback uses one app-scoped just_audio player.
   // Desktop and Web retain their existing foreground playback implementation.
-  final supportsBackgroundAudio = !kIsWeb &&
+  final supportsBackgroundAudio =
+      !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
   if (supportsBackgroundAudio) {

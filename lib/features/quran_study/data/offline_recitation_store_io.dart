@@ -108,6 +108,7 @@ class OfflineRecitationStore {
     }
     return totalBytes;
   }
+
   Future<List<String>> downloadedEditions() async {
     final base = await _supportDirectory();
     final root = Directory(
@@ -230,8 +231,8 @@ class OfflineRecitationStore {
     final savedBitrateAtStart = await partialMetadata.exists()
         ? int.tryParse((await partialMetadata.readAsString()).trim())
         : null;
-    final orderedBitrates = savedBitrateAtStart != null &&
-            _bitrates.contains(savedBitrateAtStart)
+    final orderedBitrates =
+        savedBitrateAtStart != null && _bitrates.contains(savedBitrateAtStart)
         ? <int>[
             savedBitrateAtStart,
             ..._bitrates.where((bitrate) => bitrate != savedBitrateAtStart),
@@ -258,7 +259,10 @@ class OfflineRecitationStore {
             await partialMetadata.delete();
           }
           if (!await partial.exists()) {
-            await partialMetadata.writeAsString(bitrate.toString(), flush: true);
+            await partialMetadata.writeAsString(
+              bitrate.toString(),
+              flush: true,
+            );
           }
           final existingBytes = await partial.exists()
               ? await partial.length()
@@ -270,9 +274,9 @@ class OfflineRecitationStore {
             request.headers['Range'] = 'bytes=$existingBytes-';
           }
 
-          final response = await _client.send(request).timeout(
-            const Duration(seconds: 30),
-          );
+          final response = await _client
+              .send(request)
+              .timeout(const Duration(seconds: 30));
 
           if (response.statusCode == 404) {
             await response.stream.drain<void>();

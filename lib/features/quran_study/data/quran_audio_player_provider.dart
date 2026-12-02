@@ -17,7 +17,8 @@ final quranAudioPlayerProvider = Provider<AudioPlayer>((ref) {
   // Stop playback on incoming calls/interruption and when headphones are
   // unplugged. Do not auto-resume after an interruption: the user stays in
   // control of resuming Quran playback.
-  final isMobile = !kIsWeb &&
+  final isMobile =
+      !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
   if (isMobile) {
@@ -33,10 +34,11 @@ final quranAudioPlayerProvider = Provider<AudioPlayer>((ref) {
           subscriptions.add(noisySubscription);
         }
 
-        final interruptionSubscription =
-            session.interruptionEventStream.listen((event) {
-          if (event.begin) unawaited(player.pause());
-        });
+        final interruptionSubscription = session.interruptionEventStream.listen(
+          (event) {
+            if (event.begin) unawaited(player.pause());
+          },
+        );
         if (disposed) {
           unawaited(interruptionSubscription.cancel());
         } else {
@@ -57,7 +59,6 @@ final quranAudioPlayerProvider = Provider<AudioPlayer>((ref) {
   });
   return player;
 });
-
 
 /// One private recitation store for the lifetime of the root ProviderScope.
 ///

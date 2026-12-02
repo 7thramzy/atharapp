@@ -1192,7 +1192,11 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                       _downloadingWholeQuran
                           ? '$_offlineProgress / 114'
                           : _currentDownloadProgress == null
-                          ? _studyText(context, 'جارٍ تنزيل السورة', 'Downloading surah')
+                          ? _studyText(
+                              context,
+                              'جارٍ تنزيل السورة',
+                              'Downloading surah',
+                            )
                           : '${(_currentDownloadProgress! * 100).round()}%',
                       textAlign: TextAlign.center,
                     ),
