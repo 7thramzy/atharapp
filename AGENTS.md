@@ -19,6 +19,7 @@ Before changing anything, read:
 11. docs/ROADMAP.md
 12. docs/STATUS.md
 13. docs/STARTER_AUDIT.md
+14. docs/engineering/APPROVED_PRODUCT_AUDIT_AND_EXECUTION_PLAN.md
 
 Read the issue being implemented and its linked handoff file as well.
 
