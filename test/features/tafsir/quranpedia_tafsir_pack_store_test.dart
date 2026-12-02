@@ -305,8 +305,7 @@ void main() {
           206,
           contentLength: secondHalf.length,
           headers: {
-            'content-range':
-                'bytes $split-${bytes.length - 1}/${bytes.length}',
+            'content-range': 'bytes $split-${bytes.length - 1}/${bytes.length}',
           },
           request: request,
         );
@@ -331,10 +330,7 @@ void main() {
       await firstHalfWritten.future;
       cancellation.cancel();
 
-      await expectLater(
-        pending,
-        throwsA(isA<TafsirPackDownloadCancelled>()),
-      );
+      await expectLater(pending, throwsA(isA<TafsirPackDownloadCancelled>()));
 
       final versionDirectory = Directory(
         '${sandbox.path}${Platform.pathSeparator}athaar_tafsir_packs${Platform.pathSeparator}272',

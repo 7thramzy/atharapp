@@ -424,8 +424,11 @@ class QuranpediaTafsirPackStore {
     if (await partial.exists() && await metadataFile.exists()) {
       try {
         final decoded = jsonDecode(await metadataFile.readAsString());
-        metadataMatches = decoded is Map &&
-            identity.entries.every((entry) => decoded[entry.key] == entry.value);
+        metadataMatches =
+            decoded is Map &&
+            identity.entries.every(
+              (entry) => decoded[entry.key] == entry.value,
+            );
       } catch (_) {
         metadataMatches = false;
       }
