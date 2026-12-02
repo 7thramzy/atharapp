@@ -627,6 +627,52 @@ void main() {
       },
     );
 
+    test(
+      'cancelled before starting sends no request and preserves resumable data',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([1, 2, 3]);
+        final metadata = File('${partial.path}.meta');
+        await metadata.writeAsString('64');
+
+        var requests = 0;
+        final client = MockClient((request) async {
+          requests++;
+          return http.Response.bytes([4, 5], 200);
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+        final cancellation = OfflineRecitationDownloadCancellation()..cancel();
+
+        await expectLater(
+          store.downloadSurah(
+            edition: 'ar.husary',
+            surah: 1,
+            cancellation: cancellation,
+          ),
+          throwsA(isA<OfflineRecitationDownloadCancelled>()),
+        );
+
+        expect(requests, 0);
+        expect(await partial.readAsBytes(), [1, 2, 3]);
+        expect(await metadata.readAsString(), '64');
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
     test('resumes the bitrate recorded with an interrupted partial', () async {
       final editionDir = Directory(
         '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
