@@ -9,6 +9,7 @@
 - Added `just_audio_background`, `audio_service`, and `audio_session` dependencies.
 - Initialized a background media channel and speech-oriented audio session on Android/iOS only.
 - Moved the Quran `AudioPlayer` into a non-auto-dispose Riverpod provider so navigating away from the study screen no longer disposes the player.
+- The offline recitation store and HTTP client now live in the root Riverpod container. Leaving `QuranStudyScreen` no longer closes an in-flight download; the client closes when the app-level provider container is disposed.
 - Added `MediaItem` metadata to streamed ayah, ayah-range, and locally downloaded surah sources.
 - Added Android wake-lock/foreground-media permissions, AudioService/MediaButton declarations, and changed the existing custom MainActivity to extend `AudioServiceActivity` while preserving its notification-settings method channel.
 - Added iOS `UIBackgroundModes = audio`.
