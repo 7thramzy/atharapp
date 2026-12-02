@@ -411,6 +411,38 @@ class AthaarFeatureStore {
     var imported = 0;
 
     await db.transaction(() async {
+      final coreRows = await db
+          .customSelect(
+            "SELECT id, category_id, text_ar FROM adhkar_items WHERE id LIKE 'core-%'",
+          )
+          .get();
+      final coreIdBySourceKey = <String, String>{};
+      final coreIdsByText = <String, List<Map<String, String>>>{};
+      for (final row in coreRows) {
+        final coreId = row.read<String>('id');
+        final categoryId = row.read<String>('category_id');
+        final textAr = row.read<String>('text_ar').trim();
+        coreIdsByText.putIfAbsent(textAr, () => <Map<String, String>>[]).add({
+          'id': coreId,
+          'categoryId': categoryId,
+        });
+        final entryIndex = coreId.indexOf('entry-');
+        if (entryIndex != -1) {
+          coreIdBySourceKey.putIfAbsent(
+            coreId.substring(entryIndex),
+            () => coreId,
+          );
+        }
+      }
+
+      const coreCategoriesByOpenDuaTag = <String, Set<String>>{
+        'morning-and-evening': {'morning', 'evening'},
+        'sleep-and-waking': {'sleep', 'waking'},
+        'prayer-and-the-masjid': {'after_prayer', 'masjid'},
+        'food-and-drink': {'food'},
+        'travel': {'travel'},
+      };
+
       for (final rawEntry in decoded['entries'] as List) {
         if (rawEntry is! Map<String, dynamic>) continue;
         final entry = rawEntry;
@@ -515,6 +547,62 @@ class AthaarFeatureStore {
           final text = recitation['text']! as String;
           final targetCount = recitation['count']! as int;
           final itemIndex = recitation['index']! as int;
+          final sourceKey = itemId.startsWith('opendua-')
+              ? itemId.substring('opendua-'.length)
+              : itemId;
+          final sourceMatch = coreIdBySourceKey[sourceKey];
+          final compatibleCategories =
+              coreCategoriesByOpenDuaTag[tag] ?? const <String>{};
+          final textCandidates = (coreIdsByText[text] ?? const [])
+              .where(
+                (candidate) =>
+                    compatibleCategories.contains(candidate['categoryId']),
+              )
+              .toList();
+          final matchingCoreId =
+              sourceMatch ??
+              (textCandidates.length == 1 ? textCandidates.single['id'] : null);
+          if (matchingCoreId != null) {
+            final existingFav = await db
+                .customSelect(
+                  'SELECT is_favorite FROM adhkar_item_metadata WHERE item_id = ?',
+                  variables: [Variable.withString(itemId)],
+                )
+                .get();
+            if (existingFav.isNotEmpty &&
+                existingFav.first.read<int>('is_favorite') == 1) {
+              await db.customStatement(
+                'UPDATE adhkar_item_metadata SET is_favorite = 1 WHERE item_id = ?',
+                [matchingCoreId],
+              );
+            }
+            final existingProgress = await db
+                .customSelect(
+                  'SELECT local_date, count, updated_at FROM adhkar_progress WHERE item_id = ?',
+                  variables: [Variable.withString(itemId)],
+                )
+                .get();
+            for (final progress in existingProgress) {
+              await db.customStatement(
+                '''INSERT INTO adhkar_progress(item_id, local_date, count, updated_at)
+                   VALUES(?, ?, ?, ?)
+                   ON CONFLICT(item_id, local_date) DO UPDATE SET
+                     count=MAX(count, excluded.count),
+                     updated_at=excluded.updated_at''',
+                [
+                  matchingCoreId,
+                  progress.read<String>('local_date'),
+                  progress.read<int>('count'),
+                  progress.read<String>('updated_at'),
+                ],
+              );
+            }
+            await db.customStatement('DELETE FROM adhkar_items WHERE id = ?', [
+              itemId,
+            ]);
+            imported++;
+            continue;
+          }
           final sourceOrder = (int.tryParse(sourceNumber) ?? 9999) * 100;
           await db.customStatement(
             '''INSERT INTO adhkar_items(id, category_id, text_ar, target_count, source_reference, source_verified, created_at)
