@@ -36,11 +36,11 @@ class AthaarShareCardService {
     final metadata = <String>[
       if (subtitle != null && subtitle.trim().isNotEmpty) subtitle.trim(),
       if (reciter != null && reciter.trim().isNotEmpty)
-        'القارئ: ' + reciter.trim(),
+        'القارئ: ${reciter.trim()}',
       if (source != null && source.trim().isNotEmpty)
-        'مصدر النص: ' + source.trim(),
+        'مصدر النص: ${source.trim()}',
       if (translationSource != null && translationSource.trim().isNotEmpty)
-        'مصدر الترجمة / التفسير: ' + translationSource.trim(),
+        'مصدر الترجمة / التفسير: ${translationSource.trim()}',
     ].join('\n');
     final metadataPainter = _textPainter(
       metadata,
@@ -140,8 +140,8 @@ class AthaarShareCardService {
           throw StateError('Could not encode share card image.');
         }
         final fileName =
-            'athaar-share-' + DateTime.now().microsecondsSinceEpoch.toString() + '.png';
-        return platform.createShareCardFile(
+            'athaar-share-${DateTime.now().microsecondsSinceEpoch}.png';
+        return await platform.createShareCardFile(
           bytes.buffer.asUint8List(),
           fileName,
         );
