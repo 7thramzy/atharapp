@@ -234,7 +234,7 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<ShareCardTheme>(
-                  value: _theme,
+                  initialValue: _theme,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'تصميم البطاقة',
