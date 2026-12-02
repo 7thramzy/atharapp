@@ -1,4 +1,5 @@
 import 'package:athaar/features/adhkar/presentation/adhkar_library_screen.dart';
+import 'package:athaar/features/audio_capture/audio_capture_screen.dart';
 import 'package:athaar/features/backup/presentation/backup_restore_screen.dart';
 import 'package:athaar/features/home/presentation/home_screen.dart';
 import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
@@ -60,6 +61,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/audio-capture',
+        name: 'audio-capture',
+        builder: (context, state) => const AudioCaptureScreen(),
       ),
       GoRoute(
         path: '/notifications',
