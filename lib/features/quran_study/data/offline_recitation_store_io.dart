@@ -188,7 +188,11 @@ class OfflineRecitationStore {
         'Content-Range length ($chunkLength) does not match Content-Length ($contentLength).',
       );
     }
-    if (totalRaw == '*') return null;
+    if (totalRaw == '*') {
+      throw const FormatException(
+        'Content-Range must include the complete representation length.',
+      );
+    }
     final total = int.tryParse(totalRaw);
     if (total == null || total <= end) {
       throw FormatException('Invalid Content-Range total in: $raw.');
