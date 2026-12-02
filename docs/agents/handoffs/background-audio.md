@@ -16,7 +16,7 @@
 - Player provider pauses playback when the system reports an interruption or a headset route becomes noisy. It intentionally does not auto-resume after an interruption.
 - Resumable MP3 partials now keep a sibling `.part.meta` file identifying the bitrate URL. A retry prioritizes the recorded bitrate, legacy partials without metadata are discarded, and different bitrates cannot be concatenated.
 - Added 30-second timeouts for response headers and streamed chunks. A transient stream timeout retains the partial and bitrate metadata so the next user retry can resume.
-- Added user cancellation for a single-surah or full-Quran download using an abortable HTTP request. Cancellation retains the `.part` file and bitrate sidecar for a later retry; incomplete files are not listed as downloaded. Added a regression test confirming cancellation before request start makes no network request and preserves resumable state.
+- Added user cancellation for a single-surah or full-Quran download using an abortable HTTP request. Cancellation retains the `.part` file and bitrate sidecar for a later retry; incomplete files are not listed as downloaded. Regression tests cover cancellation before request start and during a streamed response, including preservation of the resumable partial and bitrate metadata.
 - Added tests for legacy partial invalidation and resuming the exact saved bitrate.
 
 ## Preserved boundaries
