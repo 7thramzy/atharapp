@@ -194,8 +194,18 @@ class OfflineRecitationStore {
     final partial = File('${target.path}.part');
     final partialMetadata = File('${target.path}.part.meta');
     Object? lastError;
+    final savedBitrateAtStart = await partialMetadata.exists()
+        ? int.tryParse((await partialMetadata.readAsString()).trim())
+        : null;
+    final orderedBitrates = savedBitrateAtStart != null &&
+            _bitrates.contains(savedBitrateAtStart)
+        ? <int>[
+            savedBitrateAtStart,
+            ..._bitrates.where((bitrate) => bitrate != savedBitrateAtStart),
+          ]
+        : _bitrates;
 
-    for (final bitrate in _bitrates) {
+    for (final bitrate in orderedBitrates) {
       final uri = Uri.https(
         'cdn.islamic.network',
         '/quran/audio-surah/$bitrate/$safeEdition/$surah.mp3',
