@@ -450,10 +450,23 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     }
   }
 
+  bool _isPlayingOfflineDownload({required String edition, int? surah}) {
+    final tag = _audioPlayer.sequenceState.currentSource?.tag;
+    if (tag is! MediaItem) return false;
+    final editionPrefix = 'offline:$edition:';
+    if (!tag.id.startsWith(editionPrefix)) return false;
+    return surah == null || tag.id == '$editionPrefix$surah';
+  }
+
   Future<void> _deleteCurrentSurahDownload() async {
     final reciter = _selectedReciter;
     if (reciter == null) return;
-    await _audioPlayer.stop();
+    if (_isPlayingOfflineDownload(
+      edition: reciter.identifier,
+      surah: widget.surahNumber,
+    )) {
+      await _audioPlayer.stop();
+    }
     await _offlineStore.deleteSurah(
       edition: reciter.identifier,
       surah: widget.surahNumber,
@@ -490,7 +503,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       ),
     );
     if (confirmed != true) return;
-    await _audioPlayer.stop();
+    if (_isPlayingOfflineDownload(edition: reciter.identifier)) {
+      await _audioPlayer.stop();
+    }
     await _offlineStore.deleteAllForEdition(reciter.identifier);
     await _refreshOfflineSurahs();
   }
