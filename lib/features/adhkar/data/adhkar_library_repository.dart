@@ -79,19 +79,48 @@ class AdhkarLibraryRepository {
         final legacyOpenDuaId = entryIndex != -1
             ? 'opendua-${entry.id.substring(entryIndex)}'
             : '';
-        final duplicateRows = await _store.db
+        final duplicateIds = <String>{};
+        final exactLegacyRows = await _store.db
             .customSelect(
-              '''SELECT id FROM adhkar_items
-                 WHERE id LIKE 'opendua-%'
-                   AND (id = ? OR TRIM(text_ar) = ?)''',
-              variables: [
-                Variable.withString(legacyOpenDuaId),
-                Variable.withString(entry.textAr.trim()),
-              ],
+              "SELECT id FROM adhkar_items WHERE id = ?",
+              variables: [Variable.withString(legacyOpenDuaId)],
             )
             .get();
-        for (final dup in duplicateRows) {
-          final dupId = dup.read<String>('id');
+        duplicateIds.addAll(
+          exactLegacyRows.map((row) => row.read<String>('id')),
+        );
+
+        const legacyCategoryByCoreCategory = <String, String>{
+          'morning': 'opendua-morning-and-evening',
+          'evening': 'opendua-morning-and-evening',
+          'after_prayer': 'opendua-prayer-and-the-masjid',
+          'masjid': 'opendua-prayer-and-the-masjid',
+          'sleep': 'opendua-sleep-and-waking',
+          'waking': 'opendua-sleep-and-waking',
+          'travel': 'opendua-travel',
+          'food': 'opendua-food-and-drink',
+        };
+        final legacyCategoryId = legacyCategoryByCoreCategory[entry.categoryId];
+        if (legacyCategoryId != null) {
+          final sameCategoryTextRows = await _store.db
+              .customSelect(
+                '''SELECT id FROM adhkar_items
+                   WHERE id LIKE 'opendua-%'
+                     AND category_id = ?
+                     AND TRIM(text_ar) = ?''',
+                variables: [
+                  Variable.withString(legacyCategoryId),
+                  Variable.withString(entry.textAr.trim()),
+                ],
+              )
+              .get();
+          // Text is only a fallback when the category-scoped match is unique.
+          if (sameCategoryTextRows.length == 1) {
+            duplicateIds.add(sameCategoryTextRows.single.read<String>('id'));
+          }
+        }
+
+        for (final dupId in duplicateIds) {
           final dupFav = await _store.db
               .customSelect(
                 'SELECT is_favorite FROM adhkar_item_metadata WHERE item_id = ?',
