@@ -111,9 +111,6 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   @override
   Widget build(BuildContext context) {
     final store = ref.read(athaarFeatureStoreProvider);
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    final forwardChevron =
-        isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded;
     return Scaffold(
       appBar: AppBar(
         title: Text(_t(context, 'القرآن الكريم', 'The Quran')),
@@ -130,26 +127,9 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
         ],
       ),
       body: _loading
-          ? AthaarLoadingState(
-              label: _t(context, 'جارٍ تحميل القرآن الكريم...', 'Loading Quran...'),
-            )
+          ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? AthaarEmptyState(
-              title: _t(context, 'تعذر تحميل البيانات', 'Failed to load data'),
-              message: _error!,
-              icon: Icons.error_outline_rounded,
-              action: FilledButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _loading = true;
-                    _error = null;
-                  });
-                  unawaited(_load());
-                },
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(_t(context, 'إعادة المحاولة', 'Retry')),
-              ),
-            )
+          ? Center(child: Text(_error!))
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -205,8 +185,8 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                             ],
                           ),
                         ),
-                        Icon(
-                          forwardChevron,
+                        const Icon(
+                          Icons.chevron_left_rounded,
                           color: Colors.white,
                         ),
                       ],
@@ -221,7 +201,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                     subtitle: Text(
                       'Tanzil Uthmani 1.1 · استئناف آخر موضع محفوظ',
                     ),
-                    trailing: Icon(forwardChevron),
+                    trailing: const Icon(Icons.chevron_left_rounded),
                     onTap: _openDownloadedText,
                   ),
                 ),
@@ -353,6 +333,155 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
             ),
     );
   }
+}
+
+class AdhkarScreen extends ConsumerStatefulWidget {
+  const AdhkarScreen({super.key});
+  @override
+  ConsumerState<AdhkarScreen> createState() => _AdhkarScreenState();
+}
+
+class _AdhkarScreenState extends ConsumerState<AdhkarScreen> {
+  List<Map<String, Object?>> _items = [];
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_load());
+  }
+
+  Future<void> _load() async {
+    final rows = await ref.read(athaarFeatureStoreProvider).listAdhkar();
+    if (mounted) {
+      setState(() => _items = rows);
+    }
+  }
+
+  Future<void> _add() async {
+    final text = TextEditingController();
+    final source = TextEditingController();
+    final target = TextEditingController(text: '33');
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(_t(context, 'إضافة ذكر', 'Add a dhikr')),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: text,
+              maxLines: 3,
+              decoration: InputDecoration(
+                labelText: _t(context, 'نص الذكر', 'Dhikr text'),
+              ),
+            ),
+            TextField(
+              controller: target,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: _t(context, 'العدد المستهدف', 'Target count'),
+              ),
+            ),
+            TextField(
+              controller: source,
+              decoration: InputDecoration(
+                labelText: _t(context, 'المصدر / المرجع', 'Source / reference'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(_t(context, 'إلغاء', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(ctx, [text.text, target.text, source.text]),
+            child: Text(_t(context, 'إضافة', 'Add')),
+          ),
+        ],
+      ),
+    );
+    if (result == null) {
+      return;
+    }
+    await ref
+        .read(athaarFeatureStoreProvider)
+        .createAdhkarItem(
+          textArabic: result[0],
+          targetCount: int.tryParse(result[1]) ?? 0,
+          sourceReference: result[2],
+        );
+    await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(_t(context, 'الأذكار', 'Adhkar'))),
+    floatingActionButton: FloatingActionButton.extended(
+      onPressed: _add,
+      icon: const Icon(Icons.add),
+      label: Text(_t(context, 'إضافة ذكر', 'Add dhikr')),
+    ),
+    body: _items.isEmpty
+        ? Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                _t(
+                  context,
+                  'لا توجد أذكار مضافة بعد. أضف نصاً مع مرجعه حتى لا ننسب ذكراً إلى مصدر غير موثّق.',
+                  'No adhkar added yet. Add wording with its reference so content is not attributed to an unverified source.',
+                ),
+              ),
+            ),
+          )
+        : ListView(
+            padding: const EdgeInsets.all(16),
+            children: _items.map((item) {
+              final count = item['count'] as int;
+              final target = item['target'] as int;
+              return Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        item['text'] as String,
+                        textDirection: TextDirection.rtl,
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(height: 1.8),
+                      ),
+                      const SizedBox(height: 8),
+                      Text('${item['source']}'),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: (count / target).clamp(0.0, 1.0),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('$count / $target'),
+                          FilledButton.tonal(
+                            onPressed: () async {
+                              await ref
+                                  .read(athaarFeatureStoreProvider)
+                                  .incrementAdhkar(item['id'] as String);
+                              await _load();
+                            },
+                            child: Text(_t(context, 'تسبيح +1', '+1')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+  );
 }
 
 class MemorizationScreen extends ConsumerStatefulWidget {

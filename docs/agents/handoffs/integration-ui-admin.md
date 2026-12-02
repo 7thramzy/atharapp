@@ -1,30 +1,33 @@
 # Integration, UI, Settings, About & Admin Notifications — Handoff
 
 **Branch:** `feat/integration/router-settings-about-admin-notifications`  
-**Base:** `origin/main` (`57cccd0`) + stacked updates from PR #71 (`d457b5c`), PR #73 (`da51c1c`), PR #76 (`7640290`)  
-**Role:** Senior Flutter Engineer & Integration Lead
+**Base:** `origin/main` (`57cccd0`) + stacked dependency merges from PR #71 (`d457b5c`), PR #73 (`da51c1c`), PR #76 (`7640290`)  
+**Role:** Integration Lead
 
-## Summary of Changes
+## Dependency & File-Ownership Resolution
 
-1. **Updated Existing Branches (no duplicate PRs created):**
-   - **PR #71 (`feat/backup/local-user-data-backup`, `d457b5c`):** Synced with `main`, aligned `BackupRestoreScreen` with `AthaarPageBody`/`AthaarSectionCard`/`AthaarMessageCard`, guarded clipboard/share calls, and added `test/backup/backup_restore_screen_test.dart`.
-   - **PR #73 (`feat/content/distribution-manifest-policy`, `da51c1c`):** Marked `cairo-ui-font` accurately as `blocked` / unbundled until exact TTF binaries and SIL OFL 1.1 notice are added to `pubspec.yaml`.
-   - **PR #76 (`feat/reminders/local-adhkar-reminders`, `7640290`):** Added weekday selection (`daysOfWeek` + `FilterChip` UI), weekday slot scheduling (`DateTimeComponents.dayOfWeekAndTime` via `AthaarNotifications`), slot cleanup (`0..7`), and platform reboot-reschedule reporting + tests.
+- **PR #71 (`feat/backup/local-user-data-backup`, `d457b5c`):** Open dependency merged into #81 (`BackupRestoreScreen`, `LocalBackupService`).
+- **PR #73 (`feat/content/distribution-manifest-policy`, `da51c1c`):** Open dependency merged into #81 (`kAthaarContentResources`, `ContentDistributionClass`).
+- **PR #76 (`feat/reminders/local-adhkar-reminders`, `7640290`):** Open dependency merged into #81 (`LocalRemindersRepository`, `LocalRemindersScreen`, `AthaarNotifications` weekday support).
+- **PR #77 (`lib/features/mvp/presentation/mvp_screens.dart`):** Reverted `mvp_screens.dart` back to `origin/main` so PR #81 has **zero overlap** with PR #77.
+- **PR #79 (`.github/workflows/flutter-ci.yml`):** Untouched by PR #81 (**zero overlap**).
+- **PR #80 (`lib/main.dart`, `pubspec.yaml` audio bootstrap):** `pubspec.yaml` is untouched; `lib/main.dart` only adds post-frame `_rescheduleLocalReminders` inside `addPostFrameCallback`, preserving clean merge compatibility with PR #80's top-of-`main()` `JustAudioBackground.init`/`AudioSession` bootstrap.
 
-2. **Router, Settings, About, Notifications & UI Integration:**
-   - `lib/app/router/app_router.dart`: Wired `/reminders` (`LocalRemindersScreen`) and `/settings/backup` (`BackupRestoreScreen`).
-   - `lib/features/settings/presentation/settings_screen.dart`: Added tiles for local adhkar/wird reminders (`/reminders`) and local backup/restore (`/settings/backup`), preserving accessibility (`backButtonTooltip`, `Icons.arrow_back_rounded`) and download notice invariants.
-   - `lib/features/settings/presentation/about_screen.dart`: Rendered all resources from `kAthaarContentResources` with explicit `ContentDistributionClass` badges (`مضمّن دون إنترنت`, `تنزيل يطلبه المستخدم`, `عبر الإنترنت مع حفظ مؤقت`, `محجوب للتوزيع العام`), licenses, SHA-256, attribution, and limitations.
-   - `lib/features/notifications/presentation/notifications_screen.dart`: Replaced duplicate hardcoded morning/evening reminder toggles with a live summary and navigation link to `LocalRemindersScreen` (`/reminders`) while retaining optional admin broadcast opt-in and legacy `4101`/`4102` cleanup.
-   - `lib/main.dart`: Calls `LocalRemindersRepository.rescheduleEnabled()` post-frame on supported platforms.
-   - `lib/features/mvp/presentation/mvp_screens.dart`: Fixed directional chevrons (`TextDirection.rtl`/`ltr`) and loading/error/retry states in `QuranScreen`, and removed the orphaned unused `AdhkarScreen` class.
+## Integration & Admin Notifications Changes
 
-3. **Admin Notifications Lifecycle & Security:**
-   - `lib/features/notifications/presentation/admin_notifications_screen.dart`: Added injectable `AdminNotificationsGateway`, live notification preview (`معاينة الإشعار`), draft saving/editing/publishing (`مسودة`), scheduled delivery (`مجدول` with future-time validation), status filtering, delivery breakdown (`targetCount`, `acceptedByFcm`, `failedAtFcm`, `errorCode`), and fail-closed admin/notification_manager claim verification.
-   - `firestore.rules` & `worker/notifications/dispatch.mjs`: Added server-side validation for `draft`, `scheduled` (`scheduledFor > request.time`), and `queued` campaigns, plus scheduled due-campaign dispatch using the existing `status + createdAt` composite index.
+- `lib/app/router/app_router.dart`: Wired `/reminders` (`LocalRemindersScreen`) and `/settings/backup` (`BackupRestoreScreen`).
+- `lib/features/settings/presentation/settings_screen.dart`: Wired local adhkar/wird reminders and backup/restore entries while preserving existing accessibility (`Icons.arrow_back_rounded`, `backButtonTooltip`) and download notice invariants.
+- `lib/features/settings/presentation/about_screen.dart`: Consumes `kAthaarContentResources` to display explicit distribution badges (`bundledOffline`, `userDownloadedOffline`, `onlineWithLocalCache`, `blocked`), versions, licenses, SHA-256, attribution, and limitations.
+- `lib/features/notifications/presentation/notifications_screen.dart` & `lib/main.dart`: Replaced duplicate `4101`/`4102` toggles with `LocalRemindersRepository` integration and post-frame `rescheduleEnabled()` on supported platforms.
+- `lib/features/notifications/presentation/admin_notifications_screen.dart`, `firestore.rules`, `worker/notifications/dispatch.mjs`, `worker/notifications/campaign_schedule.mjs`, `worker/notifications/campaign_schedule.test.mjs`: Added `AdminNotificationsGateway`, live preview, draft saving/editing/publishing, future `scheduledFor` scheduling, status filtering, FCM count/error breakdown, cancellation of queued/scheduled campaigns, and fail-closed role enforcement (`admin` / `notification_manager`).
+- **Tests:**
+  - `test/app/athaar_app_test.dart`: Added integrated router + Settings -> Reminders/Backup/Notifications/About navigation test (executed by CI `Widget tests`).
+  - `test/core/notifications/admin_notifications_screen_test.dart`: Added admin panel auth/preview/draft/schedule/cancel/error-code tests (executed by CI `Notification authorization tests`).
+  - `worker/notifications/campaign_schedule.test.mjs`: Node unit tests for queued/scheduled/draft/cancelled dispatch gating and audience validation.
 
 ## Validation
 
 - `node --check worker/notifications/dispatch.mjs`: **passed** (exit code 0).
-- `flutter analyze` / `flutter test`: **Not run locally** (`flutter`/`dart` SDK is not installed on this Windows host); queued for GitHub Actions `Flutter CI` on PRs #71, #73, #76, and this integration PR.
-- Physical-device verification (Android/iOS reboot receivers, live Firebase Auth/Firestore rules emulator, TalkBack/VoiceOver): **Not run**.
+- `node --test worker/notifications/campaign_schedule.test.mjs`: **passed** (4/4 tests passed).
+- `flutter analyze --fatal-infos` and `flutter test`: executed in GitHub Actions `Flutter CI` on PR #81 HEAD.
+- Firebase Local Emulator Suite & physical-device QA (Android/iOS reboot receivers, TalkBack/VoiceOver, live FCM delivery): **Not run locally** (Java/Flutter SDK absent on Windows host).

@@ -158,9 +158,32 @@ void main() {
   });
 
   testWidgets(
-    'supports live preview, draft creation, publishing, scheduling, and cancellation',
+    'restricts single-user targeting to admin role (notification_manager sees all_opted_in only)',
     (tester) async {
-      final fixedNow = DateTime(2026, 12, 2, 12, 0);
+      final gateway = _FakeAdminGateway()
+        ..session = const AdminSessionState(
+          uid: 'manager-1',
+          canManage: true,
+          isAdmin: false,
+        );
+
+      await tester.pumpWidget(wrap(gateway));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.byKey(const ValueKey('admin_audience_dropdown')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('كل الأجهزة التي وافقت على الاستقبال'), findsWidgets);
+      expect(find.text('مستخدم محدد'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'supports live preview, draft edit/publish, scheduling, status filter, error codes, and cancellation',
+    (tester) async {
+      var now = DateTime(2026, 12, 2, 12, 0);
       final gateway = _FakeAdminGateway()
         ..session = const AdminSessionState(
           uid: 'admin-1',
@@ -177,12 +200,53 @@ void main() {
             'acceptedByFcm': 11,
             'failedAtFcm': 1,
           },
+          {
+            'id': 'camp-existing-failed',
+            'title': 'حملة فاشلة',
+            'body': 'تجاوز الحد',
+            'status': 'failed',
+            'targetCount': 5,
+            'acceptedByFcm': 0,
+            'failedAtFcm': 5,
+            'errorCode': 'ADMIN_DAILY_LIMIT_EXCEEDED',
+          },
+          {
+            'id': 'camp-past-draft',
+            'title': 'مسودة قديمة',
+            'body': 'بموعد قديم',
+            'status': 'draft',
+            'audience': {'type': 'all_opted_in'},
+            'scheduledFor': DateTime(2026, 12, 2, 11, 0),
+          },
         ]);
 
-      await tester.pumpWidget(wrap(gateway, clock: () => fixedNow));
+      await tester.pumpWidget(wrap(gateway, clock: () => now));
       await tester.pumpAndSettle();
 
-      // Enter title & body and toggle preview.
+      // Verify delivery breakdown & errorCode rendering.
+      expect(find.textContaining('ADMIN_DAILY_LIMIT_EXCEEDED'), findsOneWidget);
+      expect(find.textContaining('قبلها FCM: 11'), findsOneWidget);
+
+      // Attempting to publish a draft whose scheduled time is in the past fails.
+      final pastDraftCard = find.byKey(const ValueKey('campaign_card_camp-past-draft'));
+      await tester.scrollUntilVisible(pastDraftCard, 200);
+      final publishPastButton = find.descendant(
+        of: pastDraftCard,
+        matching: find.widgetWithText(FilledButton, 'نشر'),
+      );
+      await tester.tap(publishPastButton);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('admin_error_card')), findsOneWidget);
+      expect(
+        gateway.campaigns.firstWhere((c) => c['id'] == 'camp-past-draft')['status'],
+        'draft',
+      );
+
+      // Scroll back to composer, enter title & body, and toggle preview.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('admin_title_field')),
+        -250,
+      );
       await tester.enterText(
         find.byKey(const ValueKey('admin_title_field')),
         'تذكير صيام الإثنين',
@@ -203,23 +267,38 @@ void main() {
       expect(find.text('معاينة الإشعار · أثَر'), findsOneWidget);
       expect(find.text('تذكير صيام الإثنين'), findsWidgets);
 
-      // Save as draft first.
+      // Save as draft first, then edit and publish.
       await tester.tap(find.byKey(const ValueKey('save_draft_button')));
       await tester.pumpAndSettle();
       expect(gateway.campaigns.first['status'], 'draft');
-      expect(find.text('مسودة'), findsWidgets);
 
-      // Publish draft directly from campaign list.
-      final publishDraftButton = find.widgetWithText(FilledButton, 'نشر');
-      await tester.scrollUntilVisible(publishDraftButton, 200);
-      await tester.tap(publishDraftButton);
+      final newDraftCard = find.byKey(
+        ValueKey('campaign_card_${gateway.campaigns.first['id']}'),
+      );
+      await tester.scrollUntilVisible(newDraftCard, 200);
+      await tester.tap(
+        find.descendant(
+          of: newDraftCard,
+          matching: find.widgetWithText(OutlinedButton, 'تعديل'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('admin_title_field')),
+        'تذكير صيام الإثنين المحدّث',
+      );
+      await tester.tap(find.byKey(const ValueKey('publish_campaign_button')));
       await tester.pumpAndSettle();
       expect(gateway.campaigns.first['status'], 'queued');
+      expect(
+        gateway.campaigns.first['title'],
+        'تذكير صيام الإثنين المحدّث',
+      );
 
       // Schedule a new campaign (defaults to +1h in the future).
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_title_field')),
-        -200,
+        -250,
       );
       await tester.enterText(
         find.byKey(const ValueKey('admin_title_field')),
@@ -238,9 +317,16 @@ void main() {
       expect(gateway.campaigns.first['scheduledFor'], isA<DateTime>());
 
       // Cancel the scheduled campaign via confirmation dialog.
-      final cancelButton = find.widgetWithText(OutlinedButton, 'إلغاء الحملة').first;
-      await tester.scrollUntilVisible(cancelButton, 200);
-      await tester.tap(cancelButton);
+      final scheduledCard = find.byKey(
+        ValueKey('campaign_card_${gateway.campaigns.first['id']}'),
+      );
+      await tester.scrollUntilVisible(scheduledCard, 200);
+      await tester.tap(
+        find.descendant(
+          of: scheduledCard,
+          matching: find.widgetWithText(OutlinedButton, 'إلغاء الحملة'),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الحملة'));
       await tester.pumpAndSettle();

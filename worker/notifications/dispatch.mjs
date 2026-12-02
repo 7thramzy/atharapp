@@ -1,6 +1,10 @@
 import { initializeApp, applicationDefault } from "firebase-admin/app";
 import { getFirestore, FieldValue, Timestamp } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import {
+  isCampaignDueForDispatch,
+  isValidAudienceForDispatch,
+} from "./campaign_schedule.mjs";
 
 initializeApp({ credential: applicationDefault(), projectId: process.env.FIREBASE_PROJECT_ID });
 const db = getFirestore();
@@ -30,14 +34,7 @@ async function claim(ref) {
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return false;
-    const status = snap.get("status");
-    const scheduledFor = snap.get("scheduledFor");
-    const isDueScheduled =
-      status === "scheduled" &&
-      scheduledFor &&
-      typeof scheduledFor.toMillis === "function" &&
-      scheduledFor.toMillis() <= Date.now();
-    if (status !== "queued" && !isDueScheduled) return false;
+    if (!isCampaignDueForDispatch(snap.data(), Date.now())) return false;
     tx.update(ref, { status: "sending", startedAt: FieldValue.serverTimestamp() });
     return true;
   });
@@ -46,11 +43,12 @@ async function claim(ref) {
 async function sendCampaign(ref, campaign) {
   let accepted = 0, failed = 0, targetCount = 0, invalid = 0;
   const audience = campaign.audience ?? {};
-  let query = db.collection("pushDevices").where("enabled", "==", true);
-  if (audience.type === "user" && typeof audience.uid === "string") {
-    query = query.where("userUid", "==", audience.uid);
-  } else if (audience.type !== "all_opted_in") {
+  if (!isValidAudienceForDispatch(audience)) {
     throw new Error("INVALID_AUDIENCE");
+  }
+  let query = db.collection("pushDevices").where("enabled", "==", true);
+  if (audience.type === "user") {
+    query = query.where("userUid", "==", audience.uid);
   }
 
   const snapshot = await query.orderBy("__name__").limit(MAX_DEVICES_PER_CAMPAIGN + 1).get();
@@ -106,10 +104,9 @@ const scheduled = await db.collection("notificationCampaigns")
   .get();
 
 const nowMs = Date.now();
-const dueScheduled = scheduled.docs.filter((doc) => {
-  const ts = doc.get("scheduledFor");
-  return ts && typeof ts.toMillis === "function" && ts.toMillis() <= nowMs;
-});
+const dueScheduled = scheduled.docs.filter((doc) =>
+  isCampaignDueForDispatch(doc.data(), nowMs),
+);
 
 const pendingDocs = [...queued.docs, ...dueScheduled].slice(0, MAX_CAMPAIGNS_PER_RUN);
 
