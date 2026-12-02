@@ -14,6 +14,8 @@ class OfflineRecitationStore {
 
   Future<Set<int>> downloadedSurahs(String edition) async => <int>{};
 
+  Future<int> downloadedBytes(String edition) async => 0;
+
   Future<List<String>> downloadedEditions() async => const <String>[];
 
   Future<bool> hasPartialSurah({
@@ -24,6 +26,7 @@ class OfflineRecitationStore {
   Future<String> downloadSurah({
     required String edition,
     required int surah,
+    void Function(int receivedBytes, int? totalBytes)? onProgress,
   }) async {
     throw UnsupportedError(
       'Offline recitation downloads are not available on this platform.',
