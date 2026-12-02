@@ -25,3 +25,5 @@
 ## Revalidation
 
 The PR is rebased onto current main. The earlier run began before PR #80 was merged; run the full PR workflow again on the latest branch head before merging.
+
+- Current main also includes PR #89's full 604-page QCF/Hafs coordinate integrity test; keep the icon changes isolated from that reader/data validation.
