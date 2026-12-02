@@ -83,10 +83,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA="$(cut -d ' ' -f1 apk-sha256.txt)"
-          gh release create v0.2.1-test \
+          TAG="v0.2.1-test-${GITHUB_SHA::7}"
+          gh release create "${TAG}" \
             public-release/Athaar-0.2.1-android-test.apk \
             public-release/SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "Athaar 0.2.1 — Android Device Test" \
+            --title "Athaar 0.2.1 — Android Device Test (${GITHUB_SHA::7})" \
             --prerelease \
-            --notes "Fresh universal Flutter release APK for device testing. Includes ARM64 native code. APK structure, zip alignment, package ID and Android signing were checked in CI. Test/debug signing only; not for Google Play production. SHA-256: ${SHA}"
+            --notes "Fresh universal Flutter release APK built from commit ${GITHUB_SHA}. Includes ARM64 native code. APK structure, zip alignment, package ID and Android signing were checked in CI. Test/debug signing only; not for Google Play production. SHA-256: ${SHA}"
