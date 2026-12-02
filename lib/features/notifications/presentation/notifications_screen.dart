@@ -94,8 +94,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (!opened && mounted) {
       setState(() {
         _isError = true;
-        _message =
-            'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
+        _message = 'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
       });
     }
   }
@@ -137,8 +136,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       var resultError = false;
       if (_adminBroadcastsEnabled) {
         if (!_pushReady) {
-          resultMessage =
-              'تم حفظ التفضيل، وخدمة الإعلانات السحابية غير مهيأة لهذا الإصدار بعد.';
+          resultMessage = 'تم حفظ التفضيل، وخدمة الإعلانات السحابية غير مهيأة لهذا الإصدار بعد.';
         } else {
           final status =
               await AthaarPushNotifications.setBroadcastEnabledDetailed(true);
@@ -150,8 +148,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 'إذن استقبال الإشعارات غير ممنوح في إعدادات الجهاز.';
             resultError = true;
           } else if (status == PushBroadcastUpdateStatus.unavailable) {
-            resultMessage =
-                'تم حفظ التفضيل، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
+            resultMessage = 'تم حفظ التفضيل، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
           }
         }
       } else if (_pushReady) {
@@ -201,8 +198,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           children: [
             const AthaarSectionHeader(
               title: 'تذكيرات الأذكار والورد على هذا الجهاز',
-              subtitle:
-                  'تعمل محلياً دون إنترنت مع تحديد الوقت وأيام الأسبوع وإعادة الجدولة.',
+              subtitle: 'تعمل محلياً دون إنترنت مع تحديد الوقت وأيام الأسبوع وإعادة الجدولة.',
             ),
             AthaarActionTile(
               key: const ValueKey('open_local_reminders_tile'),

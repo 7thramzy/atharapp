@@ -137,7 +137,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(scheduler.scheduledIds, isEmpty);
-    expect(find.byKey(const ValueKey('reminders_feedback_card')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('reminders_feedback_card')),
+      findsOneWidget,
+    );
 
     // Request permission and verify granted status updates.
     await tester.tap(find.byKey(const ValueKey('request_permission_button')));
@@ -155,7 +158,9 @@ void main() {
     // Unselecting Friday schedules the remaining 6 weekday slots.
     scheduler.scheduledIds.clear();
     await tester.tap(
-      find.byKey(const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}')),
+      find.byKey(
+        const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(scheduler.scheduledIds, hasLength(6));

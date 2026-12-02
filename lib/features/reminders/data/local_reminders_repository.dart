@@ -123,11 +123,20 @@ class LocalReminderConfig {
   /// Validates that [days] is non-empty and contains only ISO weekdays 1..7.
   static Set<int> normalizeDaysOfWeek(Set<int> days) {
     if (days.isEmpty) {
-      throw ArgumentError.value(days, 'daysOfWeek', 'Must select at least 1 day.');
+      throw ArgumentError.value(
+        days,
+        'daysOfWeek',
+        'Must select at least 1 day.',
+      );
     }
     for (final day in days) {
       if (day < DateTime.monday || day > DateTime.sunday) {
-        throw RangeError.range(day, DateTime.monday, DateTime.sunday, 'weekday');
+        throw RangeError.range(
+          day,
+          DateTime.monday,
+          DateTime.sunday,
+          'weekday',
+        );
       }
     }
     final sorted = days.toList()..sort();
@@ -297,10 +306,7 @@ class LocalReminderConfig {
 enum ReminderScheduleStatus { applied, permissionDenied, unsupportedPlatform }
 
 class ReminderApplyResult {
-  const ReminderApplyResult({
-    required this.status,
-    required this.reminders,
-  });
+  const ReminderApplyResult({required this.status, required this.reminders});
 
   final ReminderScheduleStatus status;
   final List<LocalReminderConfig> reminders;
@@ -351,8 +357,7 @@ class LocalRemindersRepository {
       titleAr: 'أذكار الصباح',
       bodyAr: 'حان وقت أذكار الصباح. ابدأ يومك بذكر الله.',
       titleEn: 'Morning Adhkar',
-      bodyEn:
-          'Time for your morning adhkar. Start your day with remembrance.',
+      bodyEn: 'Time for your morning adhkar. Start your day with remembrance.',
       hour: 6,
       minute: 0,
       enabled: false,
@@ -419,10 +424,7 @@ class LocalRemindersRepository {
         final map = Map<String, Object?>.from(entry);
         final rawId = map['id'];
         final fallback = rawId is String ? defaultsById[rawId] : null;
-        final config = LocalReminderConfig.tryFromJson(
-          map,
-          fallback: fallback,
-        );
+        final config = LocalReminderConfig.tryFromJson(map, fallback: fallback);
         if (config == null) {
           continue;
         }

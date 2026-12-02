@@ -12,16 +12,14 @@ void main() {
   late LocalBackupService backupService;
 
   Future<void> seedReferenceData(AppDatabase targetDb) async {
-    await targetDb.customStatement(
-      '''INSERT INTO quran_content_manifest(
+    await targetDb.customStatement('''INSERT INTO quran_content_manifest(
            id, source, source_url, edition, version, sha256,
            license_notice, imported_at, surah_count, ayah_count
          ) VALUES(
            1, 'Tanzil', 'https://tanzil.net', 'uthmani', '1.1',
            '0000000000000000000000000000000000000000000000000000000000000000',
            'Tanzil license', '2026-01-01T00:00:00Z', 1, 7
-         )''',
-    );
+         )''');
     await targetDb.customStatement(
       "INSERT INTO quran_surahs(surah_number, name_arabic, name_transliteration, ayah_count) VALUES(1, 'الفاتحة', 'Al-Fatihah', 7)",
     );
@@ -87,14 +85,23 @@ void main() {
 
     expect(decoded['schemaVersion'], 1);
     expect(decoded['exportedAtUtc'], isA<String>());
-    expect(decoded['sha256'], LocalBackupService.calculatePayloadSha256(payload));
+    expect(
+      decoded['sha256'],
+      LocalBackupService.calculatePayloadSha256(payload),
+    );
 
     expect(payload.containsKey('quran_surahs'), isFalse);
     expect(payload.containsKey('quran_ayahs'), isFalse);
     expect(payload.containsKey('quran_content_manifest'), isFalse);
 
-    expect(exported, isNot(contains('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')));
-    expect(exported, isNot(contains('أصبحنا وأصبح الملك لله (OpenDua reference)')));
+    expect(
+      exported,
+      isNot(contains('بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ')),
+    );
+    expect(
+      exported,
+      isNot(contains('أصبحنا وأصبح الملك لله (OpenDua reference)')),
+    );
 
     final exportedAdhkar = payload['adhkar_items'] as List;
     expect(exportedAdhkar, hasLength(1));
@@ -104,59 +111,58 @@ void main() {
     );
   });
 
-  test(
-    'restore recovers settings, bookmarks, notes, memorization, adhkar, and points',
-    () async {
-      await seedUserData();
-      final exported = await backupService.exportBackupJson();
+  test('restore recovers settings, bookmarks, notes, memorization, adhkar, and points', () async {
+    await seedUserData();
+    final exported = await backupService.exportBackupJson();
 
-      final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
-      addTearDown(freshDb.close);
-      await freshDb.initializeDefaults();
-      await seedReferenceData(freshDb);
+    final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(freshDb.close);
+    await freshDb.initializeDefaults();
+    await seedReferenceData(freshDb);
 
-      final freshService = LocalBackupService(freshDb);
-      final freshStore = AthaarFeatureStore(freshDb);
-      final summary = await freshService.restoreBackupJson(exported);
+    final freshService = LocalBackupService(freshDb);
+    final freshStore = AthaarFeatureStore(freshDb);
+    final summary = await freshService.restoreBackupJson(exported);
 
-      expect(summary.bookmarksCount, 1);
-      expect(summary.notesCount, 1);
-      expect(summary.memorizationProgressCount, 3);
-      expect(summary.memorizationSessionsCount, 1);
-      expect(summary.customAdhkarCount, 1);
-      expect(summary.favoriteAdhkarCount, 2);
-      expect(summary.adhkarProgressCount, 2);
-      expect(summary.activityPointsCount, 2);
+    expect(summary.bookmarksCount, 1);
+    expect(summary.notesCount, 1);
+    expect(summary.memorizationProgressCount, 3);
+    expect(summary.memorizationSessionsCount, 1);
+    expect(summary.customAdhkarCount, 1);
+    expect(summary.favoriteAdhkarCount, 2);
+    expect(summary.adhkarProgressCount, 2);
+    expect(summary.activityPointsCount, 2);
 
-      final settings = await freshDb.getLocalSettings();
-      expect(settings?.locale, 'en');
-      expect(settings?.themeMode, 'dark');
+    final settings = await freshDb.getLocalSettings();
+    expect(settings?.locale, 'en');
+    expect(settings?.themeMode, 'dark');
 
-      final position = await freshDb.getReadingPosition();
-      expect(position?.surahNumber, 1);
-      expect(position?.ayahNumber, 5);
-      expect(position?.readingMode, 'hafs_mushaf');
+    final position = await freshDb.getReadingPosition();
+    expect(position?.surahNumber, 1);
+    expect(position?.ayahNumber, 5);
+    expect(position?.readingMode, 'hafs_mushaf');
 
-      final bookmarks = await freshStore.listBookmarks();
-      expect(bookmarks, hasLength(1));
-      expect(bookmarks.single['surah'], 1);
-      expect(bookmarks.single['ayah'], 1);
+    final bookmarks = await freshStore.listBookmarks();
+    expect(bookmarks, hasLength(1));
+    expect(bookmarks.single['surah'], 1);
+    expect(bookmarks.single['ayah'], 1);
 
-      final notes = await freshDb.customSelect('SELECT note FROM quran_notes').get();
-      expect(notes.single.read<String>('note'), 'ملاحظة شخصية');
+    final notes = await freshDb
+        .customSelect('SELECT note FROM quran_notes')
+        .get();
+    expect(notes.single.read<String>('note'), 'ملاحظة شخصية');
 
-      final memSummary = await freshStore.memorizationSummary();
-      expect(memSummary['stable'], 3);
+    final memSummary = await freshStore.memorizationSummary();
+    expect(memSummary['stable'], 3);
 
-      final points = await freshStore.activityPointsSummary();
-      expect(points['points'], 6); // 1 reading + 5 memorization
+    final points = await freshStore.activityPointsSummary();
+    expect(points['points'], 6); // 1 reading + 5 memorization
 
-      final adhkar = await freshStore.listAdhkar();
-      expect(adhkar, hasLength(2));
-      expect(adhkar.every((item) => item['favorite'] == true), isTrue);
-      expect(adhkar.every((item) => item['count'] == 1), isTrue);
-    },
-  );
+    final adhkar = await freshStore.listAdhkar();
+    expect(adhkar, hasLength(2));
+    expect(adhkar.every((item) => item['favorite'] == true), isTrue);
+    expect(adhkar.every((item) => item['count'] == 1), isTrue);
+  });
 
   test('rejects corrupted JSON or mismatched sha256 checksum', () async {
     await seedUserData();
@@ -215,43 +221,49 @@ void main() {
     expect((await store.activityPointsSummary())['points'], 6);
   });
 
-  test('wipeUserData deletes user data and preserves Quran and OpenDua', () async {
-    await seedUserData();
+  test(
+    'wipeUserData deletes user data and preserves Quran and OpenDua',
+    () async {
+      await seedUserData();
 
-    await backupService.wipeUserData();
+      await backupService.wipeUserData();
 
-    final settings = await db.getLocalSettings();
-    expect(settings?.locale, 'ar');
-    expect(settings?.themeMode, 'system');
+      final settings = await db.getLocalSettings();
+      expect(settings?.locale, 'ar');
+      expect(settings?.themeMode, 'system');
 
-    final position = await db.getReadingPosition();
-    expect(position?.surahNumber, 1);
-    expect(position?.ayahNumber, 1);
-    expect(position?.readingMode, 'surah');
+      final position = await db.getReadingPosition();
+      expect(position?.surahNumber, 1);
+      expect(position?.ayahNumber, 1);
+      expect(position?.readingMode, 'surah');
 
-    expect(await store.listBookmarks(), isEmpty);
-    expect(await db.customSelect('SELECT * FROM quran_notes').get(), isEmpty);
-    expect(
-      await db.customSelect('SELECT * FROM memorization_progress').get(),
-      isEmpty,
-    );
-    expect(
-      await db.customSelect('SELECT * FROM memorization_sessions').get(),
-      isEmpty,
-    );
-    expect(await db.customSelect('SELECT * FROM adhkar_progress').get(), isEmpty);
-    expect((await store.activityPointsSummary())['points'], 0);
+      expect(await store.listBookmarks(), isEmpty);
+      expect(await db.customSelect('SELECT * FROM quran_notes').get(), isEmpty);
+      expect(
+        await db.customSelect('SELECT * FROM memorization_progress').get(),
+        isEmpty,
+      );
+      expect(
+        await db.customSelect('SELECT * FROM memorization_sessions').get(),
+        isEmpty,
+      );
+      expect(
+        await db.customSelect('SELECT * FROM adhkar_progress').get(),
+        isEmpty,
+      );
+      expect((await store.activityPointsSummary())['points'], 0);
 
-    // Quran reference data remains intact
-    expect(await store.hasQuranDataset, isTrue);
-    expect(await store.surahCount, 1);
-    expect(await store.ayahCount, 1);
+      // Quran reference data remains intact
+      expect(await store.hasQuranDataset, isTrue);
+      expect(await store.surahCount, 1);
+      expect(await store.ayahCount, 1);
 
-    // Reference OpenDua item remains intact, custom item deleted, favorite reset
-    final remainingAdhkar = await store.listAdhkar();
-    expect(remainingAdhkar, hasLength(1));
-    expect(remainingAdhkar.single['id'], 'opendua-1-default-1');
-    expect(remainingAdhkar.single['favorite'], isFalse);
-    expect(remainingAdhkar.single['count'], 0);
-  });
+      // Reference OpenDua item remains intact, custom item deleted, favorite reset
+      final remainingAdhkar = await store.listAdhkar();
+      expect(remainingAdhkar, hasLength(1));
+      expect(remainingAdhkar.single['id'], 'opendua-1-default-1');
+      expect(remainingAdhkar.single['favorite'], isFalse);
+      expect(remainingAdhkar.single['count'], 0);
+    },
+  );
 }

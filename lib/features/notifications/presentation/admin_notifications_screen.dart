@@ -496,7 +496,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           'scheduled' => 'تمت جدولة الإشعار بنجاح.',
           _ => 'تم نشر الإشعار وإضافته إلى قائمة الإرسال.',
         };
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(msg)));
         await _loadCampaigns();
       }
     } catch (error) {
@@ -558,7 +559,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     final scheduledAt = _parseDateTime(campaign['scheduledFor']);
     if (scheduledAt != null && !scheduledAt.isAfter(_now)) {
       setState(
-        () => _error = 'وقت جدولة المسودة قد مضى؛ حرّر المسودة وحدد موعداً مستقبلياً.',
+        () => _error =
+            'وقت جدولة المسودة قد مضى؛ حرّر المسودة وحدد موعداً مستقبلياً.',
       );
       return;
     }
@@ -689,8 +691,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     'completed_with_errors' =>
       dark ? AthaarColors.darkWarning : AthaarColors.warning,
     'failed' => dark ? const Color(0xFFFF8A80) : AthaarColors.error,
-    'scheduled' || 'queued' || 'sending' =>
-      Theme.of(context).colorScheme.primary,
+    'scheduled' ||
+    'queued' ||
+    'sending' => Theme.of(context).colorScheme.primary,
     _ => Theme.of(context).colorScheme.onSurfaceVariant,
   };
 
@@ -975,7 +978,9 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                           ? Icons.visibility_off_outlined
                           : Icons.visibility_outlined,
                     ),
-                    label: Text(_showPreview ? 'إخفاء المعاينة' : 'معاينة الإشعار'),
+                    label: Text(
+                      _showPreview ? 'إخفاء المعاينة' : 'معاينة الإشعار',
+                    ),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey('save_draft_button'),
@@ -1215,7 +1220,11 @@ class _NotificationPreviewCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.notifications_active, size: 18, color: colors.primary),
+                Icon(
+                  Icons.notifications_active,
+                  size: 18,
+                  color: colors.primary,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'معاينة الإشعار · أثَر',

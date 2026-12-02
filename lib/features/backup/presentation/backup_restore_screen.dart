@@ -52,7 +52,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
   Future<void> _exportBackup() async {
     setState(() => _busy = true);
     try {
-      final json = await ref.read(localBackupServiceProvider).exportBackupJson();
+      final json = await ref
+          .read(localBackupServiceProvider)
+          .exportBackupJson();
       if (!mounted) return;
       setState(() {
         _exportedJson = json;
@@ -104,7 +106,10 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       );
     } catch (e) {
       _setStatus(
-        _t('تعذر فتح مشاركة النظام: $e', 'Unable to open system share sheet: $e'),
+        _t(
+          'تعذر فتح مشاركة النظام: $e',
+          'Unable to open system share sheet: $e',
+        ),
         isError: true,
       );
     }
@@ -116,10 +121,7 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       final text = data?.text?.trim() ?? '';
       if (!mounted) return;
       if (text.isEmpty) {
-        _setStatus(
-          _t('الحافظة فارغة.', 'Clipboard is empty.'),
-          isError: true,
-        );
+        _setStatus(_t('الحافظة فارغة.', 'Clipboard is empty.'), isError: true);
         return;
       }
       setState(() {
@@ -433,7 +435,9 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
                       ),
                       onPressed: _busy ? null : _confirmAndWipeUserData,
                       icon: const Icon(Icons.warning_amber_rounded),
-                      label: Text(_t('تصفير بيانات المستخدم', 'Wipe User Data')),
+                      label: Text(
+                        _t('تصفير بيانات المستخدم', 'Wipe User Data'),
+                      ),
                     ),
                   ],
                 ),

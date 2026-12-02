@@ -43,9 +43,8 @@ void main() {
           ...GlobalMaterialLocalizations.delegates,
         ],
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
           child: child!,
         ),
         home: const BackupRestoreScreen(),
@@ -53,40 +52,46 @@ void main() {
     );
   }
 
-  testWidgets('generates backup JSON, validates empty restore, and wipes data', (
-    tester,
-  ) async {
-    final db = await createDb();
-    addTearDown(db.close);
-    final store = AthaarFeatureStore(db);
-    await store.addBookmark(1, 1);
+  testWidgets(
+    'generates backup JSON, validates empty restore, and wipes data',
+    (tester) async {
+      final db = await createDb();
+      addTearDown(db.close);
+      final store = AthaarFeatureStore(db);
+      await store.addBookmark(1, 1);
 
-    await tester.pumpWidget(wrap(db));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(wrap(db));
+      await tester.pumpAndSettle();
 
-    expect(find.text('النسخ الاحتياطي والاستعادة'), findsOneWidget);
-    expect(find.text('لم تُنشأ نسخة احتياطية في هذه الجلسة بعد.'), findsOneWidget);
+      expect(find.text('النسخ الاحتياطي والاستعادة'), findsOneWidget);
+      expect(
+        find.text('لم تُنشأ نسخة احتياطية في هذه الجلسة بعد.'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const ValueKey('restore_backup_button')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('backup_status_card')), findsOneWidget);
-    expect(
-      find.text('الرجاء لصق نص النسخة الاحتياطية أولاً.'),
-      findsOneWidget,
-    );
+      await tester.tap(find.byKey(const ValueKey('restore_backup_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('backup_status_card')), findsOneWidget);
+      expect(
+        find.text('الرجاء لصق نص النسخة الاحتياطية أولاً.'),
+        findsOneWidget,
+      );
 
-    await tester.tap(find.byKey(const ValueKey('generate_backup_button')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('copy_backup_button')), findsOneWidget);
-    expect(find.byKey(const ValueKey('share_backup_button')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('generate_backup_button')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('copy_backup_button')), findsOneWidget);
+      expect(find.byKey(const ValueKey('share_backup_button')), findsOneWidget);
 
-    await tester.ensureVisible(find.byKey(const ValueKey('wipe_data_button')));
-    await tester.tap(find.byKey(const ValueKey('wipe_data_button')));
-    await tester.pumpAndSettle();
-    expect(find.text('تأكيد تصفير بيانات المستخدم'), findsOneWidget);
-    await tester.tap(find.text('إلغاء'));
-    await tester.pumpAndSettle();
-  });
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('wipe_data_button')),
+      );
+      await tester.tap(find.byKey(const ValueKey('wipe_data_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('تأكيد تصفير بيانات المستخدم'), findsOneWidget);
+      await tester.tap(find.text('إلغاء'));
+      await tester.pumpAndSettle();
+    },
+  );
 
   testWidgets('renders cleanly in English LTR and dark 2.0x text scaling', (
     tester,

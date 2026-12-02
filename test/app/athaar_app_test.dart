@@ -117,7 +117,8 @@ void main() {
         await tester.pumpAndSettle();
 
         final targetRect = tester.getRect(target);
-        final viewport = Offset.zero &
+        final viewport =
+            Offset.zero &
             (tester.view.physicalSize / tester.view.devicePixelRatio);
         expect(
           targetRect.left >= viewport.left &&
@@ -125,12 +126,14 @@ void main() {
               targetRect.right <= viewport.right &&
               targetRect.bottom <= viewport.bottom,
           isTrue,
-          reason: 'The target must be fully inside the test viewport before tapping: $targetRect / $viewport',
+          reason:
+              'The target must be fully inside the test viewport before tapping: $targetRect / $viewport',
         );
 
         await tester.tap(target);
         await tester.pumpAndSettle();
       }
+
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -203,12 +206,10 @@ void main() {
             'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
         };
         expect(
-          find.descendant(
-            of: cardFinder,
-            matching: find.text(expectedBadge),
-          ),
+          find.descendant(of: cardFinder, matching: find.text(expectedBadge)),
           findsOneWidget,
-          reason: 'The About card for ${resource.id} must show its own policy badge.',
+          reason:
+              'The About card for ${resource.id} must show its own policy badge.',
         );
       }
 

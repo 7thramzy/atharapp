@@ -69,34 +69,40 @@ void main() {
       expect(lexical!.isBlocked, isTrue);
     });
 
-    test('never classifies userDownloadedOffline resources as bundledOffline', () {
-      final userDownloaded = kAthaarContentResources
-          .where(
-            (r) =>
-                r.distributionClass ==
-                ContentDistributionClass.userDownloadedOffline,
-          )
-          .toList();
+    test(
+      'never classifies userDownloadedOffline resources as bundledOffline',
+      () {
+        final userDownloaded = kAthaarContentResources
+            .where(
+              (r) =>
+                  r.distributionClass ==
+                  ContentDistributionClass.userDownloadedOffline,
+            )
+            .toList();
 
-      expect(userDownloaded, hasLength(1));
-      for (final resource in userDownloaded) {
-        expect(resource.isBundledOffline, isFalse);
-        expect(resource.isUserDownloadedOffline, isTrue);
-        expect(resource.offlineAvailableByDefault, isFalse);
-        expect(resource.userDownloadSupported, isTrue);
-      }
+        expect(userDownloaded, hasLength(1));
+        for (final resource in userDownloaded) {
+          expect(resource.isBundledOffline, isFalse);
+          expect(resource.isUserDownloadedOffline, isTrue);
+          expect(resource.offlineAvailableByDefault, isFalse);
+          expect(resource.userDownloadSupported, isTrue);
+        }
 
-      final recitations = findAthaarContentResource(
-        'alquran-cloud-islamic-network-recitations',
-      );
-      expect(recitations, isNotNull);
-      expect(recitations!.limitations, contains('app-private'));
-    });
+        final recitations = findAthaarContentResource(
+          'alquran-cloud-islamic-network-recitations',
+        );
+        expect(recitations, isNotNull);
+        expect(recitations!.limitations, contains('app-private'));
+      },
+    );
 
     test('records verified Tanzil Uthmani v1.1 SHA-256 and bundled status', () {
       final tanzil = findAthaarContentResource('tanzil-uthmani-v1.1');
       expect(tanzil, isNotNull);
-      expect(tanzil!.distributionClass, ContentDistributionClass.bundledOffline);
+      expect(
+        tanzil!.distributionClass,
+        ContentDistributionClass.bundledOffline,
+      );
       expect(tanzil.offlineAvailableByDefault, isTrue);
       expect(tanzil.userDownloadSupported, isFalse);
       expect(
@@ -108,43 +114,46 @@ void main() {
       expect(tanzil.sha256, equals(kTanzilUthmaniSha256));
     });
 
-    test('records expected policies for OpenDua, Wajiz, QuranEnc, and Cairo', () {
-      final openDua = findAthaarContentResource(
-        'opendua-hisn-al-muslim-v0.0.4',
-      );
-      expect(openDua, isNotNull);
-      expect(
-        openDua!.distributionClass,
-        ContentDistributionClass.bundledOffline,
-      );
-      expect(openDua.licenseIdentifier, contains('CC BY 4.0'));
-      expect(openDua.offlineAvailableByDefault, isTrue);
+    test(
+      'records expected policies for OpenDua, Wajiz, QuranEnc, and Cairo',
+      () {
+        final openDua = findAthaarContentResource(
+          'opendua-hisn-al-muslim-v0.0.4',
+        );
+        expect(openDua, isNotNull);
+        expect(
+          openDua!.distributionClass,
+          ContentDistributionClass.bundledOffline,
+        );
+        expect(openDua.licenseIdentifier, contains('CC BY 4.0'));
+        expect(openDua.offlineAvailableByDefault, isTrue);
 
-      final wajiz = findAthaarContentResource('al-jami-al-wajiz-tafsir');
-      expect(wajiz, isNotNull);
-      expect(
-        wajiz!.distributionClass,
-        ContentDistributionClass.onlineWithLocalCache,
-      );
-      expect(wajiz.licenseIdentifier, contains('CC BY-ND 4.0'));
-      expect(wajiz.editionOrVersion, contains('v1.2.3'));
-      expect(wajiz.offlineAvailableByDefault, isFalse);
+        final wajiz = findAthaarContentResource('al-jami-al-wajiz-tafsir');
+        expect(wajiz, isNotNull);
+        expect(
+          wajiz!.distributionClass,
+          ContentDistributionClass.onlineWithLocalCache,
+        );
+        expect(wajiz.licenseIdentifier, contains('CC BY-ND 4.0'));
+        expect(wajiz.editionOrVersion, contains('v1.2.3'));
+        expect(wajiz.offlineAvailableByDefault, isFalse);
 
-      final quranEnc = findAthaarContentResource('quranenc-translations');
-      expect(quranEnc, isNotNull);
-      expect(
-        quranEnc!.distributionClass,
-        ContentDistributionClass.onlineWithLocalCache,
-      );
-      expect(quranEnc.offlineAvailableByDefault, isFalse);
+        final quranEnc = findAthaarContentResource('quranenc-translations');
+        expect(quranEnc, isNotNull);
+        expect(
+          quranEnc!.distributionClass,
+          ContentDistributionClass.onlineWithLocalCache,
+        );
+        expect(quranEnc.offlineAvailableByDefault, isFalse);
 
-      final cairo = findAthaarContentResource('cairo-ui-font');
-      expect(cairo, isNotNull);
-      expect(cairo!.distributionClass, ContentDistributionClass.blocked);
-      expect(cairo.licenseIdentifier, contains('OFL'));
-      expect(cairo.limitations, contains('OFL 1.1'));
-      expect(cairo.offlineAvailableByDefault, isFalse);
-    });
+        final cairo = findAthaarContentResource('cairo-ui-font');
+        expect(cairo, isNotNull);
+        expect(cairo!.distributionClass, ContentDistributionClass.blocked);
+        expect(cairo.licenseIdentifier, contains('OFL'));
+        expect(cairo.limitations, contains('OFL 1.1'));
+        expect(cairo.offlineAvailableByDefault, isFalse);
+      },
+    );
 
     test('findAthaarContentResource returns null for unknown IDs', () {
       expect(findAthaarContentResource('non-existent-resource'), isNull);

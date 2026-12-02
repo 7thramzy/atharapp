@@ -173,9 +173,7 @@ void main() {
       await tester.pumpWidget(wrap(gateway));
       await tester.pumpAndSettle();
 
-      await tester.tap(
-        find.byKey(const ValueKey('admin_audience_dropdown')),
-      );
+      await tester.tap(find.byKey(const ValueKey('admin_audience_dropdown')));
       await tester.pumpAndSettle();
 
       expect(find.text('كل الأجهزة التي وافقت على الاستقبال'), findsWidgets);
@@ -293,11 +291,7 @@ void main() {
       );
 
       final allChip = find.widgetWithText(ChoiceChip, 'الكل');
-      await tester.scrollUntilVisible(
-        allChip,
-        200,
-        scrollable: listScrollable,
-      );
+      await tester.scrollUntilVisible(allChip, 200, scrollable: listScrollable);
       await tester.ensureVisible(allChip);
       await tester.tap(allChip);
       await tester.pumpAndSettle();
@@ -389,10 +383,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('publish_campaign_button')));
       await tester.pumpAndSettle();
       expect(gateway.campaigns.first['status'], 'queued');
-      expect(
-        gateway.campaigns.first['title'],
-        'تذكير صيام الإثنين المحدّث',
-      );
+      expect(gateway.campaigns.first['title'], 'تذكير صيام الإثنين المحدّث');
 
       // Schedule a new campaign (defaults to +1h in the future).
       await tester.scrollUntilVisible(

@@ -58,9 +58,7 @@ Future<void> main() async {
   // in the background without blocking startup.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_requestNotificationsOnFirstLaunch(database));
-    unawaited(
-      _rescheduleLocalReminders(database, initialLocale.languageCode),
-    );
+    unawaited(_rescheduleLocalReminders(database, initialLocale.languageCode));
     unawaited(_syncOpenDuaCatalogue(database));
   });
 }

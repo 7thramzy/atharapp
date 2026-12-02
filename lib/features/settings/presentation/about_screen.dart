@@ -64,7 +64,8 @@ class AboutScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final dark = theme.brightness == Brightness.dark;
-    final isEnglish = Localizations.maybeLocaleOf(context)?.languageCode == 'en';
+    final isEnglish =
+        Localizations.maybeLocaleOf(context)?.languageCode == 'en';
 
     return Scaffold(
       appBar: AppBar(title: const Text('حول أثَر ومصادره')),

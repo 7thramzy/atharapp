@@ -240,8 +240,14 @@ class AthaarNotifications {
     if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
       throw RangeError('Invalid local reminder time.');
     }
-    if (weekday != null && (weekday < DateTime.monday || weekday > DateTime.sunday)) {
-      throw RangeError.range(weekday, DateTime.monday, DateTime.sunday, 'weekday');
+    if (weekday != null &&
+        (weekday < DateTime.monday || weekday > DateTime.sunday)) {
+      throw RangeError.range(
+        weekday,
+        DateTime.monday,
+        DateTime.sunday,
+        'weekday',
+      );
     }
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(

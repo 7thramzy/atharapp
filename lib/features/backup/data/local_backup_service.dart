@@ -83,9 +83,8 @@ class LocalBackupService {
         )
         .get();
 
-    final customAdhkar = await db
-        .customSelect(
-          '''SELECT i.id, i.category_id, i.text_ar, i.target_count,
+    final customAdhkar = await db.customSelect(
+      '''SELECT i.id, i.category_id, i.text_ar, i.target_count,
                     i.source_reference, i.source_verified, i.created_at
              FROM adhkar_items i
              LEFT JOIN adhkar_item_metadata m ON m.item_id = i.id
@@ -95,17 +94,12 @@ class LocalBackupService {
                AND i.id NOT LIKE 'opendua-%'
                AND COALESCE(m.source_dataset, 'manual') NOT IN ('Tanzil Quran text', 'OpenDua / Hisn al-Muslim')
              ORDER BY i.created_at, i.id''',
-        )
-        .get();
+    ).get();
 
-    final favoriteMetadata = await db
-        .customSelect(
-          '''SELECT item_id, source_dataset, source_version, sort_order, is_favorite, review_status
+    final favoriteMetadata = await db.customSelect('''SELECT item_id, source_dataset, source_version, sort_order, is_favorite, review_status
              FROM adhkar_item_metadata
              WHERE is_favorite = 1
-             ORDER BY item_id''',
-        )
-        .get();
+             ORDER BY item_id''').get();
 
     final adhkarProgress = await db
         .customSelect(
@@ -313,7 +307,9 @@ class LocalBackupService {
     final activityPoints = _requireMapList(payload, 'activity_points');
 
     await db.transaction(() async {
-      await db.into(db.localSettings).insertOnConflictUpdate(
+      await db
+          .into(db.localSettings)
+          .insertOnConflictUpdate(
             LocalSettingsCompanion(
               id: const Value(1),
               locale: Value(locale),
@@ -322,7 +318,9 @@ class LocalBackupService {
             ),
           );
 
-      await db.into(db.readingPositions).insertOnConflictUpdate(
+      await db
+          .into(db.readingPositions)
+          .insertOnConflictUpdate(
             ReadingPositionsCompanion(
               id: const Value(1),
               surahNumber: Value(surahNumber),
@@ -542,22 +540,22 @@ class LocalBackupService {
       await db.customStatement('DELETE FROM adhkar_progress');
       await db.customStatement('DELETE FROM activity_events');
 
-      await db.customStatement(
-        '''DELETE FROM adhkar_items
+      await db.customStatement('''DELETE FROM adhkar_items
            WHERE (id LIKE 'custom-%'
                   OR category_id = 'personal'
                   OR id IN (
                     SELECT item_id FROM adhkar_item_metadata
                     WHERE source_dataset = 'manual'
                   ))
-             AND id NOT LIKE 'opendua-%' ''',
-      );
+             AND id NOT LIKE 'opendua-%' ''');
 
       await db.customStatement(
         'UPDATE adhkar_item_metadata SET is_favorite = 0 WHERE is_favorite != 0',
       );
 
-      await db.into(db.localSettings).insertOnConflictUpdate(
+      await db
+          .into(db.localSettings)
+          .insertOnConflictUpdate(
             LocalSettingsCompanion(
               id: const Value(1),
               locale: const Value('ar'),
@@ -566,7 +564,9 @@ class LocalBackupService {
             ),
           );
 
-      await db.into(db.readingPositions).insertOnConflictUpdate(
+      await db
+          .into(db.readingPositions)
+          .insertOnConflictUpdate(
             ReadingPositionsCompanion(
               id: const Value(1),
               surahNumber: const Value(1),

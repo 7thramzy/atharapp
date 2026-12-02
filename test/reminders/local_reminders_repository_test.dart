@@ -20,7 +20,10 @@ class _FakeReminderScheduler implements ReminderScheduler {
     ({String title, String body, int hour, int minute, int? weekday})
   >
   activeSchedules =
-      <int, ({String title, String body, int hour, int minute, int? weekday})>{};
+      <
+        int,
+        ({String title, String body, int hour, int minute, int? weekday})
+      >{};
 
   @override
   bool get isSchedulingSupported => schedulingSupported;
@@ -93,73 +96,70 @@ void main() {
       await database.close();
     });
 
-    test('returns default offline reminders with stable notification IDs', () async {
-      final reminders = await repository.loadReminders();
-
-      expect(reminders, hasLength(3));
-      expect(reminders.map((r) => r.id).toList(), [
-        'morning_adhkar',
-        'evening_adhkar',
-        'quran_wird',
-      ]);
-      expect(reminders[0].titleAr, 'أذكار الصباح');
-      expect(reminders[0].hour, 6);
-      expect(reminders[0].minute, 0);
-      expect(reminders[0].enabled, isFalse);
-
-      expect(reminders[1].titleAr, 'أذكار المساء');
-      expect(reminders[1].hour, 17);
-      expect(reminders[1].minute, 30);
-      expect(reminders[1].enabled, isFalse);
-
-      expect(reminders[2].titleAr, 'ورد القرآن اليومي');
-      expect(reminders[2].hour, 20);
-      expect(reminders[2].minute, 0);
-      expect(reminders[2].enabled, isFalse);
-
-      expect(
-        reminders.map((r) => r.notificationId).toSet(),
-        hasLength(3),
-      );
-    });
-
     test(
-      'saves and restores settings in Drift in-memory DB across repository re-instantiation without network',
+      'returns default offline reminders with stable notification IDs',
       () async {
-        await repository.setReminderEnabled(id: 'morning_adhkar', enabled: true);
-        await repository.updateReminderTime(
-          id: 'morning_adhkar',
-          hour: 5,
-          minute: 45,
-        );
-        await repository.setReminderEnabled(id: 'quran_wird', enabled: true);
+        final reminders = await repository.loadReminders();
 
-        final rawMetadata = await database.readMetadata(
-          LocalRemindersRepository.metadataKey,
-        );
-        expect(rawMetadata, isNotNull);
-        expect(rawMetadata, contains('morning_adhkar'));
+        expect(reminders, hasLength(3));
+        expect(reminders.map((r) => r.id).toList(), [
+          'morning_adhkar',
+          'evening_adhkar',
+          'quran_wird',
+        ]);
+        expect(reminders[0].titleAr, 'أذكار الصباح');
+        expect(reminders[0].hour, 6);
+        expect(reminders[0].minute, 0);
+        expect(reminders[0].enabled, isFalse);
 
-        // Re-create repository against the same Drift in-memory DB.
-        final reopenedRepo = LocalRemindersRepository(
-          database,
-          scheduler: _FakeReminderScheduler(),
-        );
-        final restored = await reopenedRepo.loadReminders();
+        expect(reminders[1].titleAr, 'أذكار المساء');
+        expect(reminders[1].hour, 17);
+        expect(reminders[1].minute, 30);
+        expect(reminders[1].enabled, isFalse);
 
-        final morning = restored.firstWhere((r) => r.id == 'morning_adhkar');
-        final evening = restored.firstWhere((r) => r.id == 'evening_adhkar');
-        final quran = restored.firstWhere((r) => r.id == 'quran_wird');
+        expect(reminders[2].titleAr, 'ورد القرآن اليومي');
+        expect(reminders[2].hour, 20);
+        expect(reminders[2].minute, 0);
+        expect(reminders[2].enabled, isFalse);
 
-        expect(morning.enabled, isTrue);
-        expect(morning.hour, 5);
-        expect(morning.minute, 45);
-        expect(evening.enabled, isFalse);
-        expect(quran.enabled, isTrue);
-        expect(quran.hour, 20);
-        expect(quran.minute, 0);
+        expect(reminders.map((r) => r.notificationId).toSet(), hasLength(3));
       },
     );
+
+    test('saves and restores settings in Drift in-memory DB across repository re-instantiation without network', () async {
+      await repository.setReminderEnabled(id: 'morning_adhkar', enabled: true);
+      await repository.updateReminderTime(
+        id: 'morning_adhkar',
+        hour: 5,
+        minute: 45,
+      );
+      await repository.setReminderEnabled(id: 'quran_wird', enabled: true);
+
+      final rawMetadata = await database.readMetadata(
+        LocalRemindersRepository.metadataKey,
+      );
+      expect(rawMetadata, isNotNull);
+      expect(rawMetadata, contains('morning_adhkar'));
+
+      // Re-create repository against the same Drift in-memory DB.
+      final reopenedRepo = LocalRemindersRepository(
+        database,
+        scheduler: _FakeReminderScheduler(),
+      );
+      final restored = await reopenedRepo.loadReminders();
+
+      final morning = restored.firstWhere((r) => r.id == 'morning_adhkar');
+      final evening = restored.firstWhere((r) => r.id == 'evening_adhkar');
+      final quran = restored.firstWhere((r) => r.id == 'quran_wird');
+
+      expect(morning.enabled, isTrue);
+      expect(morning.hour, 5);
+      expect(morning.minute, 45);
+      expect(evening.enabled, isFalse);
+      expect(quran.enabled, isTrue);
+      expect(quran.hour, 20);
+      expect(quran.minute, 0);
+    });
 
     test(
       'persists reminder configs across AppDatabase close and reopen offline',
@@ -211,128 +211,133 @@ void main() {
       },
     );
 
+    test('calls cancel before scheduleDaily on enable and time updates to prevent duplicate schedules', () async {
+      final enableResult = await repository.setReminderEnabled(
+        id: 'morning_adhkar',
+        enabled: true,
+      );
+      expect(enableResult.isSuccess, isTrue);
+
+      final morningId = enableResult.reminders
+          .firstWhere((r) => r.id == 'morning_adhkar')
+          .notificationId;
+
+      final firstCancelIndex = scheduler.callLog.indexOf('cancel:$morningId');
+      final firstScheduleIndex = scheduler.callLog.indexOf(
+        'scheduleDaily:$morningId@6:0',
+      );
+      expect(firstCancelIndex, isNonNegative);
+      expect(firstScheduleIndex, greaterThan(firstCancelIndex));
+      expect(scheduler.activeSchedules.keys.toList(), [morningId]);
+
+      scheduler.callLog.clear();
+
+      final timeResult = await repository.updateReminderTime(
+        id: 'morning_adhkar',
+        hour: 6,
+        minute: 25,
+      );
+      expect(timeResult.isSuccess, isTrue);
+
+      final secondCancelIndex = scheduler.callLog.indexOf('cancel:$morningId');
+      final secondScheduleIndex = scheduler.callLog.indexOf(
+        'scheduleDaily:$morningId@6:25',
+      );
+      expect(secondCancelIndex, isNonNegative);
+      expect(secondScheduleIndex, greaterThan(secondCancelIndex));
+      expect(scheduler.activeSchedules.keys.toList(), [morningId]);
+      expect(scheduler.activeSchedules[morningId]?.hour, 6);
+      expect(scheduler.activeSchedules[morningId]?.minute, 25);
+
+      scheduler.callLog.clear();
+      await repository.rescheduleEnabled();
+      final thirdCancelIndex = scheduler.callLog.indexOf('cancel:$morningId');
+      final thirdScheduleIndex = scheduler.callLog.indexOf(
+        'scheduleDaily:$morningId@6:25',
+      );
+      expect(thirdCancelIndex, isNonNegative);
+      expect(thirdScheduleIndex, greaterThan(thirdCancelIndex));
+      expect(scheduler.activeSchedules, hasLength(1));
+    });
+
     test(
-      'calls cancel before scheduleDaily on enable and time updates to prevent duplicate schedules',
+      'calls cancel without scheduleDaily when disabling a reminder',
       () async {
-        final enableResult = await repository.setReminderEnabled(
-          id: 'morning_adhkar',
+        final enabled = await repository.setReminderEnabled(
+          id: 'quran_wird',
           enabled: true,
         );
-        expect(enableResult.isSuccess, isTrue);
-
-        final morningId = enableResult.reminders
-            .firstWhere((r) => r.id == 'morning_adhkar')
+        final quranId = enabled.reminders
+            .firstWhere((r) => r.id == 'quran_wird')
             .notificationId;
-
-        final firstCancelIndex = scheduler.callLog.indexOf('cancel:$morningId');
-        final firstScheduleIndex = scheduler.callLog.indexOf(
-          'scheduleDaily:$morningId@6:0',
-        );
-        expect(firstCancelIndex, isNonNegative);
-        expect(firstScheduleIndex, greaterThan(firstCancelIndex));
-        expect(scheduler.activeSchedules.keys.toList(), [morningId]);
+        expect(scheduler.activeSchedules.containsKey(quranId), isTrue);
 
         scheduler.callLog.clear();
+        final disabled = await repository.setReminderEnabled(
+          id: 'quran_wird',
+          enabled: false,
+        );
 
-        final timeResult = await repository.updateReminderTime(
-          id: 'morning_adhkar',
-          hour: 6,
-          minute: 25,
+        expect(disabled.isSuccess, isTrue);
+        expect(
+          disabled.reminders.firstWhere((r) => r.id == 'quran_wird').enabled,
+          isFalse,
         );
-        expect(timeResult.isSuccess, isTrue);
-
-        final secondCancelIndex = scheduler.callLog.indexOf(
-          'cancel:$morningId',
+        expect(scheduler.callLog, contains('cancel:$quranId'));
+        expect(
+          scheduler.callLog.where(
+            (entry) => entry.startsWith('scheduleDaily:'),
+          ),
+          isEmpty,
         );
-        final secondScheduleIndex = scheduler.callLog.indexOf(
-          'scheduleDaily:$morningId@6:25',
-        );
-        expect(secondCancelIndex, isNonNegative);
-        expect(secondScheduleIndex, greaterThan(secondCancelIndex));
-        expect(scheduler.activeSchedules.keys.toList(), [morningId]);
-        expect(scheduler.activeSchedules[morningId]?.hour, 6);
-        expect(scheduler.activeSchedules[morningId]?.minute, 25);
-
-        scheduler.callLog.clear();
-        await repository.rescheduleEnabled();
-        final thirdCancelIndex = scheduler.callLog.indexOf('cancel:$morningId');
-        final thirdScheduleIndex = scheduler.callLog.indexOf(
-          'scheduleDaily:$morningId@6:25',
-        );
-        expect(thirdCancelIndex, isNonNegative);
-        expect(thirdScheduleIndex, greaterThan(thirdCancelIndex));
-        expect(scheduler.activeSchedules, hasLength(1));
+        expect(scheduler.activeSchedules.containsKey(quranId), isFalse);
       },
     );
 
-    test('calls cancel without scheduleDaily when disabling a reminder', () async {
-      final enabled = await repository.setReminderEnabled(
-        id: 'quran_wird',
-        enabled: true,
-      );
-      final quranId = enabled.reminders
-          .firstWhere((r) => r.id == 'quran_wird')
-          .notificationId;
-      expect(scheduler.activeSchedules.containsKey(quranId), isTrue);
+    test(
+      'handles permissionDenied gracefully without crashing or scheduling',
+      () async {
+        scheduler.permissionGranted = false;
+        scheduler.requestPermissionResult = false;
 
-      scheduler.callLog.clear();
-      final disabled = await repository.setReminderEnabled(
-        id: 'quran_wird',
-        enabled: false,
-      );
+        final result = await repository.setReminderEnabled(
+          id: 'morning_adhkar',
+          enabled: true,
+        );
 
-      expect(disabled.isSuccess, isTrue);
-      expect(
-        disabled.reminders.firstWhere((r) => r.id == 'quran_wird').enabled,
-        isFalse,
-      );
-      expect(scheduler.callLog, contains('cancel:$quranId'));
-      expect(
-        scheduler.callLog.where((entry) => entry.startsWith('scheduleDaily:')),
-        isEmpty,
-      );
-      expect(scheduler.activeSchedules.containsKey(quranId), isFalse);
-    });
+        expect(result.status, ReminderScheduleStatus.permissionDenied);
+        expect(result.permissionDenied, isTrue);
+        expect(result.isSuccess, isFalse);
+        expect(
+          scheduler.callLog.where(
+            (entry) => entry.startsWith('scheduleDaily:'),
+          ),
+          isEmpty,
+        );
+        expect(scheduler.activeSchedules, isEmpty);
 
-    test('handles permissionDenied gracefully without crashing or scheduling', () async {
-      scheduler.permissionGranted = false;
-      scheduler.requestPermissionResult = false;
+        final persisted = await repository.loadReminders();
+        expect(
+          persisted.firstWhere((r) => r.id == 'morning_adhkar').enabled,
+          isFalse,
+        );
 
-      final result = await repository.setReminderEnabled(
-        id: 'morning_adhkar',
-        enabled: true,
-      );
+        // Permission denied on request does not throw.
+        expect(await repository.requestPermission(), isFalse);
+        expect(scheduler.requestPermissionCalls, 1);
 
-      expect(result.status, ReminderScheduleStatus.permissionDenied);
-      expect(result.permissionDenied, isTrue);
-      expect(result.isSuccess, isFalse);
-      expect(
-        scheduler.callLog.where((entry) => entry.startsWith('scheduleDaily:')),
-        isEmpty,
-      );
-      expect(scheduler.activeSchedules, isEmpty);
+        // Granting permission later allows scheduling cleanly.
+        scheduler.requestPermissionResult = true;
+        expect(await repository.requestPermission(), isTrue);
 
-      final persisted = await repository.loadReminders();
-      expect(
-        persisted.firstWhere((r) => r.id == 'morning_adhkar').enabled,
-        isFalse,
-      );
-
-      // Permission denied on request does not throw.
-      expect(await repository.requestPermission(), isFalse);
-      expect(scheduler.requestPermissionCalls, 1);
-
-      // Granting permission later allows scheduling cleanly.
-      scheduler.requestPermissionResult = true;
-      expect(await repository.requestPermission(), isTrue);
-
-      final retryResult = await repository.setReminderEnabled(
-        id: 'morning_adhkar',
-        enabled: true,
-      );
-      expect(retryResult.isSuccess, isTrue);
-      expect(scheduler.activeSchedules, hasLength(1));
-    });
+        final retryResult = await repository.setReminderEnabled(
+          id: 'morning_adhkar',
+          enabled: true,
+        );
+        expect(retryResult.isSuccess, isTrue);
+        expect(scheduler.activeSchedules, hasLength(1));
+      },
+    );
 
     test('handles UnsupportedError from scheduler without crashing', () async {
       scheduler.permissionGranted = true;
@@ -363,7 +368,9 @@ void main() {
         0,
       );
       expect(
-        minBoundary.reminders.firstWhere((r) => r.id == 'morning_adhkar').minute,
+        minBoundary.reminders
+            .firstWhere((r) => r.id == 'morning_adhkar')
+            .minute,
         0,
       );
 
@@ -378,7 +385,9 @@ void main() {
         23,
       );
       expect(
-        maxBoundary.reminders.firstWhere((r) => r.id == 'morning_adhkar').minute,
+        maxBoundary.reminders
+            .firstWhere((r) => r.id == 'morning_adhkar')
+            .minute,
         59,
       );
 
@@ -420,53 +429,53 @@ void main() {
       expect(morning.minute, 59);
     });
 
-    test('falls back to defaults when stored metadata JSON is corrupted', () async {
-      await database.saveMetadata(
-        key: LocalRemindersRepository.metadataKey,
-        value: '{corrupted-json',
-      );
-
-      final reminders = await repository.loadReminders();
-      expect(reminders, LocalRemindersRepository.defaultReminders());
-    });
-
     test(
-      'schedules per-weekday slots for day subsets and cleans up stale slots when switching back to daily',
+      'falls back to defaults when stored metadata JSON is corrupted',
       () async {
-        await repository.setReminderEnabled(id: 'morning_adhkar', enabled: true);
-        expect(scheduler.activeSchedules.keys.toList(), [4201]);
-
-        final subsetResult = await repository.updateReminderDays(
-          id: 'morning_adhkar',
-          daysOfWeek: const {DateTime.monday, DateTime.thursday},
+        await database.saveMetadata(
+          key: LocalRemindersRepository.metadataKey,
+          value: '{corrupted-json',
         );
-        expect(subsetResult.isSuccess, isTrue);
-        expect(scheduler.activeSchedules.containsKey(4201), isFalse);
-        expect(scheduler.activeSchedules.keys.toSet(), {42011, 42014});
-        expect(scheduler.activeSchedules[42011]?.weekday, DateTime.monday);
-        expect(scheduler.activeSchedules[42014]?.weekday, DateTime.thursday);
 
-        // Persisted days survive reopen and rescheduleEnabled restores the exact weekday slots.
-        final reopenedRepo = LocalRemindersRepository(
-          database,
-          scheduler: scheduler,
-        );
-        final loaded = await reopenedRepo.loadReminders();
-        final morning = loaded.firstWhere((r) => r.id == 'morning_adhkar');
-        expect(morning.daysOfWeek, {DateTime.monday, DateTime.thursday});
-
-        scheduler.activeSchedules.clear();
-        await reopenedRepo.rescheduleEnabled();
-        expect(scheduler.activeSchedules.keys.toSet(), {42011, 42014});
-
-        // Switching back to every day cancels weekday slots and schedules base daily ID.
-        await reopenedRepo.updateReminderDays(
-          id: 'morning_adhkar',
-          daysOfWeek: LocalReminderConfig.allWeekdays,
-        );
-        expect(scheduler.activeSchedules.keys.toList(), [4201]);
+        final reminders = await repository.loadReminders();
+        expect(reminders, LocalRemindersRepository.defaultReminders());
       },
     );
+
+    test('schedules per-weekday slots for day subsets and cleans up stale slots when switching back to daily', () async {
+      await repository.setReminderEnabled(id: 'morning_adhkar', enabled: true);
+      expect(scheduler.activeSchedules.keys.toList(), [4201]);
+
+      final subsetResult = await repository.updateReminderDays(
+        id: 'morning_adhkar',
+        daysOfWeek: const {DateTime.monday, DateTime.thursday},
+      );
+      expect(subsetResult.isSuccess, isTrue);
+      expect(scheduler.activeSchedules.containsKey(4201), isFalse);
+      expect(scheduler.activeSchedules.keys.toSet(), {42011, 42014});
+      expect(scheduler.activeSchedules[42011]?.weekday, DateTime.monday);
+      expect(scheduler.activeSchedules[42014]?.weekday, DateTime.thursday);
+
+      // Persisted days survive reopen and rescheduleEnabled restores the exact weekday slots.
+      final reopenedRepo = LocalRemindersRepository(
+        database,
+        scheduler: scheduler,
+      );
+      final loaded = await reopenedRepo.loadReminders();
+      final morning = loaded.firstWhere((r) => r.id == 'morning_adhkar');
+      expect(morning.daysOfWeek, {DateTime.monday, DateTime.thursday});
+
+      scheduler.activeSchedules.clear();
+      await reopenedRepo.rescheduleEnabled();
+      expect(scheduler.activeSchedules.keys.toSet(), {42011, 42014});
+
+      // Switching back to every day cancels weekday slots and schedules base daily ID.
+      await reopenedRepo.updateReminderDays(
+        id: 'morning_adhkar',
+        daysOfWeek: LocalReminderConfig.allWeekdays,
+      );
+      expect(scheduler.activeSchedules.keys.toList(), [4201]);
+    });
 
     test('rejects empty or out-of-range weekday selections', () async {
       expect(

@@ -384,7 +384,9 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    ref.read(localRemindersRepositoryProvider).supportsBootReschedule
+                    ref
+                            .read(localRemindersRepositoryProvider)
+                            .supportsBootReschedule
                         ? strings.rebootRescheduleSupportedNote
                         : strings.rebootRescheduleUnsupportedNote,
                     style: theme.textTheme.bodySmall,
@@ -535,14 +537,14 @@ class _RemindersStrings {
 
   String get languageCode => isArabic ? 'ar' : 'en';
 
-  String get screenTitle =>
-      isArabic ? 'التذكيرات المحلية' : 'Local Reminders';
+  String get screenTitle => isArabic ? 'التذكيرات المحلية' : 'Local Reminders';
 
   String get loadingLabel =>
       isArabic ? 'جاري تحميل التذكيرات...' : 'Loading reminders...';
 
-  String get sectionTitle =>
-      isArabic ? 'تذكيرات الأذكار والورد اليومي' : 'Daily Adhkar & Wird Reminders';
+  String get sectionTitle => isArabic
+      ? 'تذكيرات الأذكار والورد اليومي'
+      : 'Daily Adhkar & Wird Reminders';
 
   String get sectionSubtitle => isArabic
       ? 'تُحفظ وتُجدول محلياً على جهازك دون إنترنت أو حساب.'
@@ -551,11 +553,9 @@ class _RemindersStrings {
   String get permissionStatusTitle =>
       isArabic ? 'حالة إذن الإشعارات' : 'Notification Permission';
 
-  String get permissionGrantedLabel =>
-      isArabic ? 'مسموح' : 'Granted';
+  String get permissionGrantedLabel => isArabic ? 'مسموح' : 'Granted';
 
-  String get permissionDeniedLabel =>
-      isArabic ? 'غير ممنوح' : 'Not granted';
+  String get permissionDeniedLabel => isArabic ? 'غير ممنوح' : 'Not granted';
 
   String get permissionGrantedHint => isArabic
       ? 'يمكنك تفعيل أي تذكير أو تعديل وقته مباشرة.'
@@ -631,11 +631,13 @@ class _RemindersStrings {
     };
   }
 
-  String loadError(String error) =>
-      isArabic ? 'تعذر تحميل التذكيرات: $error' : 'Failed to load reminders: $error';
+  String loadError(String error) => isArabic
+      ? 'تعذر تحميل التذكيرات: $error'
+      : 'Failed to load reminders: $error';
 
-  String saveError(String error) =>
-      isArabic ? 'تعذر تحديث التذكير: $error' : 'Failed to update reminder: $error';
+  String saveError(String error) => isArabic
+      ? 'تعذر تحديث التذكير: $error'
+      : 'Failed to update reminder: $error';
 
   String get offlineGuaranteeNote => isArabic
       ? 'تعمل جميع التذكيرات الشخصية دون اتصال بالشبكة وتبقى بياناتها داخل جهازك فقط.'
