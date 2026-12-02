@@ -277,7 +277,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                     child: Text('الأذكار المفضلة'),
                   ),
                 if (visible.isEmpty)
-                  const AthaarEmptyState(
+                  AthaarEmptyState(
                     title: 'لا توجد أذكار هنا بعد',
                     message: _searchQuery.trim().isEmpty
                         ? 'جرّب قسمًا آخر أو ألغِ تصفية المفضلة.'
