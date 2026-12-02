@@ -851,7 +851,7 @@ class PersonalImpactScreen extends ConsumerWidget {
                 ),
                 title: const Text('نقاط النشاط'),
                 subtitle: const Text(
-                  'تفصيل نقاط القراءة والتسميع والحفظ المسجلة؛ لا تمثل تقييماً لصحة التلاوة.',
+                  'نقاط القراءة وجلسات الحفظ المسجلة، وليست تقييماً لصحة التلاوة.',
                 ),
                 trailing: FutureBuilder<Map<String, int>>(
                   future: ref
@@ -865,72 +865,6 @@ class PersonalImpactScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 8),
-            FutureBuilder<Map<String, int>>(
-              future: ref
-                  .read(athaarFeatureStoreProvider)
-                  .activityPointsSummary(),
-              builder: (context, pointsSnapshot) {
-                final points = pointsSnapshot.data ?? const <String, int>{};
-                final breakdown = [
-                  (
-                    _t(context, 'القراءة', 'Reading'),
-                    points['reading_points'] ?? 0,
-                    points['reading_events'] ?? 0,
-                    Icons.menu_book_outlined,
-                  ),
-                  (
-                    _t(context, 'التسميع التدريبي', 'Tasmi practice'),
-                    points['tasmi_points'] ?? 0,
-                    points['tasmi_events'] ?? 0,
-                    Icons.record_voice_over_outlined,
-                  ),
-                  (
-                    _t(context, 'الحفظ والمراجعة', 'Memorization'),
-                    points['memorization_points'] ?? 0,
-                    points['memorization_events'] ?? 0,
-                    Icons.auto_stories_outlined,
-                  ),
-                ];
-                return Card(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      children: [
-                        for (final item in breakdown)
-                          ListTile(
-                            dense: true,
-                            leading: Icon(item.$4),
-                            title: Text(item.$1),
-                            subtitle: Text(
-                              _t(
-                                context,
-                                '${item.$3} نشاط مسجل',
-                                '${item.$3} recorded activities',
-                              ),
-                            ),
-                            trailing: Text(
-                              '${item.$2}',
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Text(
-                            _t(
-                              context,
-                              'التسميع يُسجل كتدريب مكتمل فقط، ولا يعني أن النظام حكم بصحة التلاوة.',
-                              'Tasmi is counted as a completed practice activity, not a correctness judgement.',
-                            ),
-                            style: Theme.of(context).textTheme.bodySmall,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () async {
