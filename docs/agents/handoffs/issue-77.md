@@ -45,7 +45,7 @@ The GitHub file API was used to create commits on the feature branch. A local Fl
 - `flutter test test/core/database/activity_points_idempotency_test.dart`
 - Android, Windows and Web builds or native share-sheet acceptance tests.
 
-The PR's exact-head GitHub Actions checks must be reviewed before merge. PNG tests verify PNG signature and decoded dimensions; long Arabic text coverage verifies the generated card grows with content. Pixel-level visual verification, Arabic shaping/diacritics review on target platforms and physical-device share testing remain required.
+The current `flutter-ci.yml` quality job runs `test/core/database` (covering the points ledger) but does not currently run `test/sharing`; a CI-owner change is needed to add that test target. No exact-head workflow run or status check is currently reported for this head. PNG tests verify PNG signature and decoded dimensions; long Arabic text coverage verifies the generated card grows with content. Pixel-level visual verification, Arabic shaping/diacritics review on target platforms and physical-device share testing remain required.
 
 ## Rights, privacy and migration impact
 
