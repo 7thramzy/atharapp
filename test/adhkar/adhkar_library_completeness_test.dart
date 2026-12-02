@@ -258,6 +258,10 @@ void main() {
 
     test('seed migration does not merge ambiguous text shared across core categories', () async {
       await repository.ensureCuratedLibrarySeeded();
+      await database.customStatement(
+        'INSERT OR IGNORE INTO adhkar_categories(id, name_ar, name_en) VALUES(?, ?, ?)',
+        ['opendua-morning-and-evening', 'أذكار الصباح والمساء', 'morning-and-evening'],
+      );
       final morningEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
         (entry) => entry.categoryId == 'morning',
       );
