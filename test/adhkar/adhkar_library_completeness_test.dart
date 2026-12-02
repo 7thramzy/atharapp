@@ -245,6 +245,45 @@ void main() {
     );
 
     test(
+      'ambiguous identical text across morning and evening is not merged by text fallback',
+      () async {
+        await repository.ensureCuratedLibrarySeeded();
+        const collisionText = 'ذِكْرٌ مُتَطَابِقٌ لِاخْتِبَارِ تَصَادُمِ التَّصْنِيفَاتِ';
+        for (final categoryId in ['morning', 'evening']) {
+          await database.customStatement(
+            '''INSERT INTO adhkar_items(
+                 id, category_id, text_ar, target_count, source_reference,
+                 source_verified, created_at
+               ) VALUES(?, ?, ?, 1, 'test fixture', 0, '2026-12-02T00:00:00Z')''',
+            ['core-test-$categoryId', categoryId, collisionText],
+          );
+        }
+
+        final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
+        final entries = catalogue['entries']! as List;
+        final secondEntry = entries[1] as Map<String, dynamic>;
+        final secondVariation =
+            (secondEntry['variations']! as List).first as Map<String, dynamic>;
+        final secondStep =
+            (secondVariation['steps']! as List).first as Map<String, dynamic>;
+        final secondItem =
+            (secondStep['items']! as List).first as Map<String, dynamic>;
+        final secondDua = secondItem['dua']! as Map<String, dynamic>;
+        secondDua['arabic'] = collisionText;
+        secondEntry['tags'] = ['morning-and-evening'];
+
+        await store.importOpenDuaCatalogue(catalogue);
+
+        final items = await repository.listAdhkar();
+        expect(
+          items.any((item) => item['id'] == 'opendua-entry-000002-standard-dua-000002'),
+          isTrue,
+          reason: 'Ambiguous cross-category text must remain a separate item.',
+        );
+      },
+    );
+
+    test(
       'importOpenDuaCatalogue followed by curated seed migrates progress without duplicates',
       () async {
         final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
