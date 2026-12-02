@@ -41,6 +41,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   bool _offlineBusy = false;
   int _offlineProgress = 0;
   String? _offlineError;
+  OfflineRecitationDownloadCancellation? _activeDownloadCancellation;
   bool _usingOfflineReciterFallback = false;
 
   bool _loadingAyah = true;
@@ -303,9 +304,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     }
   }
 
+  void _cancelOfflineDownload() {
+    _activeDownloadCancellation?.cancel();
+  }
+
   Future<void> _downloadCurrentSurah() async {
     final reciter = _selectedReciter;
     if (reciter == null || _offlineBusy) return;
+    final cancellation = OfflineRecitationDownloadCancellation();
+    _activeDownloadCancellation = cancellation;
     setState(() {
       _offlineBusy = true;
       _offlineProgress = 0;
@@ -317,6 +324,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       await _offlineStore.downloadSurah(
         edition: reciter.identifier,
         surah: widget.surahNumber,
+        cancellation: cancellation,
         onProgress: (receivedBytes, totalBytes) {
           if (!mounted) return;
           final progress = totalBytes == null || totalBytes <= 0
@@ -326,9 +334,22 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         },
       );
       await _refreshOfflineSurahs();
+    } on OfflineRecitationDownloadCancelled {
+      if (mounted) {
+        setState(() {
+          _offlineError = _studyText(
+            context,
+            'أُلغي التنزيل. يمكنك المتابعة لاحقاً دون فقد الجزء المكتمل.',
+            'Download cancelled. You can resume later without losing the completed partial file.',
+          );
+        });
+      }
     } catch (error) {
       if (mounted) setState(() => _offlineError = error.toString());
     } finally {
+      if (identical(_activeDownloadCancellation, cancellation)) {
+        _activeDownloadCancellation = null;
+      }
       if (mounted) {
         setState(() {
           _offlineBusy = false;
@@ -373,6 +394,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     );
     if (confirmed != true || !mounted) return;
 
+    final cancellation = OfflineRecitationDownloadCancellation();
+    _activeDownloadCancellation = cancellation;
     setState(() {
       _offlineBusy = true;
       _offlineProgress = 0;
@@ -382,13 +405,17 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     });
     final failures = <int>[];
     for (var surah = 1; surah <= 114; surah++) {
+      if (cancellation.isCancelled) break;
       if (!_downloadedSurahs.contains(surah)) {
         try {
           await _offlineStore.downloadSurah(
             edition: reciter.identifier,
             surah: surah,
+            cancellation: cancellation,
           );
           _downloadedSurahs.add(surah);
+        } on OfflineRecitationDownloadCancelled {
+          break;
         } catch (_) {
           failures.add(surah);
         }
@@ -398,11 +425,20 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     }
     await _refreshOfflineSurahs();
     if (!mounted) return;
+    if (identical(_activeDownloadCancellation, cancellation)) {
+      _activeDownloadCancellation = null;
+    }
     setState(() {
       _offlineBusy = false;
       _downloadingWholeQuran = false;
       _currentDownloadProgress = null;
-      _offlineError = failures.isEmpty
+      _offlineError = cancellation.isCancelled
+          ? _studyText(
+              context,
+              'أُلغي تنزيل المصحف. السور المكتملة محفوظة ويمكن استكمال الباقي لاحقاً.',
+              'Quran download cancelled. Completed surahs are saved and the remaining downloads can be resumed later.',
+            )
+          : failures.isEmpty
           ? null
           : _studyText(
               context,
@@ -1201,6 +1237,19 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                       textAlign: TextAlign.center,
                     ),
                   ],
+                  if (_offlineBusy)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton.icon(
+                        onPressed: _activeDownloadCancellation == null
+                            ? null
+                            : _cancelOfflineDownload,
+                        icon: const Icon(Icons.cancel_outlined),
+                        label: Text(
+                          _studyText(context, 'إلغاء التنزيل', 'Cancel download'),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
