@@ -69,11 +69,11 @@ class AthaarShareCardService {
     const bodyGap = 78.0;
     final metadataTop = titleTop + titlePainter.height + metadataGap;
     final bodyTop = metadataTop + metadataPainter.height + bodyGap;
-    final footerHeight = math.max(70.0, footerPainter.height + 28);
+    final footerHeight = math.max(70.0, footerPainter.height + 28).toDouble();
     final height = math.max(
       1350.0,
       bodyTop + bodyPainter.height + footerHeight + 230,
-    );
+    ).toDouble();
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
