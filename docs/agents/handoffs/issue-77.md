@@ -110,3 +110,10 @@ The migration and regression test are committed, but the exact current PR #77
 head has not yet produced a new CI run. Do not mark these tests green until
 GitHub Actions runs the database regression suite and the tasmi points tests
 against this exact head.
+
+### CI validation
+
+The active Flutter CI workflow runs the v3-to-v4 database migration regression
+through `test/core/database`, and the dedicated sharing job runs the Arabic
+ayah-card tests in `test/sharing`. Android debug and arm64 test-release,
+Windows, and Web artifacts are built from the same PR head.
