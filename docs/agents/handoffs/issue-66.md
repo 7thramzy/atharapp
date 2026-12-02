@@ -36,23 +36,6 @@
 | `python -c "import yaml, os; d = yaml.safe_load(open('.github/workflows/flutter-ci.yml', 'r', encoding='utf-8')); ..."` | PASS | Confirmed valid YAML; all 10 jobs intact (`notification-worker`, `acquire-quran-source`, `quality`, `android-build`, `ios-build`, `windows-build`, `finalize-generated-sources`, `web-preview`, `web-build`, `deploy-web`); `finalize-generated-sources.needs` is `['quality', 'android-build', 'ios-build', 'windows-build']`; confirmed `tooling/content/tafsir/test_validate_quranpedia_tafsir.py` and `test/features/tafsir` are absent on `origin/main`. |
 | GitHub Actions `flutter-ci.yml` run | NOT RUN | Workflow edits must be exercised on GitHub Actions (`pull_request` / `push` to `agent/*`, `release/*`, or `main`). |
 
-
-## CI coverage update — 2026-12-02
-
-The workflow now runs feature-owned test suites on their owning PR branches and on `main`, rather than silently skipping them when a feature test directory is absent from an unrelated PR:
-
-- Adhkar owner branch / PR: `flutter test test/adhkar --reporter expanded --timeout 90s`.
-- Tafsir owner branch / PR: `python3 -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v` and `flutter test test/features/tafsir --reporter expanded --timeout 90s`.
-- Sharing owner branch / PR: `flutter test test/sharing --reporter expanded --timeout 60s`.
-- Each feature job also runs on `main` after its feature has landed.
-- Pull requests targeting this CI-fix branch are included by the `fix/**` pull-request branch filter. PR #74 and PR #72 are intentionally stacked on this branch so the feature-specific suites execute using this workflow revision; after this CI PR is merged to `main`, those PRs should be retargeted to `main`.
-
-The branch filters now include `fix/**` for both `pull_request` targets and direct `push` events. `finalize-generated-sources` remains explicitly excluded on `fix/**`; CI validation on the fix branch therefore runs quality and platform jobs without committing generated Quran source files.
-
-The current head is `2818b2831046ad81e9546b8bc2c9912dd4cc10f5`. Its PR workflow run `46940108143` has passed the quality job (format/analyze/tests); the Android and Windows builds were still in progress and iOS was queued at the last inspection. The feature-specific suites correctly show skipped on this CI-only PR because its head is `fix/ci/**`, not an adhkar/tafsir/sharing feature branch. Their own PR runs are the evidence required for the feature suites.
-
-Do not mark #65 or #66 completed solely from this workflow commit; verify the exact current feature heads and their named jobs before release sign-off.
-
 ## Source and safety review
 
 - New dependency/assets: None.
