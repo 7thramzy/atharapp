@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/sharing/athaar_share_card_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -595,19 +596,14 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _surahs.isEmpty
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text(
-                  _error ??
-                      _t(
-                        context,
-                        'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
-                        'Import the approved Quran dataset to enable memorization sessions.',
-                      ),
-                  textAlign: TextAlign.center,
-                ),
+          ? AthaarEmptyState(
+              title: _t(context, 'الحفظ غير جاهز بعد', 'Memorization is not ready yet'),
+              message: _error ?? _t(
+                context,
+                'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
+                'Import the approved Quran dataset to enable memorization sessions.',
               ),
+              icon: Icons.auto_stories_outlined,
             )
           : ListView(
               padding: const EdgeInsets.all(16),

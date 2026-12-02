@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/sharing/athaar_share_card_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,7 +128,9 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
         ? const Center(child: CircularProgressIndicator())
         : _ayah == null
         ? Center(child: Text(_error ?? 'تعذر تحميل الآية'))
-        : ListView(
+        : AthaarPageBody(
+            maxWidth: 720,
+            child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
               Container(
@@ -217,6 +220,6 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
                 textAlign: TextAlign.center,
               ),
             ],
-          ),
+          )),
   );
 }

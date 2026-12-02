@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:athaar/core/database/database_providers.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:material_ui/material_ui.dart';
@@ -236,17 +237,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('الإشعارات والتذكيرات')),
-    body: ListView(
+    body: AthaarPageBody(
+      maxWidth: 760,
+      child: ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text(
-          'تذكيرات على هذا الجهاز',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'تعمل التذكيرات محلياً ولا تحتاج إلى اتصال بالإنترنت. اختر الأوقات المناسبة لك.',
-        ),
+        const AthaarSectionHeader(title: 'تذكيرات على هذا الجهاز', subtitle: 'تعمل محلياً دون إنترنت. اختر الأوقات المناسبة لك.'),
         const SizedBox(height: 12),
         _reminderTile(
           title: 'ورد الصباح',
@@ -291,11 +287,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         const SizedBox(height: 24),
         const Divider(),
         const SizedBox(height: 8),
-        const Text(
-          'إشعارات إدارة أثَر',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
+        const AthaarSectionHeader(title: 'إشعارات إدارة أثَر', subtitle: 'اختيارية ومنفصلة عن تذكيراتك الشخصية.'),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('استقبال إعلانات وتنبيهات الإدارة'),
@@ -314,6 +306,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           style: TextStyle(fontSize: 12),
         ),
       ],
-    ),
+    )),
   );
 }
