@@ -14,12 +14,31 @@ import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:athaar/features/reminders/data/local_reminders_repository.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
+import 'package:audio_session/audio_session.dart';
+import 'package:just_audio_background/just_audio_background.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Android/iOS background playback uses one app-scoped just_audio player.
+  // Desktop and Web retain their existing foreground playback implementation.
+  final supportsBackgroundAudio =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+  if (supportsBackgroundAudio) {
+    await JustAudioBackground.init(
+      androidNotificationChannelId: 'com.athaar.audio.recitation',
+      androidNotificationChannelName: 'Athaar Quran Recitation',
+      androidNotificationOngoing: true,
+    );
+    final audioSession = await AudioSession.instance;
+    await audioSession.configure(const AudioSessionConfiguration.speech());
+  }
 
   final database = AppDatabase();
   await database.initializeDefaults();

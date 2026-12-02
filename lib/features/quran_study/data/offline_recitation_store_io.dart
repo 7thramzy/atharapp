@@ -1,7 +1,32 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+
+/// Cooperative cancellation for a user-initiated recitation download.
+/// The partial file and its bitrate metadata are deliberately retained.
+class OfflineRecitationDownloadCancellation {
+  final Completer<void> _cancelled = Completer<void>();
+
+  bool get isCancelled => _cancelled.isCompleted;
+  Future<void> get whenCancelled => _cancelled.future;
+
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+
+  void throwIfCancelled() {
+    if (isCancelled) throw const OfflineRecitationDownloadCancelled();
+  }
+}
+
+class OfflineRecitationDownloadCancelled implements Exception {
+  const OfflineRecitationDownloadCancelled();
+
+  @override
+  String toString() => 'The audio download was cancelled.';
+}
 
 /// Private, user-initiated AlQuran Cloud surah downloads.
 ///
@@ -94,6 +119,21 @@ class OfflineRecitationStore {
     return result;
   }
 
+  Future<int> downloadedBytes(String edition) async {
+    final directory = await _editionDirectory(edition);
+    var totalBytes = 0;
+    await for (final entity in directory.list(followLinks: false)) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!name.startsWith('surah-') || !name.endsWith('.mp3')) continue;
+      final digits = name.substring(6, name.length - 4);
+      if (digits.length != 3 || int.tryParse(digits) == null) continue;
+      final length = await entity.length();
+      if (length > 0) totalBytes += length;
+    }
+    return totalBytes;
+  }
+
   Future<List<String>> downloadedEditions() async {
     final base = await _supportDirectory();
     final root = Directory(
@@ -142,7 +182,7 @@ class OfflineRecitationStore {
     }
   }
 
-  int? _validateContentRange({
+  int _validateContentRange({
     required Map<String, String> headers,
     required int existingBytes,
     required int? contentLength,
@@ -174,10 +214,19 @@ class OfflineRecitationStore {
         'Content-Range length ($chunkLength) does not match Content-Length ($contentLength).',
       );
     }
-    if (totalRaw == '*') return null;
+    if (totalRaw == '*') {
+      throw const FormatException(
+        'Content-Range must include the complete representation length.',
+      );
+    }
     final total = int.tryParse(totalRaw);
     if (total == null || total <= end) {
       throw FormatException('Invalid Content-Range total in: $raw.');
+    }
+    if (end != total - 1) {
+      throw FormatException(
+        'Resumed Content-Range must reach the final byte ($raw).',
+      );
     }
     return total;
   }
@@ -185,16 +234,39 @@ class OfflineRecitationStore {
   Future<String> downloadSurah({
     required String edition,
     required int surah,
+    void Function(int receivedBytes, int? totalBytes)? onProgress,
+    OfflineRecitationDownloadCancellation? cancellation,
   }) async {
+    void reportProgress(int received, int? total) {
+      try {
+        onProgress?.call(received, total);
+      } catch (_) {
+        // A presentation callback must not interrupt a durable file download.
+      }
+    }
+
     _validateSurah(surah);
+    cancellation?.throwIfCancelled();
+    reportProgress(0, null);
     final safeEdition = _validatedEdition(edition);
     final target = await _fileFor(safeEdition, surah);
     if (await target.exists() && await target.length() > 0) return target.path;
 
     final partial = File('${target.path}.part');
+    final partialMetadata = File('${target.path}.part.meta');
     Object? lastError;
+    final savedBitrateAtStart = await partialMetadata.exists()
+        ? int.tryParse((await partialMetadata.readAsString()).trim())
+        : null;
+    final orderedBitrates =
+        savedBitrateAtStart != null && _bitrates.contains(savedBitrateAtStart)
+        ? <int>[
+            savedBitrateAtStart,
+            ..._bitrates.where((bitrate) => bitrate != savedBitrateAtStart),
+          ]
+        : _bitrates;
 
-    for (final bitrate in _bitrates) {
+    for (final bitrate in orderedBitrates) {
       final uri = Uri.https(
         'cdn.islamic.network',
         '/quran/audio-surah/$bitrate/$safeEdition/$surah.mp3',
@@ -202,20 +274,50 @@ class OfflineRecitationStore {
 
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
+          // A partial file is resumable only against the same bitrate URL.
+          // Legacy partials without metadata are discarded to prevent mixed encodings.
+          final savedBitrate = await partialMetadata.exists()
+              ? int.tryParse((await partialMetadata.readAsString()).trim())
+              : null;
+          if (await partial.exists() && savedBitrate != bitrate) {
+            await partial.delete();
+          }
+          if (await partialMetadata.exists() && savedBitrate != bitrate) {
+            await partialMetadata.delete();
+          }
+          if (!await partial.exists()) {
+            await partialMetadata.writeAsString(
+              bitrate.toString(),
+              flush: true,
+            );
+          }
           final existingBytes = await partial.exists()
               ? await partial.length()
               : 0;
-          final request = http.Request('GET', uri)
-            ..headers['Accept'] = 'audio/mpeg'
-            ..headers['User-Agent'] = 'Athaar/0.3 offline-recitation';
+          final http.BaseRequest request;
+          if (cancellation == null) {
+            request = http.Request('GET', uri);
+          } else {
+            request = http.AbortableRequest(
+              'GET',
+              uri,
+              abortTrigger: cancellation.whenCancelled,
+            );
+          }
+          request.headers['Accept'] = 'audio/mpeg';
+          request.headers['User-Agent'] = 'Athaar/0.3 offline-recitation';
           if (existingBytes > 0) {
             request.headers['Range'] = 'bytes=$existingBytes-';
           }
 
-          final response = await _client.send(request);
+          final response = await _client
+              .send(request)
+              .timeout(const Duration(seconds: 30));
 
           if (response.statusCode == 404) {
             await response.stream.drain<void>();
+            if (await partial.exists()) await partial.delete();
+            if (await partialMetadata.exists()) await partialMetadata.delete();
             break;
           }
           if (response.statusCode == 416 && existingBytes > 0) {
@@ -249,11 +351,7 @@ class OfflineRecitationStore {
                 existingBytes: existingBytes,
                 contentLength: contentLength,
               );
-              expectedTotalBytes =
-                  rangeTotal ??
-                  (contentLength != null && contentLength > 0
-                      ? existingBytes + contentLength
-                      : null);
+              expectedTotalBytes = rangeTotal;
             } catch (_) {
               await response.stream.drain<void>();
               rethrow;
@@ -268,16 +366,27 @@ class OfflineRecitationStore {
             await partial.delete();
           }
 
+          var receivedBytes = isResumed ? existingBytes : 0;
+          reportProgress(receivedBytes, expectedTotalBytes);
           final sink = partial.openWrite(
             mode: isResumed ? FileMode.append : FileMode.write,
           );
           try {
-            await response.stream.pipe(sink);
+            await for (final chunk in response.stream.timeout(
+              const Duration(seconds: 30),
+            )) {
+              sink.add(chunk);
+              receivedBytes += chunk.length;
+              reportProgress(receivedBytes, expectedTotalBytes);
+            }
+            await sink.flush();
           } catch (_) {
             await sink.close();
             rethrow;
           }
+          await sink.close();
 
+          cancellation?.throwIfCancelled();
           final totalLength = await partial.exists()
               ? await partial.length()
               : 0;
@@ -296,13 +405,19 @@ class OfflineRecitationStore {
 
           if (await target.exists()) await target.delete();
           final saved = await partial.rename(target.path);
+          if (await partialMetadata.exists()) await partialMetadata.delete();
+          reportProgress(totalLength, expectedTotalBytes ?? totalLength);
           return saved.path;
         } catch (error) {
+          if (cancellation?.isCancelled ?? false) {
+            throw const OfflineRecitationDownloadCancelled();
+          }
           lastError = error;
           if (error is FormatException ||
               error is FileSystemException ||
               error is HttpException) {
             if (await partial.exists()) await partial.delete();
+            if (await partialMetadata.exists()) await partialMetadata.delete();
           }
           if (error is HttpException && error.message.contains('HTTP 404')) {
             break;
@@ -326,6 +441,8 @@ class OfflineRecitationStore {
     if (await file.exists()) await file.delete();
     final partial = File('${file.path}.part');
     if (await partial.exists()) await partial.delete();
+    final partialMetadata = File('${file.path}.part.meta');
+    if (await partialMetadata.exists()) await partialMetadata.delete();
   }
 
   Future<void> deleteAllForEdition(String edition) async {

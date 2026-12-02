@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:athaar/features/quran_study/data/offline_recitation_store_io.dart';
@@ -40,7 +41,12 @@ void main() {
         );
         addTearDown(store.close);
 
-        final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
+        final progress = <(int, int?)>[];
+        final path = await store.downloadSurah(
+          edition: 'ar.husary',
+          surah: 1,
+          onProgress: (received, total) => progress.add((received, total)),
+        );
         final file = File(path);
 
         expect(await file.exists(), isTrue);
@@ -54,6 +60,9 @@ void main() {
           isTrue,
         );
         expect(await store.downloadedSurahs('ar.husary'), {1});
+        expect(await store.downloadedBytes('ar.husary'), 5);
+        expect(progress.last.$1, 5);
+        expect(progress.last.$2, 5);
       },
     );
 
@@ -226,6 +235,8 @@ void main() {
       );
       await partial.writeAsBytes([1, 2, 3]);
 
+      await File('${partial.path}.meta').writeAsString('128');
+
       String? sentRange;
       final client = MockClient.streaming((request, bodyStream) async {
         sentRange = request.headers['Range'];
@@ -271,6 +282,8 @@ void main() {
       );
       await partial.writeAsBytes([1, 2, 3]);
 
+      await File('${partial.path}.meta').writeAsString('128');
+
       final client = MockClient.streaming((request, bodyStream) async {
         return http.StreamedResponse(
           Stream<List<int>>.fromIterable([
@@ -308,6 +321,8 @@ void main() {
         '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
       );
       await partial.writeAsBytes([1, 2, 3]);
+
+      await File('${partial.path}.meta').writeAsString('128');
 
       final client = MockClient.streaming((request, bodyStream) async {
         return http.StreamedResponse(
@@ -349,6 +364,8 @@ void main() {
         '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
       );
       await partial.writeAsBytes([1, 2, 3]);
+
+      await File('${partial.path}.meta').writeAsString('128');
 
       final client = MockClient.streaming((request, bodyStream) async {
         return http.StreamedResponse(
@@ -393,6 +410,8 @@ void main() {
         );
         await partial.writeAsBytes([9, 9, 9]);
 
+        await File('${partial.path}.meta').writeAsString('128');
+
         final client = MockClient((request) async {
           expect(request.headers['Range'], 'bytes=3-');
           return http.Response.bytes(
@@ -425,6 +444,8 @@ void main() {
           '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
         );
         await partial.writeAsBytes([9, 9, 9, 9]);
+
+        await File('${partial.path}.meta').writeAsString('128');
 
         var calls = 0;
         final client = MockClient((request) async {
@@ -475,6 +496,300 @@ void main() {
       ).writeAsBytes([1, 2]);
 
       expect(await store.downloadedEditions(), ['ar.alafasy', 'ar.minshawi']);
+      expect(await store.downloadedBytes('ar.minshawi'), 3);
+      expect(await store.downloadedBytes('ar.husary'), 0);
+    });
+
+    test(
+      'discards a legacy partial file that has no bitrate metadata',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([9, 9, 9]);
+
+        String? rangeHeader;
+        final client = MockClient((request) async {
+          expect(request.url.path, contains('/128/ar.husary/1.mp3'));
+          rangeHeader = request.headers['Range'];
+          return http.Response.bytes(
+            [1, 2, 3, 4],
+            200,
+            headers: const {'content-type': 'audio/mpeg'},
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+
+        final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
+
+        expect(rangeHeader, isNull);
+        expect(await File(path).readAsBytes(), [1, 2, 3, 4]);
+        expect(await partial.exists(), isFalse);
+      },
+    );
+
+    test(
+      'rejects resumed 206 responses when Content-Range total is unknown',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([1, 2, 3]);
+        await File('${partial.path}.meta').writeAsString('128');
+
+        final client = MockClient.streaming((request, bodyStream) async {
+          return http.StreamedResponse(
+            Stream<List<int>>.fromIterable([
+              [4, 5],
+            ]),
+            206,
+            contentLength: 2,
+            headers: const {
+              'content-type': 'audio/mpeg',
+              'content-range': 'bytes 3-4/*',
+            },
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+
+        await expectLater(
+          store.downloadSurah(edition: 'ar.husary', surah: 1),
+          throwsFormatException,
+        );
+
+        expect(await partial.exists(), isFalse);
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'rejects resumed ranges that stop before the representation end',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([1, 2, 3]);
+        await File('${partial.path}.meta').writeAsString('128');
+
+        final client = MockClient.streaming((request, bodyStream) async {
+          return http.StreamedResponse(
+            Stream<List<int>>.fromIterable([
+              [4],
+            ]),
+            206,
+            contentLength: 1,
+            headers: const {
+              'content-type': 'audio/mpeg',
+              'content-range': 'bytes 3-3/5',
+            },
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+
+        await expectLater(
+          store.downloadSurah(edition: 'ar.husary', surah: 1),
+          throwsFormatException,
+        );
+        expect(await partial.exists(), isFalse);
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'cancelled before starting sends no request and preserves resumable data',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([1, 2, 3]);
+        final metadata = File('${partial.path}.meta');
+        await metadata.writeAsString('64');
+
+        var requests = 0;
+        final client = MockClient((request) async {
+          requests++;
+          return http.Response.bytes([4, 5], 200);
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+        final cancellation = OfflineRecitationDownloadCancellation()..cancel();
+
+        await expectLater(
+          store.downloadSurah(
+            edition: 'ar.husary',
+            surah: 1,
+            cancellation: cancellation,
+          ),
+          throwsA(isA<OfflineRecitationDownloadCancelled>()),
+        );
+
+        expect(requests, 0);
+        expect(await partial.readAsBytes(), [1, 2, 3]);
+        expect(await metadata.readAsString(), '64');
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'cancelling an active request preserves the streamed partial for resume',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        final metadata = File('${partial.path}.meta');
+        final streamController = StreamController<List<int>>();
+        final cancellation = OfflineRecitationDownloadCancellation();
+        final firstChunkReceived = Completer<void>();
+        var abortObserved = false;
+
+        final client = MockClient.streaming((request, _) async {
+          expect(request, isA<http.AbortableRequest>());
+          final abortTrigger = (request as http.AbortableRequest).abortTrigger!;
+          unawaited(
+            abortTrigger.then((_) {
+              abortObserved = true;
+              if (!streamController.isClosed) {
+                streamController.addError(
+                  http.RequestAbortedException(request.url),
+                );
+                unawaited(streamController.close());
+              }
+            }),
+          );
+          return http.StreamedResponse(
+            streamController.stream,
+            200,
+            headers: const {'content-type': 'audio/mpeg'},
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+        addTearDown(streamController.close);
+
+        final download = store.downloadSurah(
+          edition: 'ar.husary',
+          surah: 1,
+          cancellation: cancellation,
+          onProgress: (received, _) {
+            if (received >= 3 && !firstChunkReceived.isCompleted) {
+              firstChunkReceived.complete();
+            }
+          },
+        );
+
+        await Future<void>.delayed(Duration.zero);
+        streamController.add([1, 2, 3]);
+        await firstChunkReceived.future.timeout(const Duration(seconds: 3));
+        cancellation.cancel();
+
+        await expectLater(
+          download,
+          throwsA(isA<OfflineRecitationDownloadCancelled>()),
+        );
+
+        expect(abortObserved, isTrue);
+        expect(await partial.readAsBytes(), [1, 2, 3]);
+        expect(await metadata.readAsString(), '128');
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
+    test('resumes the bitrate recorded with an interrupted partial', () async {
+      final editionDir = Directory(
+        '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+        '${Platform.pathSeparator}ar.husary',
+      );
+      await editionDir.create(recursive: true);
+      final partial = File(
+        '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+      );
+      await partial.writeAsBytes([1, 2, 3]);
+      await File('${partial.path}.meta').writeAsString('64');
+
+      String? requestedPath;
+      String? rangeHeader;
+      final client = MockClient.streaming((request, bodyStream) async {
+        requestedPath = request.url.path;
+        rangeHeader = request.headers['Range'];
+        return http.StreamedResponse(
+          Stream<List<int>>.fromIterable([
+            [4, 5],
+          ]),
+          206,
+          contentLength: 2,
+          headers: const {
+            'content-type': 'audio/mpeg',
+            'content-range': 'bytes 3-4/5',
+          },
+        );
+      });
+      final store = OfflineRecitationStore(
+        client: client,
+        supportDirectory: () async => sandbox,
+      );
+      addTearDown(store.close);
+
+      final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
+
+      expect(requestedPath, contains('/64/ar.husary/1.mp3'));
+      expect(rangeHeader, 'bytes=3-');
+      expect(await File(path).readAsBytes(), [1, 2, 3, 4, 5]);
+      expect(await File('${partial.path}.meta').exists(), isFalse);
     });
   });
 }

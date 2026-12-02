@@ -64,4 +64,9 @@ The feature must not be described as fully device-verified until all mandatory c
 | TAS-07 | Privacy | Monitor network requests while recording and transcribing after model installation | No recording or transcript is uploaded |
 | TAS-08 | Device performance | Measure model initialization, decode time, peak memory, battery and thermal behavior | Measurements are recorded on the minimum device matrix; no unsupported accuracy claims |
 
+| AUD-25 | Media notification and navigation | Start ayah/surah playback, leave QuranStudyScreen, lock the device, then use OS media controls | Playback continues after navigation; lock-screen/notification shows the selected reciter and surah/ayah title; play/pause/seek controls update the same app-scoped player |
+| AUD-26 | Audio interruptions and noisy route | Play audio, receive a phone/system interruption, then unplug the headset while playing | Playback pauses on interruption and on headset removal; it does not unexpectedly resume after interruption; no stuck or duplicate player |
+| AUD-27 | Background playback after offline start | Download a surah, force-stop, enable airplane mode, relaunch, play the downloaded file, navigate away and lock the device | Local playback remains available without a network request and background controls remain attached to the same playback session |
+| AUD-28 | Cancel and resume a download | Start downloading a long surah, cancel while bytes are arriving, then retry while online | The request stops promptly; the partial file is not listed as downloaded; retry requests the recorded bitrate/range and produces one playable complete file without duplicated bytes |
+
 Tasmee is an experimental text-recognition aid. Its model card's published metrics are not Athaar measurements. It does not evaluate tajweed, makharij, vowel accuracy, or religious correctness. Keep the feature labelled as approximate text comparison until the device matrix and qualified human review are complete.
