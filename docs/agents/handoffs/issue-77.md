@@ -74,28 +74,26 @@ rejects the insert before `INSERT OR IGNORE` can provide idempotency. The
 screen catches that exception; consequently no tasmi event or points are
 stored. This is a schema mismatch, not a scoring calculation problem.
 
-**No database-owned file has been changed.** In particular,
-`lib/core/database/app_database.dart` and migration/schema files remain
-untouched pending Ramzy's explicit authorization to own this database path.
+**Database migration implemented on the existing PR #77 branch.** Ramzy authorized
+ownership of the database path on 2026-12-02. `lib/core/database/app_database.dart`
+now advances Drift schema version 3 to 4 and rebuilds only `activity_events`,
+expanding the CHECK constraint to include `tasmi_session_recorded`. Existing
+ledger rows are copied with their original IDs, event types, references, points
+and timestamps before the old table is replaced. The migration runs through
+Drift's upgrade transaction; no other user tables are rebuilt or deleted.
 
-### Proposed safe schema migration (pending authorization)
+### Migration and regression coverage
 
-- Bump the Drift schema version from 3 to 4.
-- In the v3-to-v4 upgrade, rebuild only `activity_events` into a replacement
-  table with the same columns, primary key and non-negative-points constraint,
-  expanding the event-type CHECK list to include `tasmi_session_recorded`.
-- Copy every existing row verbatim (including `event_id`, event type,
-  reference, points and timestamp), then replace the old table and rename the
-  replacement. Keep the operation transactional so a failed migration rolls
-  back without losing the original ledger.
-- Keep existing event IDs and scoring unchanged: each valid, distinct
-  surah/ayah range earns **5 points once per local day**; a second range is a
-  second 5-point event, producing **10 aggregate points**. Do not introduce a
-  10-point single-session award or change deduplication semantics.
-- Add a migration regression test that opens a real schema-v3 database
-  containing reading and memorization events, upgrades it, and verifies all
-  prior rows remain byte-for-byte equivalent while a tasmi event can be
-  inserted.
+- Fresh databases create `activity_events` with all three supported event types.
+- Existing schema-v3 databases upgrade through the dedicated v3-to-v4 path.
+- `test/core/database/app_database_test.dart` recreates the v3 table and
+  `PRAGMA user_version`, seeds reading and memorization ledger rows, reopens
+  through the production migration, verifies every stored field is preserved,
+  and confirms a tasmi event can be inserted afterward.
+- The points contract remains unchanged: each valid distinct surah/ayah range
+  earns **5 points once per local day**; two distinct ranges produce **10
+  aggregate points**. Invalid ranges remain rejected.
+- No scoring or event-ID semantics were changed.
 
 ### Current non-schema test coverage
 
@@ -108,5 +106,7 @@ authorized v3-to-v4 migration is implemented.
 
 ### Validation status
 
-The exact current PR #77 head has not yet been validated by a new CI run.
-Do not mark these tests green until they run against the migrated schema.
+The migration and regression test are committed, but the exact current PR #77
+head has not yet produced a new CI run. Do not mark these tests green until
+GitHub Actions runs the database regression suite and the tasmi points tests
+against this exact head.
