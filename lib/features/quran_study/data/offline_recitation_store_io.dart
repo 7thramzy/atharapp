@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
+
 /// Cooperative cancellation for a user-initiated recitation download.
 /// The partial file and its bitrate metadata are deliberately retained.
 class OfflineRecitationDownloadCancellation {
@@ -25,8 +28,6 @@ class OfflineRecitationDownloadCancelled implements Exception {
   String toString() => 'The audio download was cancelled.';
 }
 
-import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 
 /// Private, user-initiated AlQuran Cloud surah downloads.
 ///
