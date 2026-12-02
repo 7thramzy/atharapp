@@ -342,7 +342,7 @@ void main() {
       final partial = File(
         '${versionDirectory.path}${Platform.pathSeparator}2026_11_30.part',
       );
-      final metadata = File(partial.path + '.meta');
+      final metadata = File('${partial.path}.meta');
       expect(await partial.exists(), isTrue);
       expect(await partial.length(), split);
       expect(await metadata.exists(), isTrue);
@@ -358,14 +358,13 @@ void main() {
 
     test('deletes an incomplete partial pack and sidecar without networking', () async {
       final bookDirectory = Directory(
-        sandbox.path + Platform.pathSeparator + 'athaar_tafsir_packs' +
-            Platform.pathSeparator + '272',
+        '${sandbox.path}${Platform.pathSeparator}athaar_tafsir_packs${Platform.pathSeparator}272',
       );
       await bookDirectory.create(recursive: true);
       final partial = File(
         '${bookDirectory.path}${Platform.pathSeparator}2026_11_30.part',
       );
-      final metadata = File(partial.path + '.meta');
+      final metadata = File('${partial.path}.meta');
       await partial.writeAsBytes([1, 2, 3]);
       await metadata.writeAsString('{}');
 
