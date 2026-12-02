@@ -410,8 +410,8 @@ class QuranpediaTafsirPackStore {
     }
 
     final parent = await _bookDirectory(descriptor.bookId);
-    final partial = File(finalDirectory.path + '.part');
-    final metadataFile = File(partial.path + '.meta');
+    final partial = File('${finalDirectory.path}.part');
+    final metadataFile = File('${partial.path}.meta');
     final identity = <String, Object?>{
       'bookId': descriptor.bookId,
       'dumpVersion': descriptor.dumpVersion,
@@ -478,7 +478,7 @@ class QuranpediaTafsirPackStore {
     request.headers.addAll({
       'Accept': 'application/gzip, application/octet-stream',
       'User-Agent': 'Athaar/0.3 Quranpedia-tafsir-pack',
-      if (existingBytes > 0) 'Range': 'bytes=' + existingBytes.toString() + '-',
+      if (existingBytes > 0) 'Range': 'bytes=$existingBytes-',
     });
 
     http.StreamedResponse response;
@@ -515,7 +515,7 @@ class QuranpediaTafsirPackStore {
         response.statusCode != HttpStatus.partialContent) {
       await response.stream.drain<void>();
       throw HttpException(
-        'Quranpedia download failed with HTTP ' + response.statusCode.toString(),
+        'Quranpedia download failed with HTTP ${response.statusCode}',
         uri: descriptor.downloadUri,
       );
     }
@@ -606,11 +606,7 @@ class QuranpediaTafsirPackStore {
     final totalLength = await partial.length();
     if (totalLength < descriptor.compressedBytes) {
       throw HttpException(
-        'Tafsir download is incomplete (' +
-            totalLength.toString() +
-            ' of ' +
-            descriptor.compressedBytes.toString() +
-            ' bytes); retry to resume.',
+        'Tafsir download is incomplete ($totalLength of ${descriptor.compressedBytes} bytes); retry to resume.',
         uri: descriptor.downloadUri,
       );
     }
@@ -677,7 +673,7 @@ class QuranpediaTafsirPackStore {
       caseSensitive: false,
     ).firstMatch(raw);
     if (match == null) {
-      throw FormatException('Invalid Content-Range header: ' + raw);
+      throw FormatException('Invalid Content-Range header: $raw');
     }
     final start = int.parse(match.group(1)!);
     final end = int.parse(match.group(2)!);
@@ -686,11 +682,11 @@ class QuranpediaTafsirPackStore {
         end < start ||
         end != total - 1 ||
         total != expectedTotalBytes) {
-      throw FormatException('Mismatched Content-Range header: ' + raw);
+      throw FormatException('Mismatched Content-Range header: $raw');
     }
     if (contentLength != null && contentLength != end - start + 1) {
       throw FormatException(
-        'Content-Range does not match Content-Length: ' + raw,
+        'Content-Range does not match Content-Length: $raw',
       );
     }
   }
@@ -707,11 +703,11 @@ class QuranpediaTafsirPackStore {
     final staging = await parent.createTemp('.installing-');
     try {
       final contentFile = File(
-        staging.path + Platform.pathSeparator + 'tafsir.json.gz',
+        '${staging.path}${Platform.pathSeparator}tafsir.json.gz',
       );
       await contentFile.writeAsBytes(bytes, flush: true);
       final manifestFile = File(
-        staging.path + Platform.pathSeparator + 'manifest.json',
+        '${staging.path}${Platform.pathSeparator}manifest.json',
       );
       await manifestFile.writeAsString(
         const JsonEncoder.withIndent('  ').convert({
@@ -727,9 +723,7 @@ class QuranpediaTafsirPackStore {
       return InstalledTafsirPack(
         descriptor: descriptor,
         file: File(
-          installedDirectory.path +
-              Platform.pathSeparator +
-              'tafsir.json.gz',
+          '${installedDirectory.path}${Platform.pathSeparator}tafsir.json.gz',
         ),
       );
     } catch (_) {
@@ -987,8 +981,8 @@ class QuranpediaTafsirPackStore {
     _validateBookId(bookId);
     _validateVersion(dumpVersion);
     final directory = await _packDirectory(bookId, dumpVersion);
-    final partial = File(directory.path + '.part');
-    final metadataFile = File(partial.path + '.meta');
+    final partial = File('${directory.path}.part');
+    final metadataFile = File('${partial.path}.meta');
     if (await directory.exists()) {
       await directory.delete(recursive: true);
     }

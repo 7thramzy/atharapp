@@ -281,9 +281,11 @@ void main() {
       final streamController = StreamController<List<int>>();
       var requestCount = 0;
 
-      cancellation.whenCancelled.then((_) async {
-        if (!streamController.isClosed) await streamController.close();
-      });
+      unawaited(
+        cancellation.whenCancelled.then((_) async {
+          if (!streamController.isClosed) await streamController.close();
+        }),
+      );
 
       final client = MockClient.streaming((request, bodyStream) async {
         requestCount++;
@@ -297,15 +299,14 @@ void main() {
           );
         }
 
-        expect(request.headers['Range'], 'bytes=' + split.toString() + '-');
+        expect(request.headers['Range'], 'bytes=$split-');
         return http.StreamedResponse(
           Stream<List<int>>.value(secondHalf),
           206,
           contentLength: secondHalf.length,
           headers: {
             'content-range':
-                'bytes ' + split.toString() + '-' +
-                (bytes.length - 1).toString() + '/' + bytes.length.toString(),
+                'bytes $split-${bytes.length - 1}/${bytes.length}',
           },
           request: request,
         );
@@ -336,11 +337,10 @@ void main() {
       );
 
       final versionDirectory = Directory(
-        sandbox.path + Platform.pathSeparator + 'athaar_tafsir_packs' +
-            Platform.pathSeparator + '272',
+        '${sandbox.path}${Platform.pathSeparator}athaar_tafsir_packs${Platform.pathSeparator}272',
       );
       final partial = File(
-        versionDirectory.path + Platform.pathSeparator + '2026_11_30.part',
+        '${versionDirectory.path}${Platform.pathSeparator}2026_11_30.part',
       );
       final metadata = File(partial.path + '.meta');
       expect(await partial.exists(), isTrue);
@@ -363,7 +363,7 @@ void main() {
       );
       await bookDirectory.create(recursive: true);
       final partial = File(
-        bookDirectory.path + Platform.pathSeparator + '2026_11_30.part',
+        '${bookDirectory.path}${Platform.pathSeparator}2026_11_30.part',
       );
       final metadata = File(partial.path + '.meta');
       await partial.writeAsBytes([1, 2, 3]);
