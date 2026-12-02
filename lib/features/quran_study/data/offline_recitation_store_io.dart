@@ -1,4 +1,29 @@
+import 'dart:async';
 import 'dart:io';
+
+/// Cooperative cancellation for a user-initiated recitation download.
+/// The partial file and its bitrate metadata are deliberately retained.
+class OfflineRecitationDownloadCancellation {
+  final Completer<void> _cancelled = Completer<void>();
+
+  bool get isCancelled => _cancelled.isCompleted;
+  Future<void> get whenCancelled => _cancelled.future;
+
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+
+  void throwIfCancelled() {
+    if (isCancelled) throw const OfflineRecitationDownloadCancelled();
+  }
+}
+
+class OfflineRecitationDownloadCancelled implements Exception {
+  const OfflineRecitationDownloadCancelled();
+
+  @override
+  String toString() => 'The audio download was cancelled.';
+}
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -210,6 +235,7 @@ class OfflineRecitationStore {
     required String edition,
     required int surah,
     void Function(int receivedBytes, int? totalBytes)? onProgress,
+    OfflineRecitationDownloadCancellation? cancellation,
   }) async {
     void reportProgress(int received, int? total) {
       try {
@@ -220,6 +246,7 @@ class OfflineRecitationStore {
     }
 
     _validateSurah(surah);
+    cancellation?.throwIfCancelled();
     reportProgress(0, null);
     final safeEdition = _validatedEdition(edition);
     final target = await _fileFor(safeEdition, surah);
@@ -267,9 +294,18 @@ class OfflineRecitationStore {
           final existingBytes = await partial.exists()
               ? await partial.length()
               : 0;
-          final request = http.Request('GET', uri)
-            ..headers['Accept'] = 'audio/mpeg'
-            ..headers['User-Agent'] = 'Athaar/0.3 offline-recitation';
+          final http.BaseRequest request;
+          if (cancellation == null) {
+            request = http.Request('GET', uri);
+          } else {
+            request = http.AbortableRequest(
+              'GET',
+              uri,
+              abortTrigger: cancellation.whenCancelled,
+            );
+          }
+          request.headers['Accept'] = 'audio/mpeg';
+          request.headers['User-Agent'] = 'Athaar/0.3 offline-recitation';
           if (existingBytes > 0) {
             request.headers['Range'] = 'bytes=$existingBytes-';
           }
@@ -350,6 +386,7 @@ class OfflineRecitationStore {
           }
           await sink.close();
 
+          cancellation?.throwIfCancelled();
           final totalLength = await partial.exists()
               ? await partial.length()
               : 0;
@@ -372,6 +409,9 @@ class OfflineRecitationStore {
           reportProgress(totalLength, expectedTotalBytes ?? totalLength);
           return saved.path;
         } catch (error) {
+          if (cancellation?.isCancelled ?? false) {
+            throw const OfflineRecitationDownloadCancelled();
+          }
           lastError = error;
           if (error is FormatException ||
               error is FileSystemException ||
