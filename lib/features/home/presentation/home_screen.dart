@@ -1,5 +1,6 @@
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/design_system/athaar_colors.dart';
+import 'package:athaar/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,6 +10,7 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -63,6 +65,12 @@ class HomeScreen extends StatelessWidget {
                 title: 'القرآن الكريم',
                 subtitle: 'قراءة وتدبّر',
                 onTap: () => context.push<void>('/quran'),
+              ),
+              AthaarActionTile(
+                icon: Icons.mic_rounded,
+                title: l10n.audioCaptureEntry,
+                subtitle: l10n.audioPrivacyTitle,
+                onTap: () => context.push<void>('/audio-capture'),
               ),
               AthaarActionTile(
                 icon: Icons.grain_rounded,
