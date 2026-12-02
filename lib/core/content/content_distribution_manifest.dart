@@ -1,0 +1,372 @@
+/// Distribution and licensing policy classification for Athaar content assets.
+enum ContentDistributionClass {
+  /// Approved and safe to bundle inside the offline application package.
+  bundledOffline,
+
+  /// Downloaded only on explicit user request into app-private storage.
+  userDownloadedOffline,
+
+  /// Retrieved online per request with optional bounded local caching.
+  onlineWithLocalCache,
+
+  /// Blocked from public distribution or offline bundling until rights clear.
+  blocked,
+}
+
+/// Canonical SHA-256 digest of the verified Tanzil Uthmani v1.1 source text.
+const String kTanzilUthmaniSha256 =
+    '4b91f9e6e8ac645d039e4ed85b3be492e795232a31cd22d668ac58238722e26f';
+
+/// Machine-readable distribution, provenance, and licensing policy record for a
+/// content resource tracked in `docs/CONTENT_SOURCES.md`.
+class ContentResourcePolicy {
+  const ContentResourcePolicy({
+    required this.id,
+    required this.titleAr,
+    required this.titleEn,
+    required this.distributionClass,
+    required this.sourceName,
+    required this.authorOrRightsHolder,
+    required this.editionOrVersion,
+    required this.licenseIdentifier,
+    required this.sourceUrl,
+    this.sha256,
+    required this.attribution,
+    required this.limitations,
+    required this.offlineAvailableByDefault,
+    required this.userDownloadSupported,
+  });
+
+  final String id;
+  final String titleAr;
+  final String titleEn;
+  final ContentDistributionClass distributionClass;
+  final String sourceName;
+  final String authorOrRightsHolder;
+  final String editionOrVersion;
+  final String licenseIdentifier;
+  final String sourceUrl;
+  final String? sha256;
+  final String attribution;
+  final String limitations;
+  final bool offlineAvailableByDefault;
+  final bool userDownloadSupported;
+
+  bool get isBundledOffline =>
+      distributionClass == ContentDistributionClass.bundledOffline;
+
+  bool get isUserDownloadedOffline =>
+      distributionClass == ContentDistributionClass.userDownloadedOffline;
+
+  bool get isOnlineWithLocalCache =>
+      distributionClass == ContentDistributionClass.onlineWithLocalCache;
+
+  bool get isBlocked => distributionClass == ContentDistributionClass.blocked;
+
+  bool get isAllowedForDistribution => !isBlocked;
+}
+
+/// Authoritative programmatic registry of Athaar's current content resources,
+/// aligned with `docs/CONTENT_SOURCES.md` and `docs/DECISIONS.md`.
+const List<ContentResourcePolicy> kAthaarContentResources =
+    <ContentResourcePolicy>[
+      ContentResourcePolicy(
+        id: 'tanzil-uthmani-v1.1',
+        titleAr: 'نص القرآن الكريم — الرسم العثماني (Tanzil)',
+        titleEn: 'Tanzil Quran Text (Uthmani v1.1)',
+        distributionClass: ContentDistributionClass.bundledOffline,
+        sourceName: 'Tanzil Project',
+        authorOrRightsHolder: 'Tanzil Project',
+        editionOrVersion: 'Uthmani v1.1',
+        licenseIdentifier: 'CC BY 3.0 with Tanzil verbatim text terms',
+        sourceUrl: 'https://tanzil.net/docs/Text_License',
+        sha256: kTanzilUthmaniSha256,
+        attribution:
+            'Tanzil Project (https://tanzil.net) — Quran Text Uthmani v1.1 '
+            '(CC BY 3.0; verbatim copy with complete copyright notice).',
+        limitations:
+            'Must remain verbatim without normalization, diacritic stripping, '
+            'pause-mark edits, or text modification. Any search normalization '
+            'must reside in a separate index. Preserve the complete license '
+            'notice and provide a link to tanzil.net.',
+        offlineAvailableByDefault: true,
+        userDownloadSupported: false,
+      ),
+      ContentResourcePolicy(
+        id: 'opendua-hisn-al-muslim-v0.0.4',
+        titleAr: 'الأذكار والأدعية — OpenDua / حصن المسلم',
+        titleEn: 'OpenDua / Hisn al-Muslim Adhkar Core',
+        distributionClass: ContentDistributionClass.bundledOffline,
+        sourceName: 'OpenDua (Ihsan Labs at the Human Development Fund)',
+        authorOrRightsHolder:
+            "Sa'id ibn Ali ibn Wahf al-Qahtani (underlying Hisn al-Muslim); "
+            'Ihsan Labs / Human Development Fund (OpenDua editorial text and structure)',
+        editionOrVersion: 'v0.0.4',
+        licenseIdentifier:
+            'CC BY 4.0 (editorial text & dataset structure; no ownership claim over underlying religious texts)',
+        sourceUrl: 'https://opendua.org/v0.0.4/catalogue.json',
+        attribution:
+            'OpenDua dataset v0.0.4 (https://opendua.org), by Ihsan Labs at '
+            "the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn "
+            'Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure '
+            'and the recitation by Muhammad Jumah are licensed CC BY 4.0. '
+            'OpenDua makes no ownership claim over the underlying religious texts.',
+        limitations:
+            'Bundled offline core only; entries remain unreviewed '
+            '(source_verified = false) until independent scholarly review. '
+            'Keep instruction and narration blocks distinct from recitation '
+            'text. OpenDua audio is neither bundled nor streamed.',
+        offlineAvailableByDefault: true,
+        userDownloadSupported: false,
+      ),
+      ContentResourcePolicy(
+        id: 'alquran-cloud-islamic-network-recitations',
+        titleAr: 'التلاوات الصوتية — AlQuran Cloud / Islamic Network',
+        titleEn: 'AlQuran Cloud / Islamic Network Recitations',
+        distributionClass: ContentDistributionClass.userDownloadedOffline,
+        sourceName: 'AlQuran Cloud / Islamic Network CDN',
+        authorOrRightsHolder:
+            'Respective reciters and copyright holders (via AlQuran Cloud / Islamic Network)',
+        editionOrVersion: 'Per-reciter verse & surah catalogue (terms 2026-11-13)',
+        licenseIdentifier:
+            'AlQuran Cloud Terms (Personal and educational listening only; reciter retains copyright)',
+        sourceUrl: 'https://alquran.cloud/terms-and-conditions',
+        attribution:
+            'AlQuran Cloud / Islamic Network — Display reciter name, edition '
+            'ID, and source; recordings remain copyrighted by their respective '
+            'reciters or rights holders.',
+        limitations:
+            'User-requested streaming and private on-device downloads in '
+            'app-private support storage only. Must not be bundled in the '
+            'installer, exported, shared, mirrored, uploaded, or used for '
+            'AI/ML training or evaluation. Re-review required before ads or '
+            'commercial distribution; remove withdrawn recordings.',
+        offlineAvailableByDefault: false,
+        userDownloadSupported: true,
+      ),
+      ContentResourcePolicy(
+        id: 'al-jami-al-wajiz-tafsir',
+        titleAr: 'تفسير الجامع الوجيز في تفسير آي الكتاب العزيز',
+        titleEn: "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz",
+        distributionClass: ContentDistributionClass.onlineWithLocalCache,
+        sourceName:
+            'spa5k/tafsir_api (from author repo yamanamr/quran-tafsir-jami-wajiz)',
+        authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
+        editionOrVersion: 'v1.2.3 (ar-tafsir-al-jami-al-wajiz)',
+        licenseIdentifier: 'CC BY-ND 4.0',
+        sourceUrl: 'https://github.com/yamanamr/quran-tafsir-jami-wajiz',
+        attribution:
+            "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz by Sheikh Dr. "
+            'Ayman Fathih Al-Amer (CC BY-ND 4.0, spa5k/tafsir_api@v1.2.3).',
+        limitations:
+            'Online per-ayah retrieval with bounded local cache only; no full '
+            'tafsir corpus bundled offline. Display verbatim after verifying '
+            'surah/ayah coordinates; NoDerivatives prohibits paraphrasing, '
+            'normalization, abridgment, or modification.',
+        offlineAvailableByDefault: false,
+        userDownloadSupported: false,
+      ),
+      ContentResourcePolicy(
+        id: 'quranenc-translations',
+        titleAr: 'ترجمات معاني القرآن الكريم — QuranEnc',
+        titleEn: 'QuranEnc Translations of Meanings',
+        distributionClass: ContentDistributionClass.onlineWithLocalCache,
+        sourceName: 'QuranEnc',
+        authorOrRightsHolder:
+            'Per-edition translators and publishers via QuranEnc.com',
+        editionOrVersion: 'Per-edition dynamic catalogue (API v1)',
+        licenseIdentifier:
+            'QuranEnc Terms of Use (per-edition attribution and terms apply)',
+        sourceUrl: 'https://quranenc.com/en/home/about/terms-of-use',
+        attribution:
+            'QuranEnc.com — Display translation title, language, version, '
+            'edition description, direction, and publisher-provided footnotes.',
+        limitations:
+            'Online live display with local cache only; no offline translation '
+            'corpus bundled without an edition-specific rights review. Keep '
+            'publisher text and footnotes unchanged, keep editions updated, '
+            'and do not display inappropriate advertisements.',
+        offlineAvailableByDefault: false,
+        userDownloadSupported: false,
+      ),
+      ContentResourcePolicy(
+        id: 'qcf-mushaf-font-page-assets',
+        titleAr: 'خطوط وأصول صفحات مصحف QCF (qcf_quran_plus)',
+        titleEn: 'QCF Mushaf Font and Page Assets (qcf_quran_plus)',
+        distributionClass: ContentDistributionClass.blocked,
+        sourceName: 'qcf_quran_plus 0.1.1 (unverified pub.dev publisher)',
+        authorOrRightsHolder:
+            'King Fahd Glorious Quran Printing Complex (claimed origin); '
+            'qcf_quran_plus package author (MIT code only)',
+        editionOrVersion: '0.1.1 (604 QCF Tajweed page fonts + 3 TTFs + banner)',
+        licenseIdentifier:
+            'MIT (package code only; embedded font and page assets BLOCKED pending provenance)',
+        sourceUrl: 'https://github.com/hussein12347/qcf_quran_plus',
+        attribution:
+            'qcf_quran_plus 0.1.1 (MIT software license for code only); '
+            'official KFGQPC digital rights apply only to verified official '
+            'Complex files (https://qurancomplex.gov.sa/mushaf-printing).',
+        limitations:
+            'BLOCKED for public/store distribution until exact provenance and '
+            'file-by-file mapping to official KFGQPC assets are established or '
+            'the assets are replaced with verified official Complex resources. '
+            'The MIT code license does not license third-party fonts or page data.',
+        offlineAvailableByDefault: false,
+        userDownloadSupported: false,
+      ),
+      ContentResourcePolicy(
+        id: 'arabic-word-by-word-lexical-dataset',
+        titleAr: 'معجم معاني مفردات القرآن كلمة بكلمة (عربي)',
+        titleEn: 'Arabic Word-by-Word Lexical Dataset',
+        distributionClass: ContentDistributionClass.blocked,
+        sourceName:
+            'Unassigned (no licensed and reviewed Arabic lexical source yet)',
+        authorOrRightsHolder:
+            'Pending selection of an approved Arabic lexical rights holder',
+        editionOrVersion: 'None approved',
+        licenseIdentifier:
+            'BLOCKED — no verified Arabic word-by-word dataset license',
+        sourceUrl: 'https://api-docs.quran.foundation/',
+        attribution:
+            'No Arabic word-by-word lexical dataset is approved; invented or '
+            'AI-generated Arabic glosses are strictly prohibited.',
+        limitations:
+            'BLOCKED for bundling or display until a separately licensed, '
+            'edition-specific Arabic lexical source is approved by a qualified '
+            'Arabic/Quran content reviewer. Do not substitute QAC English '
+            'glosses or AI-generated explanations.',
+        offlineAvailableByDefault: false,
+        userDownloadSupported: false,
+      ),
+      ContentResourcePolicy(
+        id: 'cairo-ui-font',
+        titleAr: 'خط الواجهة — Cairo',
+        titleEn: 'Cairo UI Font',
+        distributionClass: ContentDistributionClass.blocked,
+        sourceName: 'Cairo Font Project (Gue3bara/Cairo)',
+        authorOrRightsHolder: 'Mohamed Gaber / The Cairo Project Authors',
+        editionOrVersion: 'SIL OFL 1.1 (font binaries not yet bundled in pubspec.yaml)',
+        licenseIdentifier: 'SIL Open Font License 1.1 (OFL-1.1)',
+        sourceUrl: 'https://github.com/Gue3bara/Cairo',
+        attribution:
+            'Cairo font by Mohamed Gaber / The Cairo Project Authors '
+            '(https://github.com/Gue3bara/Cairo), licensed under SIL OFL 1.1.',
+        limitations:
+            'Not yet bundled in the current app binary (pending exact TTF binary '
+            'pinning, SHA-256 verification, and SIL OFL 1.1 notice packaging). '
+            'Must not be sold separately or used as a substitute for a validated '
+            'Quran Uthmani script font.',
+        offlineAvailableByDefault: false,
+        userDownloadSupported: false,
+      ),
+    ];
+
+/// Looks up a registered [ContentResourcePolicy] by its stable [id].
+ContentResourcePolicy? findAthaarContentResource(String id) {
+  for (final resource in kAthaarContentResources) {
+    if (resource.id == id) {
+      return resource;
+    }
+  }
+  return null;
+}
+
+final RegExp _sha256HexPattern = RegExp(r'^[0-9a-f]{64}$');
+
+/// Validates structural and licensing invariants across [resources].
+/// Returns an empty list when every policy entry satisfies all constraints.
+List<String> validateContentDistributionManifest(
+  List<ContentResourcePolicy> resources,
+) {
+  final violations = <String>[];
+  final seenIds = <String>{};
+
+  for (var index = 0; index < resources.length; index++) {
+    final item = resources[index];
+    final label = item.id.trim().isEmpty ? 'index:$index' : item.id;
+
+    if (item.id.trim().isEmpty) {
+      violations.add('$label: id must not be empty');
+    } else if (!seenIds.add(item.id)) {
+      violations.add('$label: duplicate resource id');
+    }
+
+    final requiredFields = <String, String>{
+      'titleAr': item.titleAr,
+      'titleEn': item.titleEn,
+      'sourceName': item.sourceName,
+      'authorOrRightsHolder': item.authorOrRightsHolder,
+      'editionOrVersion': item.editionOrVersion,
+      'licenseIdentifier': item.licenseIdentifier,
+      'sourceUrl': item.sourceUrl,
+      'attribution': item.attribution,
+      'limitations': item.limitations,
+    };
+
+    for (final entry in requiredFields.entries) {
+      if (entry.value.trim().isEmpty) {
+        violations.add('$label: ${entry.key} must not be empty');
+      }
+    }
+
+    final parsedUri = Uri.tryParse(item.sourceUrl);
+    if (parsedUri == null ||
+        !parsedUri.hasScheme ||
+        (parsedUri.scheme != 'https' && parsedUri.scheme != 'http') ||
+        parsedUri.host.isEmpty) {
+      violations.add('$label: sourceUrl must be a valid HTTP(S) URL');
+    }
+
+    final digest = item.sha256;
+    if (digest != null && !_sha256HexPattern.hasMatch(digest)) {
+      violations.add('$label: sha256 must be 64 lowercase hex characters');
+    }
+
+    switch (item.distributionClass) {
+      case ContentDistributionClass.bundledOffline:
+        if (!item.offlineAvailableByDefault) {
+          violations.add(
+            '$label: bundledOffline must have offlineAvailableByDefault = true',
+          );
+        }
+        if (item.userDownloadSupported) {
+          violations.add(
+            '$label: bundledOffline must not set userDownloadSupported = true',
+          );
+        }
+      case ContentDistributionClass.userDownloadedOffline:
+        if (item.offlineAvailableByDefault) {
+          violations.add(
+            '$label: userDownloadedOffline must have '
+            'offlineAvailableByDefault = false',
+          );
+        }
+        if (!item.userDownloadSupported) {
+          violations.add(
+            '$label: userDownloadedOffline must have '
+            'userDownloadSupported = true',
+          );
+        }
+      case ContentDistributionClass.onlineWithLocalCache:
+        if (item.offlineAvailableByDefault) {
+          violations.add(
+            '$label: onlineWithLocalCache must have '
+            'offlineAvailableByDefault = false',
+          );
+        }
+      case ContentDistributionClass.blocked:
+        if (item.offlineAvailableByDefault) {
+          violations.add(
+            '$label: blocked must have offlineAvailableByDefault = false',
+          );
+        }
+        if (item.userDownloadSupported) {
+          violations.add(
+            '$label: blocked must have userDownloadSupported = false',
+          );
+        }
+    }
+  }
+
+  return violations;
+}
