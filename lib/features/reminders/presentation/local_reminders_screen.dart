@@ -198,6 +198,57 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
     );
   }
 
+  Future<void> _toggleWeekday(
+    LocalReminderConfig reminder,
+    int weekday,
+    bool selected,
+  ) async {
+    if (_busy) {
+      return;
+    }
+    final strings = _stringsFor(context);
+    final nextDays = Set<int>.of(reminder.daysOfWeek);
+    if (selected) {
+      nextDays.add(weekday);
+    } else {
+      if (nextDays.length <= 1) {
+        setState(() {
+          _feedbackMessage = strings.atLeastOneDayFeedback;
+          _feedbackIsError = true;
+        });
+        return;
+      }
+      nextDays.remove(weekday);
+    }
+    final title = reminder.titleForLocale(strings.languageCode);
+    await _applyReminderUpdate(
+      strings: strings,
+      action: (repository) => repository.updateReminderDays(
+        id: reminder.id,
+        daysOfWeek: nextDays,
+        localeCode: strings.languageCode,
+      ),
+      successMessage: strings.daysUpdatedFeedback(title),
+    );
+  }
+
+  Future<void> _selectAllWeekdays(LocalReminderConfig reminder) async {
+    if (_busy || reminder.isEveryDay) {
+      return;
+    }
+    final strings = _stringsFor(context);
+    final title = reminder.titleForLocale(strings.languageCode);
+    await _applyReminderUpdate(
+      strings: strings,
+      action: (repository) => repository.updateReminderDays(
+        id: reminder.id,
+        daysOfWeek: LocalReminderConfig.allWeekdays,
+        localeCode: strings.languageCode,
+      ),
+      successMessage: strings.daysUpdatedFeedback(title),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = _stringsFor(context);
@@ -319,12 +370,23 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
                       colors: colors,
                       onToggle: (value) => _toggleReminder(reminder, value),
                       onEditTime: () => _editReminderTime(reminder),
+                      onToggleDay: (day, selected) =>
+                          _toggleWeekday(reminder, day, selected),
+                      onSelectAllDays: () => _selectAllWeekdays(reminder),
                     ),
                     const SizedBox(height: 10),
                   ],
                   const SizedBox(height: 6),
                   Text(
                     strings.offlineGuaranteeNote,
+                    style: theme.textTheme.bodySmall,
+                    textAlign: TextAlign.start,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    ref.read(localRemindersRepositoryProvider).supportsBootReschedule
+                        ? strings.rebootRescheduleSupportedNote
+                        : strings.rebootRescheduleUnsupportedNote,
                     style: theme.textTheme.bodySmall,
                     textAlign: TextAlign.start,
                   ),
@@ -343,6 +405,8 @@ class _ReminderCard extends StatelessWidget {
     required this.colors,
     required this.onToggle,
     required this.onEditTime,
+    required this.onToggleDay,
+    required this.onSelectAllDays,
   });
 
   final LocalReminderConfig reminder;
@@ -351,6 +415,18 @@ class _ReminderCard extends StatelessWidget {
   final ColorScheme colors;
   final ValueChanged<bool> onToggle;
   final VoidCallback onEditTime;
+  final void Function(int weekday, bool selected) onToggleDay;
+  final VoidCallback onSelectAllDays;
+
+  static const List<int> _orderedWeekdays = <int>[
+    DateTime.saturday,
+    DateTime.sunday,
+    DateTime.monday,
+    DateTime.tuesday,
+    DateTime.wednesday,
+    DateTime.thursday,
+    DateTime.friday,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -414,6 +490,35 @@ class _ReminderCard extends StatelessWidget {
                   icon: const Icon(Icons.schedule_rounded),
                   label: Text(strings.editTimeButton),
                 ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              strings.daysLabel,
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                FilterChip(
+                  key: ValueKey('reminder_day_all_${reminder.id}'),
+                  label: Text(strings.everyDayLabel),
+                  selected: reminder.isEveryDay,
+                  onSelected: busy ? null : (_) => onSelectAllDays(),
+                ),
+                for (final weekday in _orderedWeekdays)
+                  FilterChip(
+                    key: ValueKey('reminder_day_${reminder.id}_$weekday'),
+                    label: Text(strings.weekdayLabel(weekday)),
+                    selected: reminder.daysOfWeek.contains(weekday),
+                    onSelected: busy
+                        ? null
+                        : (selected) => onToggleDay(weekday, selected),
+                  ),
               ],
             ),
           ],
@@ -489,6 +594,43 @@ class _RemindersStrings {
 
   String get editTimeButton => isArabic ? 'تعديل الوقت' : 'Edit time';
 
+  String get daysLabel => isArabic ? 'أيام التكرار' : 'Repeat days';
+
+  String get everyDayLabel => isArabic ? 'كل يوم' : 'Every day';
+
+  String get atLeastOneDayFeedback => isArabic
+      ? 'يجب اختيار يوم واحد على الأقل للتذكير.'
+      : 'Select at least one day for the reminder.';
+
+  String daysUpdatedFeedback(String title) => isArabic
+      ? 'تم تحديث أيام "$title".'
+      : 'Updated repeat days for "$title".';
+
+  String weekdayLabel(int weekday) {
+    if (isArabic) {
+      return switch (weekday) {
+        DateTime.saturday => 'السبت',
+        DateTime.sunday => 'الأحد',
+        DateTime.monday => 'الاثنين',
+        DateTime.tuesday => 'الثلاثاء',
+        DateTime.wednesday => 'الأربعاء',
+        DateTime.thursday => 'الخميس',
+        DateTime.friday => 'الجمعة',
+        _ => '',
+      };
+    }
+    return switch (weekday) {
+      DateTime.saturday => 'Sat',
+      DateTime.sunday => 'Sun',
+      DateTime.monday => 'Mon',
+      DateTime.tuesday => 'Tue',
+      DateTime.wednesday => 'Wed',
+      DateTime.thursday => 'Thu',
+      DateTime.friday => 'Fri',
+      _ => '',
+    };
+  }
+
   String loadError(String error) =>
       isArabic ? 'تعذر تحميل التذكيرات: $error' : 'Failed to load reminders: $error';
 
@@ -498,4 +640,12 @@ class _RemindersStrings {
   String get offlineGuaranteeNote => isArabic
       ? 'تعمل جميع التذكيرات الشخصية دون اتصال بالشبكة وتبقى بياناتها داخل جهازك فقط.'
       : 'All personal reminders work completely offline and stay on your device.';
+
+  String get rebootRescheduleSupportedNote => isArabic
+      ? 'على Android وApple: تُعاد جدولة التذكيرات المفعّلة بعد إعادة تشغيل الجهاز وعند فتح التطبيق.'
+      : 'On Android and Apple devices, enabled reminders are rescheduled after reboot and on app launch.';
+
+  String get rebootRescheduleUnsupportedNote => isArabic
+      ? 'الجدولة على مستوى النظام غير مدعومة على هذه المنصة؛ تُحفظ اختياراتك محلياً فقط.'
+      : 'OS-level scheduled alarms are not supported on this platform; preferences are stored locally.';
 }

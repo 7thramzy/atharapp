@@ -9,13 +9,24 @@ class _FakeReminderScheduler implements ReminderScheduler {
   bool permissionGranted = true;
   bool requestPermissionResult = true;
   bool throwUnsupportedOnSchedule = false;
+  bool schedulingSupported = true;
+  bool bootRescheduleSupported = true;
 
   int hasPermissionCalls = 0;
   int requestPermissionCalls = 0;
   final List<String> callLog = <String>[];
-  final Map<int, ({String title, String body, int hour, int minute})>
+  final Map<
+    int,
+    ({String title, String body, int hour, int minute, int? weekday})
+  >
   activeSchedules =
-      <int, ({String title, String body, int hour, int minute})>{};
+      <int, ({String title, String body, int hour, int minute, int? weekday})>{};
+
+  @override
+  bool get isSchedulingSupported => schedulingSupported;
+
+  @override
+  bool get supportsBootReschedule => bootRescheduleSupported;
 
   @override
   Future<bool> hasPermission() async {
@@ -39,12 +50,23 @@ class _FakeReminderScheduler implements ReminderScheduler {
     required String body,
     required int hour,
     required int minute,
+    int? weekday,
   }) async {
-    callLog.add('scheduleDaily:$id@$hour:$minute');
+    callLog.add(
+      weekday == null
+          ? 'scheduleDaily:$id@$hour:$minute'
+          : 'scheduleDaily:$id@$hour:$minute/w$weekday',
+    );
     if (throwUnsupportedOnSchedule) {
       throw UnsupportedError('Unsupported test platform');
     }
-    activeSchedules[id] = (title: title, body: body, hour: hour, minute: minute);
+    activeSchedules[id] = (
+      title: title,
+      body: body,
+      hour: hour,
+      minute: minute,
+      weekday: weekday,
+    );
   }
 
   @override
@@ -406,6 +428,59 @@ void main() {
 
       final reminders = await repository.loadReminders();
       expect(reminders, LocalRemindersRepository.defaultReminders());
+    });
+
+    test(
+      'schedules per-weekday slots for day subsets and cleans up stale slots when switching back to daily',
+      () async {
+        await repository.setReminderEnabled(id: 'morning_adhkar', enabled: true);
+        expect(scheduler.activeSchedules.keys.toList(), [4201]);
+
+        final subsetResult = await repository.updateReminderDays(
+          id: 'morning_adhkar',
+          daysOfWeek: const {DateTime.monday, DateTime.thursday},
+        );
+        expect(subsetResult.isSuccess, isTrue);
+        expect(scheduler.activeSchedules.containsKey(4201), isFalse);
+        expect(scheduler.activeSchedules.keys.toSet(), {42011, 42014});
+        expect(scheduler.activeSchedules[42011]?.weekday, DateTime.monday);
+        expect(scheduler.activeSchedules[42014]?.weekday, DateTime.thursday);
+
+        // Persisted days survive reopen and rescheduleEnabled restores the exact weekday slots.
+        final reopenedRepo = LocalRemindersRepository(
+          database,
+          scheduler: scheduler,
+        );
+        final loaded = await reopenedRepo.loadReminders();
+        final morning = loaded.firstWhere((r) => r.id == 'morning_adhkar');
+        expect(morning.daysOfWeek, {DateTime.monday, DateTime.thursday});
+
+        scheduler.activeSchedules.clear();
+        await reopenedRepo.rescheduleEnabled();
+        expect(scheduler.activeSchedules.keys.toSet(), {42011, 42014});
+
+        // Switching back to every day cancels weekday slots and schedules base daily ID.
+        await reopenedRepo.updateReminderDays(
+          id: 'morning_adhkar',
+          daysOfWeek: LocalReminderConfig.allWeekdays,
+        );
+        expect(scheduler.activeSchedules.keys.toList(), [4201]);
+      },
+    );
+
+    test('rejects empty or out-of-range weekday selections', () async {
+      expect(
+        () => LocalReminderConfig.normalizeDaysOfWeek(<int>{}),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        () => LocalReminderConfig.normalizeDaysOfWeek(<int>{0}),
+        throwsA(isA<RangeError>()),
+      );
+      expect(
+        () => LocalReminderConfig.normalizeDaysOfWeek(<int>{8}),
+        throwsA(isA<RangeError>()),
+      );
     });
   });
 }

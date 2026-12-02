@@ -3,10 +3,15 @@ import 'dart:convert';
 import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/notifications/athaar_notifications.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Abstraction over local OS notification scheduling and permissions.
 abstract interface class ReminderScheduler {
+  bool get isSchedulingSupported;
+
+  bool get supportsBootReschedule;
+
   Future<bool> hasPermission();
 
   Future<bool> requestPermission();
@@ -17,6 +22,7 @@ abstract interface class ReminderScheduler {
     required String body,
     required int hour,
     required int minute,
+    int? weekday,
   });
 
   Future<void> cancel(int id);
@@ -25,6 +31,12 @@ abstract interface class ReminderScheduler {
 /// Default [ReminderScheduler] backed by [AthaarNotifications] (offline-only).
 class AthaarReminderScheduler implements ReminderScheduler {
   const AthaarReminderScheduler();
+
+  @override
+  bool get isSchedulingSupported => AthaarNotifications.isSchedulingSupported;
+
+  @override
+  bool get supportsBootReschedule => AthaarNotifications.supportsBootReschedule;
 
   @override
   Future<bool> hasPermission() => AthaarNotifications.hasPermission();
@@ -39,19 +51,21 @@ class AthaarReminderScheduler implements ReminderScheduler {
     required String body,
     required int hour,
     required int minute,
+    int? weekday,
   }) => AthaarNotifications.scheduleDaily(
     id: id,
     title: title,
     body: body,
     hour: hour,
     minute: minute,
+    weekday: weekday,
   );
 
   @override
   Future<void> cancel(int id) => AthaarNotifications.cancel(id);
 }
 
-/// Persisted configuration for a local daily reminder.
+/// Persisted configuration for a local adhkar or Quran reading reminder.
 class LocalReminderConfig {
   LocalReminderConfig({
     required this.id,
@@ -63,7 +77,10 @@ class LocalReminderConfig {
     required this.hour,
     required this.minute,
     required this.enabled,
-  }) {
+    Set<int>? daysOfWeek,
+  }) : daysOfWeek = Set<int>.unmodifiable(
+         normalizeDaysOfWeek(daysOfWeek ?? allWeekdays),
+       ) {
     if (id.trim().isEmpty) {
       throw ArgumentError.value(id, 'id', 'Reminder id must not be empty.');
     }
@@ -77,6 +94,9 @@ class LocalReminderConfig {
     validateTime(hour: hour, minute: minute);
   }
 
+  /// ISO weekdays: 1 = Monday .. 7 = Sunday.
+  static const Set<int> allWeekdays = <int>{1, 2, 3, 4, 5, 6, 7};
+
   final String id;
   final int notificationId;
   final String titleAr;
@@ -86,6 +106,9 @@ class LocalReminderConfig {
   final int hour;
   final int minute;
   final bool enabled;
+  final Set<int> daysOfWeek;
+
+  bool get isEveryDay => daysOfWeek.length == allWeekdays.length;
 
   /// Validates that [hour] is in 0..23 and [minute] is in 0..59.
   static void validateTime({required int hour, required int minute}) {
@@ -95,6 +118,20 @@ class LocalReminderConfig {
     if (minute < 0 || minute > 59) {
       throw RangeError.range(minute, 0, 59, 'minute');
     }
+  }
+
+  /// Validates that [days] is non-empty and contains only ISO weekdays 1..7.
+  static Set<int> normalizeDaysOfWeek(Set<int> days) {
+    if (days.isEmpty) {
+      throw ArgumentError.value(days, 'daysOfWeek', 'Must select at least 1 day.');
+    }
+    for (final day in days) {
+      if (day < DateTime.monday || day > DateTime.sunday) {
+        throw RangeError.range(day, DateTime.monday, DateTime.sunday, 'weekday');
+      }
+    }
+    final sorted = days.toList()..sort();
+    return sorted.toSet();
   }
 
   String titleForLocale(String languageCode) {
@@ -125,6 +162,7 @@ class LocalReminderConfig {
     int? hour,
     int? minute,
     bool? enabled,
+    Set<int>? daysOfWeek,
   }) {
     return LocalReminderConfig(
       id: id,
@@ -136,6 +174,7 @@ class LocalReminderConfig {
       hour: hour ?? this.hour,
       minute: minute ?? this.minute,
       enabled: enabled ?? this.enabled,
+      daysOfWeek: daysOfWeek ?? this.daysOfWeek,
     );
   }
 
@@ -149,6 +188,7 @@ class LocalReminderConfig {
     'hour': hour,
     'minute': minute,
     'enabled': enabled,
+    'daysOfWeek': (daysOfWeek.toList()..sort()),
   };
 
   static LocalReminderConfig? tryFromJson(
@@ -164,6 +204,7 @@ class LocalReminderConfig {
     final rawHour = json['hour'];
     final rawMinute = json['minute'];
     final rawEnabled = json['enabled'];
+    final rawDays = json['daysOfWeek'];
 
     if (rawId is! String || rawId.trim().isEmpty) {
       return null;
@@ -191,6 +232,19 @@ class LocalReminderConfig {
       return null;
     }
 
+    Set<int> resolvedDays = fallback?.daysOfWeek ?? allWeekdays;
+    if (rawDays is List<Object?>) {
+      final parsedDays = <int>{};
+      for (final d in rawDays) {
+        if (d is int && d >= DateTime.monday && d <= DateTime.sunday) {
+          parsedDays.add(d);
+        }
+      }
+      if (parsedDays.isNotEmpty) {
+        resolvedDays = parsedDays;
+      }
+    }
+
     return LocalReminderConfig(
       id: rawId,
       notificationId: resolvedNotificationId,
@@ -205,6 +259,7 @@ class LocalReminderConfig {
       hour: rawHour,
       minute: rawMinute,
       enabled: rawEnabled,
+      daysOfWeek: resolvedDays,
     );
   }
 
@@ -221,7 +276,8 @@ class LocalReminderConfig {
           bodyEn == other.bodyEn &&
           hour == other.hour &&
           minute == other.minute &&
-          enabled == other.enabled;
+          enabled == other.enabled &&
+          setEquals(daysOfWeek, other.daysOfWeek);
 
   @override
   int get hashCode => Object.hash(
@@ -234,6 +290,7 @@ class LocalReminderConfig {
     hour,
     minute,
     enabled,
+    Object.hashAllUnordered(daysOfWeek),
   );
 }
 
@@ -268,7 +325,7 @@ final localRemindersRepositoryProvider = Provider<LocalRemindersRepository>((
   );
 });
 
-/// Offline-first repository for personal daily adhkar and Quran reminders.
+/// Offline-first repository for personal adhkar and Quran reading reminders.
 class LocalRemindersRepository {
   LocalRemindersRepository(
     this._database, {
@@ -279,6 +336,13 @@ class LocalRemindersRepository {
 
   final AppDatabase _database;
   final ReminderScheduler scheduler;
+
+  /// Deterministic notification ID for a specific weekday slot (`1..7`).
+  static int weekdaySlotId(int baseId, int weekday) => baseId * 10 + weekday;
+
+  bool get isSchedulingSupported => scheduler.isSchedulingSupported;
+
+  bool get supportsBootReschedule => scheduler.supportsBootReschedule;
 
   static List<LocalReminderConfig> defaultReminders() => <LocalReminderConfig>[
     LocalReminderConfig(
@@ -321,6 +385,13 @@ class LocalRemindersRepository {
   Future<bool> hasPermission() => scheduler.hasPermission();
 
   Future<bool> requestPermission() => scheduler.requestPermission();
+
+  Future<void> _cancelAllSlots(int baseId) async {
+    await scheduler.cancel(baseId);
+    for (var weekday = DateTime.monday; weekday <= DateTime.sunday; weekday++) {
+      await scheduler.cancel(weekdaySlotId(baseId, weekday));
+    }
+  }
 
   /// Loads reminder configs from Drift `app_metadata`, falling back safely to defaults.
   Future<List<LocalReminderConfig>> loadReminders() async {
@@ -408,8 +479,24 @@ class LocalRemindersRepository {
     return saveReminders(updated, localeCode: localeCode);
   }
 
+  Future<ReminderApplyResult> updateReminderDays({
+    required String id,
+    required Set<int> daysOfWeek,
+    String localeCode = 'ar',
+  }) async {
+    final normalized = LocalReminderConfig.normalizeDaysOfWeek(daysOfWeek);
+    final current = await loadReminders();
+    final index = current.indexWhere((item) => item.id == id);
+    if (index == -1) {
+      throw ArgumentError.value(id, 'id', 'Unknown local reminder id.');
+    }
+    final updated = List<LocalReminderConfig>.of(current);
+    updated[index] = current[index].copyWith(daysOfWeek: normalized);
+    return saveReminders(updated, localeCode: localeCode);
+  }
+
   /// Validates, schedules/cancels via [ReminderScheduler], and persists to Drift.
-  /// Always cancels each notification ID before scheduling to prevent duplicates.
+  /// Always cancels all slots (daily + weekday) before scheduling to prevent duplicates.
   Future<ReminderApplyResult> saveReminders(
     List<LocalReminderConfig> reminders, {
     String localeCode = 'ar',
@@ -421,6 +508,7 @@ class LocalRemindersRepository {
         hour: reminder.hour,
         minute: reminder.minute,
       );
+      LocalReminderConfig.normalizeDaysOfWeek(reminder.daysOfWeek);
       if (!seenIds.add(reminder.id)) {
         throw ArgumentError.value(
           reminder.id,
@@ -443,7 +531,7 @@ class LocalRemindersRepository {
       if (!granted) {
         final disabledList = <LocalReminderConfig>[];
         for (final reminder in reminders) {
-          await scheduler.cancel(reminder.notificationId);
+          await _cancelAllSlots(reminder.notificationId);
           disabledList.add(reminder.copyWith(enabled: false));
         }
         await _persistReminders(disabledList);
@@ -457,17 +545,31 @@ class LocalRemindersRepository {
     final appliedList = <LocalReminderConfig>[];
     var unsupported = false;
     for (final reminder in reminders) {
-      // Cancel first so rescheduling never leaves duplicate alarms/entries.
-      await scheduler.cancel(reminder.notificationId);
+      // Cancel all daily/weekday slots first so no stale alarms remain.
+      await _cancelAllSlots(reminder.notificationId);
       if (reminder.enabled) {
         try {
-          await scheduler.scheduleDaily(
-            id: reminder.notificationId,
-            title: reminder.titleForLocale(localeCode),
-            body: reminder.bodyForLocale(localeCode),
-            hour: reminder.hour,
-            minute: reminder.minute,
-          );
+          if (reminder.isEveryDay) {
+            await scheduler.scheduleDaily(
+              id: reminder.notificationId,
+              title: reminder.titleForLocale(localeCode),
+              body: reminder.bodyForLocale(localeCode),
+              hour: reminder.hour,
+              minute: reminder.minute,
+            );
+          } else {
+            final sortedDays = reminder.daysOfWeek.toList()..sort();
+            for (final weekday in sortedDays) {
+              await scheduler.scheduleDaily(
+                id: weekdaySlotId(reminder.notificationId, weekday),
+                title: reminder.titleForLocale(localeCode),
+                body: reminder.bodyForLocale(localeCode),
+                hour: reminder.hour,
+                minute: reminder.minute,
+                weekday: weekday,
+              );
+            }
+          }
           appliedList.add(reminder);
         } on UnsupportedError {
           unsupported = true;
@@ -487,7 +589,7 @@ class LocalRemindersRepository {
     );
   }
 
-  /// Re-applies persisted reminders (e.g., on app launch without network).
+  /// Re-applies persisted reminders (e.g., on app launch or after device reboot).
   Future<ReminderApplyResult> rescheduleEnabled({
     String localeCode = 'ar',
   }) async {
@@ -498,7 +600,7 @@ class LocalRemindersRepository {
   Future<void> resetToDefaults() async {
     final current = await loadReminders();
     for (final reminder in current) {
-      await scheduler.cancel(reminder.notificationId);
+      await _cancelAllSlots(reminder.notificationId);
     }
     final defaults = defaultReminders();
     await _persistReminders(defaults);

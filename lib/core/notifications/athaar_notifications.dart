@@ -205,19 +205,33 @@ class AthaarNotifications {
     );
   }
 
+  /// Whether the current host platform supports local OS scheduled reminders.
+  static bool get isSchedulingSupported =>
+      !kIsWeb &&
+      [
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      ].contains(defaultTargetPlatform);
+
+  /// Whether scheduled reminders survive device reboots via OS receivers/APIs.
+  static bool get supportsBootReschedule =>
+      !kIsWeb &&
+      [
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+        TargetPlatform.macOS,
+      ].contains(defaultTargetPlatform);
+
   static Future<void> scheduleDaily({
     required int id,
     required String title,
     required String body,
     required int hour,
     required int minute,
+    int? weekday,
   }) async {
-    if (kIsWeb ||
-        ![
-          TargetPlatform.android,
-          TargetPlatform.iOS,
-          TargetPlatform.macOS,
-        ].contains(defaultTargetPlatform)) {
+    if (!isSchedulingSupported) {
       throw UnsupportedError(
         'Local reminders are currently supported on Android and Apple devices.',
       );
@@ -225,6 +239,9 @@ class AthaarNotifications {
     await initialize();
     if (hour < 0 || hour > 23 || minute < 0 || minute > 59) {
       throw RangeError('Invalid local reminder time.');
+    }
+    if (weekday != null && (weekday < DateTime.monday || weekday > DateTime.sunday)) {
+      throw RangeError.range(weekday, DateTime.monday, DateTime.sunday, 'weekday');
     }
     final now = tz.TZDateTime.now(tz.local);
     var scheduled = tz.TZDateTime(
@@ -235,7 +252,11 @@ class AthaarNotifications {
       hour,
       minute,
     );
-    if (!scheduled.isAfter(now)) {
+    if (weekday != null) {
+      while (scheduled.weekday != weekday || !scheduled.isAfter(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+    } else if (!scheduled.isAfter(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
     await _plugin.zonedSchedule(
@@ -245,7 +266,9 @@ class AthaarNotifications {
       scheduledDate: scheduled,
       notificationDetails: _details,
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
+      matchDateTimeComponents: weekday != null
+          ? DateTimeComponents.dayOfWeekAndTime
+          : DateTimeComponents.time,
     );
   }
 

@@ -17,6 +17,12 @@ class _WidgetFakeScheduler implements ReminderScheduler {
   final List<int> cancelledIds = <int>[];
 
   @override
+  bool get isSchedulingSupported => true;
+
+  @override
+  bool get supportsBootReschedule => true;
+
+  @override
   Future<bool> hasPermission() async => permissionGranted;
 
   @override
@@ -33,6 +39,7 @@ class _WidgetFakeScheduler implements ReminderScheduler {
     required String body,
     required int hour,
     required int minute,
+    int? weekday,
   }) async {
     scheduledIds.add(id);
   }
@@ -141,6 +148,15 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(scheduler.scheduledIds, [4201]);
+
+    // Unselecting Friday schedules the remaining 6 weekday slots.
+    scheduler.scheduledIds.clear();
+    await tester.tap(
+      find.byKey(const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}')),
+    );
+    await tester.pumpAndSettle();
+    expect(scheduler.scheduledIds, hasLength(6));
+    expect(scheduler.scheduledIds, isNot(contains(42015)));
   });
 
   testWidgets(
