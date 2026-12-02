@@ -59,10 +59,12 @@ It will:
 2. reject withdrawn Quranpedia book IDs;
 3. accept HTTPS only from the official `api.quranpedia.net` host;
 4. require the exact byte count and SHA-256;
-5. decode gzip and validate the Quranpedia `book.id`, `license.version`, non-empty content segments, and ayah references;
-6. stage the payload and manifest in a temporary directory and atomically rename it into app-private support storage;
-7. expose installed packs for offline use, and delete packs by book/version;
-8. remove withdrawn local book directories when `purgeWithdrawnBooks()` is called (also called before listing installed packs).
+5. resume only when a partial-file sidecar matches the exact book, version, URL, byte count and SHA-256; validate HTTP `Content-Range` before appending;
+6. support cooperative cancellation while retaining partial bytes for retry;
+7. decode gzip and validate the Quranpedia `book.id`, `license.version`, non-empty content segments, and ayah references;
+8. stage the verified payload and manifest in a temporary directory and atomically rename it into app-private support storage;
+9. expose installed packs for offline use, and delete installed or partial packs by book/version;
+10. remove withdrawn local book directories when `purgeWithdrawnBooks()` is called (also called before listing installed packs).
 
 The service stores raw provider content files in app-private support storage; it does not create a second user-domain database. User settings, progress, notes and bookmarks remain in Drift and are not touched by pack deletion.
 

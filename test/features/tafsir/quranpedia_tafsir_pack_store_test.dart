@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -268,6 +269,118 @@ void main() {
         expect(await store.listInstalled(), isEmpty);
       },
     );
+
+    test('cancels a partial download and resumes it with a validated Range response', () async {
+      final bytes = compressedPayload();
+      final split = bytes.length ~/ 2;
+      final firstHalf = bytes.take(split).toList();
+      final secondHalf = bytes.skip(split).toList();
+      final cancellation = TafsirPackDownloadCancellation();
+      final requestStarted = Completer<void>();
+      final firstHalfWritten = Completer<void>();
+      final streamController = StreamController<List<int>>();
+      var requestCount = 0;
+
+      cancellation.whenCancelled.then((_) async {
+        if (!streamController.isClosed) await streamController.close();
+      });
+
+      final client = MockClient.streaming((request, bodyStream) async {
+        requestCount++;
+        if (requestCount == 1) {
+          requestStarted.complete();
+          return http.StreamedResponse(
+            streamController.stream,
+            200,
+            contentLength: bytes.length,
+            request: request,
+          );
+        }
+
+        expect(request.headers['Range'], 'bytes=' + split.toString() + '-');
+        return http.StreamedResponse(
+          Stream<List<int>>.value(secondHalf),
+          206,
+          contentLength: secondHalf.length,
+          headers: {
+            'content-range':
+                'bytes ' + split.toString() + '-' +
+                (bytes.length - 1).toString() + '/' + bytes.length.toString(),
+          },
+          request: request,
+        );
+      });
+      final store = QuranpediaTafsirPackStore(
+        client: client,
+        supportDirectory: () async => sandbox,
+      );
+      addTearDown(store.close);
+
+      final pending = store.downloadAndInstall(
+        descriptor(bytes),
+        cancellation: cancellation,
+        onProgress: (received, total) {
+          if (received >= split && !firstHalfWritten.isCompleted) {
+            firstHalfWritten.complete();
+          }
+        },
+      );
+      await requestStarted.future;
+      streamController.add(firstHalf);
+      await firstHalfWritten.future;
+      cancellation.cancel();
+
+      await expectLater(
+        pending,
+        throwsA(isA<TafsirPackDownloadCancelled>()),
+      );
+
+      final versionDirectory = Directory(
+        sandbox.path + Platform.pathSeparator + 'athaar_tafsir_packs' +
+            Platform.pathSeparator + '272',
+      );
+      final partial = File(
+        versionDirectory.path + Platform.pathSeparator + '2026_11_30.part',
+      );
+      final metadata = File(partial.path + '.meta');
+      expect(await partial.exists(), isTrue);
+      expect(await partial.length(), split);
+      expect(await metadata.exists(), isTrue);
+      expect(await store.listInstalled(), isEmpty);
+
+      final installed = await store.downloadAndInstall(descriptor(bytes));
+      expect(requestCount, 2);
+      expect(await installed.file.readAsBytes(), bytes);
+      expect(await store.listInstalled(), hasLength(1));
+      expect(await partial.exists(), isFalse);
+      expect(await metadata.exists(), isFalse);
+    });
+
+    test('deletes an incomplete partial pack and sidecar without networking', () async {
+      final bookDirectory = Directory(
+        sandbox.path + Platform.pathSeparator + 'athaar_tafsir_packs' +
+            Platform.pathSeparator + '272',
+      );
+      await bookDirectory.create(recursive: true);
+      final partial = File(
+        bookDirectory.path + Platform.pathSeparator + '2026_11_30.part',
+      );
+      final metadata = File(partial.path + '.meta');
+      await partial.writeAsBytes([1, 2, 3]);
+      await metadata.writeAsString('{}');
+
+      final store = QuranpediaTafsirPackStore(
+        client: MockClient((request) async {
+          fail('Deleting a local partial pack must not use the network.');
+        }),
+        supportDirectory: () async => sandbox,
+      );
+      addTearDown(store.close);
+
+      await store.deletePack(bookId: 272, dumpVersion: '2026-11-30');
+      expect(await partial.exists(), isFalse);
+      expect(await metadata.exists(), isFalse);
+    });
 
     test('purges locally stored books withdrawn by Quranpedia', () async {
       final withdrawnDirectory = Directory(

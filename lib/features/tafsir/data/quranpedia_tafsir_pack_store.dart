@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -74,6 +75,29 @@ class InstalledTafsirPack {
 
   final TafsirPackDescriptor descriptor;
   final File file;
+}
+
+/// Cooperative cancellation for a user-initiated tafsir pack download.
+class TafsirPackDownloadCancellation {
+  final Completer<void> _cancelled = Completer<void>();
+
+  bool get isCancelled => _cancelled.isCompleted;
+  Future<void> get whenCancelled => _cancelled.future;
+
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+
+  void throwIfCancelled() {
+    if (isCancelled) throw const TafsirPackDownloadCancelled();
+  }
+}
+
+class TafsirPackDownloadCancelled implements Exception {
+  const TafsirPackDownloadCancelled();
+
+  @override
+  String toString() => 'The tafsir pack download was cancelled.';
 }
 
 /// Private, checksum-verified storage for user-selected Quranpedia tafsir packs.
@@ -357,10 +381,17 @@ class QuranpediaTafsirPackStore {
   ///
   /// The exact byte count and SHA-256 must come from the official versioned
   /// Quranpedia manifest, not from a caller-supplied guess.
+  /// Downloads, verifies and atomically installs one explicitly approved book.
+  ///
+  /// A partial download is resumed only when its sidecar describes the exact
+  /// book, edition, URL, version, byte count and SHA-256 requested.
   Future<InstalledTafsirPack> downloadAndInstall(
-    TafsirPackDescriptor descriptor,
-  ) async {
+    TafsirPackDescriptor descriptor, {
+    TafsirPackDownloadCancellation? cancellation,
+    void Function(int receivedBytes, int totalBytes)? onProgress,
+  }) async {
     _validateDescriptor(descriptor);
+    cancellation?.throwIfCancelled();
 
     final finalDirectory = await _packDirectory(
       descriptor.bookId,
@@ -378,61 +409,309 @@ class QuranpediaTafsirPackStore {
       );
     }
 
-    final response = await _client
-        .get(
-          descriptor.downloadUri,
-          headers: const {
-            'Accept': 'application/gzip, application/octet-stream',
-            'User-Agent': 'Athaar/0.3 Quranpedia-tafsir-pack',
-          },
-        )
-        .timeout(requestTimeout);
+    final parent = await _bookDirectory(descriptor.bookId);
+    final partial = File(finalDirectory.path + '.part');
+    final metadataFile = File(partial.path + '.meta');
+    final identity = <String, Object?>{
+      'bookId': descriptor.bookId,
+      'dumpVersion': descriptor.dumpVersion,
+      'downloadUri': descriptor.downloadUri.toString(),
+      'sha256': descriptor.sha256.toLowerCase(),
+      'compressedBytes': descriptor.compressedBytes,
+    };
 
-    if (response.statusCode != HttpStatus.ok) {
+    var metadataMatches = false;
+    if (await partial.exists() && await metadataFile.exists()) {
+      try {
+        final decoded = jsonDecode(await metadataFile.readAsString());
+        metadataMatches = decoded is Map &&
+            identity.entries.every((entry) => decoded[entry.key] == entry.value);
+      } catch (_) {
+        metadataMatches = false;
+      }
+    }
+    if (!metadataMatches) {
+      if (await partial.exists()) await partial.delete();
+      if (await metadataFile.exists()) await metadataFile.delete();
+    }
+    if (!await metadataFile.exists()) {
+      await metadataFile.writeAsString(jsonEncode(identity), flush: true);
+    }
+
+    var existingBytes = await partial.exists() ? await partial.length() : 0;
+    if (existingBytes > descriptor.compressedBytes) {
+      await partial.delete();
+      existingBytes = 0;
+    }
+
+    if (existingBytes == descriptor.compressedBytes) {
+      final completeBytes = await partial.readAsBytes();
+      if (sha256.convert(completeBytes).toString().toLowerCase() ==
+          descriptor.sha256.toLowerCase()) {
+        final payload = _decodeAndValidatePayload(
+          completeBytes,
+          expectedBookId: descriptor.bookId,
+          expectedVersion: descriptor.dumpVersion,
+        );
+        cancellation?.throwIfCancelled();
+        return _installVerifiedPartial(
+          descriptor: descriptor,
+          parent: parent,
+          finalDirectory: finalDirectory,
+          partial: partial,
+          metadataFile: metadataFile,
+          bytes: completeBytes,
+          payload: payload,
+        );
+      }
+      await partial.delete();
+      existingBytes = 0;
+    }
+
+    final http.BaseRequest request = cancellation == null
+        ? http.Request('GET', descriptor.downloadUri)
+        : http.AbortableRequest(
+            'GET',
+            descriptor.downloadUri,
+            abortTrigger: cancellation.whenCancelled,
+          );
+    request.headers.addAll({
+      'Accept': 'application/gzip, application/octet-stream',
+      'User-Agent': 'Athaar/0.3 Quranpedia-tafsir-pack',
+      if (existingBytes > 0) 'Range': 'bytes=' + existingBytes.toString() + '-',
+    });
+
+    http.StreamedResponse response;
+    try {
+      response = await _client.send(request).timeout(requestTimeout);
+    } catch (error) {
+      if (cancellation?.isCancelled ?? false) {
+        throw const TafsirPackDownloadCancelled();
+      }
+      rethrow;
+    }
+
+    if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable &&
+        existingBytes > 0) {
+      await response.stream.drain<void>();
+      await partial.delete();
+      existingBytes = 0;
+      final retryRequest = http.Request('GET', descriptor.downloadUri)
+        ..headers.addAll({
+          'Accept': 'application/gzip, application/octet-stream',
+          'User-Agent': 'Athaar/0.3 Quranpedia-tafsir-pack',
+        });
+      try {
+        response = await _client.send(retryRequest).timeout(requestTimeout);
+      } catch (error) {
+        if (cancellation?.isCancelled ?? false) {
+          throw const TafsirPackDownloadCancelled();
+        }
+        rethrow;
+      }
+    }
+
+    if (response.statusCode != HttpStatus.ok &&
+        response.statusCode != HttpStatus.partialContent) {
+      await response.stream.drain<void>();
       throw HttpException(
-        'Quranpedia download failed with HTTP ${response.statusCode}.',
+        'Quranpedia download failed with HTTP ' + response.statusCode.toString(),
         uri: descriptor.downloadUri,
       );
     }
-    final finalUri = response.request?.url;
-    if (finalUri != null &&
-        (finalUri.scheme != 'https' ||
-            finalUri.host != 'api.quranpedia.net' ||
-            finalUri.userInfo.isNotEmpty)) {
+
+    final responseUri = response.request?.url;
+    if (responseUri != null &&
+        (responseUri.scheme != 'https' ||
+            responseUri.host != 'api.quranpedia.net' ||
+            responseUri.userInfo.isNotEmpty)) {
+      await response.stream.drain<void>();
       throw const FormatException(
         'Quranpedia redirected the pack download to an untrusted host.',
       );
     }
 
-    final bytes = response.bodyBytes;
-    if (bytes.length != descriptor.compressedBytes) {
-      throw FormatException(
-        'Tafsir pack byte count mismatch: expected '
-        '${descriptor.compressedBytes}, received ${bytes.length}.',
+    final resumed = response.statusCode == HttpStatus.partialContent;
+    var initialBytes = existingBytes;
+    if (resumed) {
+      if (existingBytes <= 0) {
+        await response.stream.drain<void>();
+        throw const FormatException(
+          'Unexpected 206 response without a resumable partial file.',
+        );
+      }
+      _validateContentRange(
+        headers: response.headers,
+        existingBytes: existingBytes,
+        contentLength: response.contentLength,
+        expectedTotalBytes: descriptor.compressedBytes,
+      );
+    } else {
+      // A 200 response means the server ignored Range. Replace the partial
+      // file instead of appending a full representation to old bytes.
+      initialBytes = 0;
+      if (await partial.exists()) await partial.delete();
+    }
+
+    var receivedBytes = initialBytes;
+    void reportProgress() {
+      try {
+        onProgress?.call(receivedBytes, descriptor.compressedBytes);
+      } catch (_) {
+        // A UI progress callback must not interrupt the durable download.
+      }
+    }
+
+    final responseLength = response.contentLength;
+    if (responseLength != null &&
+        initialBytes + responseLength > descriptor.compressedBytes) {
+      await response.stream.drain<void>();
+      await partial.delete();
+      throw const FormatException(
+        'Tafsir response exceeds the manifest byte count.',
       );
     }
 
+    final sink = partial.openWrite(
+      mode: initialBytes > 0 ? FileMode.append : FileMode.write,
+    );
+    reportProgress();
+    try {
+      await for (final chunk in response.stream.timeout(requestTimeout)) {
+        cancellation?.throwIfCancelled();
+        if (receivedBytes + chunk.length > descriptor.compressedBytes) {
+          throw const FormatException(
+            'Tafsir response exceeds the manifest byte count.',
+          );
+        }
+        sink.add(chunk);
+        receivedBytes += chunk.length;
+        reportProgress();
+      }
+      await sink.flush();
+    } catch (error) {
+      await sink.close();
+      if (cancellation?.isCancelled ?? false) {
+        throw const TafsirPackDownloadCancelled();
+      }
+      if (error is FormatException) {
+        if (await partial.exists()) await partial.delete();
+        if (await metadataFile.exists()) await metadataFile.delete();
+      }
+      rethrow;
+    }
+    await sink.close();
+    cancellation?.throwIfCancelled();
+
+    final totalLength = await partial.length();
+    if (totalLength < descriptor.compressedBytes) {
+      throw HttpException(
+        'Tafsir download is incomplete (' +
+            totalLength.toString() +
+            ' of ' +
+            descriptor.compressedBytes.toString() +
+            ' bytes); retry to resume.',
+        uri: descriptor.downloadUri,
+      );
+    }
+    if (totalLength != descriptor.compressedBytes) {
+      await partial.delete();
+      await metadataFile.delete();
+      throw const FormatException('Tafsir pack byte count mismatch.');
+    }
+    if (responseLength != null &&
+        totalLength - initialBytes != responseLength) {
+      throw HttpException(
+        'Tafsir response ended before its declared Content-Length.',
+        uri: descriptor.downloadUri,
+      );
+    }
+
+    final bytes = await partial.readAsBytes();
     final actualHash = sha256.convert(bytes).toString();
     if (actualHash.toLowerCase() != descriptor.sha256.toLowerCase()) {
+      await partial.delete();
+      await metadataFile.delete();
       throw const FormatException('Tafsir pack SHA-256 mismatch.');
     }
 
-    final payload = _decodeAndValidatePayload(
-      bytes,
-      expectedBookId: descriptor.bookId,
-      expectedVersion: descriptor.dumpVersion,
-    );
+    final _ValidatedPayload payload;
+    try {
+      payload = _decodeAndValidatePayload(
+        bytes,
+        expectedBookId: descriptor.bookId,
+        expectedVersion: descriptor.dumpVersion,
+      );
+    } on FormatException {
+      await partial.delete();
+      await metadataFile.delete();
+      rethrow;
+    }
 
-    final parent = await _bookDirectory(descriptor.bookId);
+    cancellation?.throwIfCancelled();
+    return _installVerifiedPartial(
+      descriptor: descriptor,
+      parent: parent,
+      finalDirectory: finalDirectory,
+      partial: partial,
+      metadataFile: metadataFile,
+      bytes: bytes,
+      payload: payload,
+    );
+  }
+
+  void _validateContentRange({
+    required Map<String, String> headers,
+    required int existingBytes,
+    required int? contentLength,
+    required int expectedTotalBytes,
+  }) {
+    final raw = headers['content-range']?.trim();
+    if (raw == null || raw.isEmpty) {
+      throw const FormatException(
+        'Missing Content-Range for resumed tafsir download.',
+      );
+    }
+    final match = RegExp(
+      r'^bytes\s+(\d+)-(\d+)/(\d+)$',
+      caseSensitive: false,
+    ).firstMatch(raw);
+    if (match == null) {
+      throw FormatException('Invalid Content-Range header: ' + raw);
+    }
+    final start = int.parse(match.group(1)!);
+    final end = int.parse(match.group(2)!);
+    final total = int.parse(match.group(3)!);
+    if (start != existingBytes ||
+        end < start ||
+        end != total - 1 ||
+        total != expectedTotalBytes) {
+      throw FormatException('Mismatched Content-Range header: ' + raw);
+    }
+    if (contentLength != null && contentLength != end - start + 1) {
+      throw FormatException(
+        'Content-Range does not match Content-Length: ' + raw,
+      );
+    }
+  }
+
+  Future<InstalledTafsirPack> _installVerifiedPartial({
+    required TafsirPackDescriptor descriptor,
+    required Directory parent,
+    required Directory finalDirectory,
+    required File partial,
+    required File metadataFile,
+    required List<int> bytes,
+    required _ValidatedPayload payload,
+  }) async {
     final staging = await parent.createTemp('.installing-');
     try {
       final contentFile = File(
-        '${staging.path}${Platform.pathSeparator}tafsir.json.gz',
+        staging.path + Platform.pathSeparator + 'tafsir.json.gz',
       );
       await contentFile.writeAsBytes(bytes, flush: true);
-
       final manifestFile = File(
-        '${staging.path}${Platform.pathSeparator}manifest.json',
+        staging.path + Platform.pathSeparator + 'manifest.json',
       );
       await manifestFile.writeAsString(
         const JsonEncoder.withIndent('  ').convert({
@@ -442,18 +721,19 @@ class QuranpediaTafsirPackStore {
         }),
         flush: true,
       );
-
       final installedDirectory = await staging.rename(finalDirectory.path);
+      if (await partial.exists()) await partial.delete();
+      if (await metadataFile.exists()) await metadataFile.delete();
       return InstalledTafsirPack(
         descriptor: descriptor,
         file: File(
-          '${installedDirectory.path}${Platform.pathSeparator}tafsir.json.gz',
+          installedDirectory.path +
+              Platform.pathSeparator +
+              'tafsir.json.gz',
         ),
       );
     } catch (_) {
-      if (await staging.exists()) {
-        await staging.delete(recursive: true);
-      }
+      if (await staging.exists()) await staging.delete(recursive: true);
       rethrow;
     }
   }
@@ -707,9 +987,13 @@ class QuranpediaTafsirPackStore {
     _validateBookId(bookId);
     _validateVersion(dumpVersion);
     final directory = await _packDirectory(bookId, dumpVersion);
+    final partial = File(directory.path + '.part');
+    final metadataFile = File(partial.path + '.meta');
     if (await directory.exists()) {
       await directory.delete(recursive: true);
     }
+    if (await partial.exists()) await partial.delete();
+    if (await metadataFile.exists()) await metadataFile.delete();
   }
 
   void close() => _client.close();
