@@ -54,3 +54,11 @@ Extracted **103 verified-source recitation entries** from **OpenDua v0.0.4 (CC B
 2. Complete independent scholarly review before changing any entry to reviewed/verified.
 3. Confirm clean-install airplane-mode seeding and visual behavior on Android and Windows.
 4. Integration lead reviews file ownership, attribution, CI results and device evidence before merging.
+
+### CI validation
+
+The dedicated `test/adhkar` suite covers catalogue completeness, source metadata,
+repeat-safe seeding, overlap migration, category-scoped matching, Arabic
+diacritic-insensitive search, and preservation of progress and favorites.
+Generated platform folders are CI outputs and are not part of the feature's
+source-of-truth content.
