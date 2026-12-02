@@ -70,10 +70,9 @@ class AthaarShareCardService {
     final metadataTop = titleTop + titlePainter.height + metadataGap;
     final bodyTop = metadataTop + metadataPainter.height + bodyGap;
     final footerHeight = math.max(70.0, footerPainter.height + 28).toDouble();
-    final height = math.max(
-      1350.0,
-      bodyTop + bodyPainter.height + footerHeight + 230,
-    ).toDouble();
+    final height = math
+        .max(1350.0, bodyTop + bodyPainter.height + footerHeight + 230)
+        .toDouble();
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
@@ -116,10 +115,7 @@ class AthaarShareCardService {
         Offset((width - metadataPainter.width) / 2, metadataTop),
       );
     }
-    bodyPainter.paint(
-      canvas,
-      Offset((width - bodyPainter.width) / 2, bodyTop),
-    );
+    bodyPainter.paint(canvas, Offset((width - bodyPainter.width) / 2, bodyTop));
 
     final footerY = height - 160;
     final dividerPaint = Paint()
@@ -227,10 +223,7 @@ class AthaarShareCardService {
     await shareFile(title: title, file: file);
   }
 
-  Future<void> shareFile({
-    required String title,
-    required XFile file,
-  }) async {
+  Future<void> shareFile({required String title, required XFile file}) async {
     await SharePlus.instance.share(
       ShareParams(title: title, files: [file], fileNameOverrides: [file.name]),
     );

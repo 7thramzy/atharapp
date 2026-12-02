@@ -196,11 +196,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         });
       }
       try {
-        await ref.read(athaarFeatureStoreProvider).recordTasmiSession(
-          surah: widget.surahNumber,
-          startAyah: _startAyah!,
-          endAyah: _endAyah!,
-        );
+        await ref
+            .read(athaarFeatureStoreProvider)
+            .recordTasmiSession(
+              surah: widget.surahNumber,
+              startAyah: _startAyah!,
+              endAyah: _endAyah!,
+            );
       } catch (error) {
         if (mounted) {
           setState(() => _error = 'تعذر تسجيل نشاط جلسة التسميع: $error');

@@ -97,14 +97,10 @@ void main() {
           ],
         );
         await database.customStatement('PRAGMA user_version = 3');
-        final before = (await database
-                .customSelect(
-                  '''SELECT event_id, event_type, reference, points, created_at
+        final before = (await database.customSelect(
+          '''SELECT event_id, event_type, reference, points, created_at
                      FROM activity_events ORDER BY event_id''',
-                )
-                .get())
-            .map((row) => row.data)
-            .toList();
+        ).get()).map((row) => row.data).toList();
 
         await database.close();
         databaseClosed = true;
@@ -112,24 +108,21 @@ void main() {
         database = AppDatabase.forTesting(NativeDatabase(databaseFile));
         databaseClosed = false;
 
-        final after = (await database
-                .customSelect(
-                  'SELECT event_id, event_type, reference, points, created_at FROM activity_events ORDER BY event_id',
-                )
-                .get())
-            .map((row) => row.data)
-            .toList();
+        final after =
+            (await database
+                    .customSelect(
+                      'SELECT event_id, event_type, reference, points, created_at FROM activity_events ORDER BY event_id',
+                    )
+                    .get())
+                .map((row) => row.data)
+                .toList();
         expect(after, before);
 
         await database.customStatement(
           '''INSERT INTO activity_events
              (event_id, event_type, reference, points, created_at)
              VALUES (?, 'tasmi_session_recorded', ?, 5, ?)''',
-          [
-            'tasmi:2:1-5:2026-12-02',
-            '2:1-5',
-            '2026-12-02T10:00:00.000Z',
-          ],
+          ['tasmi:2:1-5:2026-12-02', '2:1-5', '2026-12-02T10:00:00.000Z'],
         );
         final eventTypes = await database
             .customSelect(

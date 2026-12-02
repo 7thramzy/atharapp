@@ -218,7 +218,9 @@ class AppDatabase extends _$AppDatabase {
       FROM activity_events
     ''');
     await customStatement('DROP TABLE activity_events');
-    await customStatement('ALTER TABLE activity_events_v4 RENAME TO activity_events');
+    await customStatement(
+      'ALTER TABLE activity_events_v4 RENAME TO activity_events',
+    );
   }
 
   Future<void> initializeDefaults() async {

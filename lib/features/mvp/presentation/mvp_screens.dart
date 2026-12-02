@@ -831,7 +831,11 @@ class PersonalImpactScreen extends ConsumerWidget {
           'bookmarks': _t(context, 'مواضع محفوظة', 'Bookmarks'),
           'notes': _t(context, 'ملاحظات خاصة', 'Private notes'),
           'sessions': _t(context, 'جلسات مراجعة', 'Revision sessions'),
-          'tasmi_sessions': _t(context, 'جلسات تسميع مسجلة', 'Tasmi practice sessions'),
+          'tasmi_sessions': _t(
+            context,
+            'جلسات تسميع مسجلة',
+            'Tasmi practice sessions',
+          ),
           'adhkar_counts': _t(context, 'مرات الذكر المسجلة', 'Dhikr counts'),
           'stable_ayahs': _t(
             context,
