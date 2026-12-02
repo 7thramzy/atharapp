@@ -697,6 +697,26 @@ class AthaarFeatureStore {
     );
   }
 
+  Future<void> recordTasmiSession({
+    required int surah,
+    required int startAyah,
+    required int endAyah,
+  }) async {
+    if (startAyah < 1 || endAyah < startAyah) {
+      throw ArgumentError('Invalid tasmi ayah range.');
+    }
+    final ayahCount = await _ayahCountForSurah(surah);
+    if (endAyah > ayahCount) {
+      throw RangeError('Invalid tasmi Quran range $surah:$startAyah-$endAyah.');
+    }
+    final reference = '$surah:$startAyah-$endAyah';
+    final eventId = 'tasmi:$reference:$_today';
+    await db.customStatement(
+      "INSERT OR IGNORE INTO activity_events(event_id, event_type, reference, points, created_at) VALUES(?, 'tasmi_session_recorded', ?, 5, ?)",
+      [eventId, reference, _now],
+    );
+  }
+
   Future<Map<String, int>> activityPointsSummary() async {
     final rows = await db.customSelect('''SELECT
          COALESCE(SUM(points), 0) AS points,
@@ -704,7 +724,9 @@ class AthaarFeatureStore {
          COALESCE(SUM(CASE WHEN event_type = 'reading_completed' THEN points ELSE 0 END), 0) AS reading_points,
          COALESCE(SUM(CASE WHEN event_type = 'reading_completed' THEN 1 ELSE 0 END), 0) AS reading_events,
          COALESCE(SUM(CASE WHEN event_type = 'memorization_session_recorded' THEN points ELSE 0 END), 0) AS memorization_points,
-         COALESCE(SUM(CASE WHEN event_type = 'memorization_session_recorded' THEN 1 ELSE 0 END), 0) AS memorization_events
+         COALESCE(SUM(CASE WHEN event_type = 'memorization_session_recorded' THEN 1 ELSE 0 END), 0) AS memorization_events,
+         COALESCE(SUM(CASE WHEN event_type = 'tasmi_session_recorded' THEN points ELSE 0 END), 0) AS tasmi_points,
+         COALESCE(SUM(CASE WHEN event_type = 'tasmi_session_recorded' THEN 1 ELSE 0 END), 0) AS tasmi_events
          FROM activity_events''').get();
     final row = rows.first;
     return {
@@ -714,6 +736,8 @@ class AthaarFeatureStore {
       'reading_events': row.read<int>('reading_events'),
       'memorization_points': row.read<int>('memorization_points'),
       'memorization_events': row.read<int>('memorization_events'),
+      'tasmi_points': row.read<int>('tasmi_points'),
+      'tasmi_events': row.read<int>('tasmi_events'),
     };
   }
 
@@ -829,6 +853,14 @@ class AthaarFeatureStore {
                 .get())
             .first
             .read<int>('c');
+    final tasmiSessions =
+        (await db
+                .customSelect(
+                  "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'tasmi_session_recorded'",
+                )
+                .get())
+            .first
+            .read<int>('c');
     final adhkar =
         (await db
                 .customSelect(
@@ -842,6 +874,7 @@ class AthaarFeatureStore {
       'bookmarks': bookmarks,
       'notes': notes,
       'sessions': sessions,
+      'tasmi_sessions': tasmiSessions,
       'adhkar_counts': adhkar,
       'stable_ayahs': progress['stable'] ?? 0,
       'learning_ayahs': progress['learning'] ?? 0,
