@@ -1,0 +1,61 @@
+# PR #77 — Tasmi activity points and sharing completion
+
+**Date:** 2026-12-02  
+**Branch:** `agent/sharing/tasmi-practice-points`  
+**Base:** `main` at `57cccd02dab7aba6ee568706f275d04912032541`  
+**PR:** https://github.com/7thramzy/atharapp/pull/77
+
+## Scope and implementation
+
+- Extended the existing Arabic RTL PNG share-card renderer with emerald, parchment and midnight themes.
+- Added optional reciter and source metadata while retaining surah/ayah metadata supplied by the ayah share screen.
+- Text blocks are measured before rendering; the renderer does not truncate long ayah, translation or tafsir content with maxLines/ellipsis.
+- Preserved PNG/XFile export through the existing conditional IO/Web implementations and the existing share_plus flow.
+- Added optional reciter entry and card theme selection to the ayah share screen. The canonical Quran source is identified as Tanzil Uthmani v1.1; user-supplied translation/tafsir still requires a source label.
+- Added a separate reading / tasmi practice / memorization points breakdown to the personal impact screen, with a clear notice that tasmi is practice logging and not a correctness judgement.
+- Added rendering coverage for alternate themes and Arabic metadata, plus ledger coverage proving different tasmi ranges create separate events.
+
+## Existing behavior retained from PR #77
+
+- A completed local tasmi transcription records a practice-only activity event.
+- Five points are awarded once per exact surah/ayah range per local day.
+- Duplicate submissions for the same range/day are ignored by the stable event ID.
+- Invalid ranges are rejected against the imported canonical Quran dataset.
+- Tasmi points and event counts remain separate from reading and memorization totals.
+- No database schema or migration changes are introduced.
+
+## Files changed
+
+- `lib/core/database/athaar_feature_store.dart`
+- `lib/features/quran_study/presentation/tasmi_screen.dart`
+- `lib/features/sharing/athaar_share_card_service.dart`
+- `lib/features/sharing/presentation/ayah_share_screen.dart`
+- `lib/features/mvp/presentation/mvp_screens.dart`
+- `test/core/database/activity_points_idempotency_test.dart`
+- `test/sharing/athaar_share_card_service_test.dart`
+- `docs/agents/handoffs/issue-77.md`
+
+## Validation
+
+The GitHub file API was used to create commits on the feature branch. A local Flutter SDK / shell execution environment was not available in this session, so the following have **not** been run locally:
+
+- `dart format`
+- `flutter analyze`
+- `flutter test test/sharing`
+- `flutter test test/core/database/activity_points_idempotency_test.dart`
+- Android, Windows and Web builds or native share-sheet acceptance tests.
+
+The PR's exact-head GitHub Actions checks must be reviewed before merge. PNG tests verify PNG signature and decoded dimensions; long Arabic text coverage verifies the generated card grows with content. Pixel-level visual verification, Arabic shaping/diacritics review on target platforms and physical-device share testing remain required.
+
+## Rights, privacy and migration impact
+
+- Quran text remains the existing approved, verbatim Tanzil Uthmani v1.1 content; no new Quran text, translation, tafsir or recitation is fabricated or bundled.
+- Translation/tafsir fields remain user-provided and require source attribution before inclusion.
+- Share actions remain explicitly user-initiated; no progress or recording is uploaded by this change.
+- No database schema, migration, app router, audio engine or dependency manifest changes.
+
+## Known limitations / next action
+
+- Web share behavior depends on browser Web Share API support and fallback behavior; verify current supported browser matrix.
+- Windows share_plus behavior requires an actual Windows run; conditional XFile creation is present but does not prove native share-sheet support.
+- Review the new branch head with exact-head CI and perform platform visual/share acceptance before merge.
