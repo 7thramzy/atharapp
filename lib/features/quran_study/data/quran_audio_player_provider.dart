@@ -9,7 +9,7 @@ import 'package:just_audio/just_audio.dart';
 /// root ProviderScope. Keeping it outside the screen state allows playback to
 /// continue while the user navigates elsewhere in the app.
 final quranAudioPlayerProvider = Provider<AudioPlayer>((ref) {
-  final player = AudioPlayer();
+  final player = AudioPlayer(handleInterruptions: false);
   final subscriptions = <StreamSubscription<dynamic>>[];
   var disposed = false;
 
