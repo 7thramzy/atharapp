@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
+import 'package:athaar/features/quran_study/data/quran_audio_player_provider.dart';
 import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -70,7 +72,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _audioPlayer = AudioPlayer();
+    _audioPlayer = ref.read(quranAudioPlayerProvider);
     _offlineStore = OfflineRecitationStore();
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
       (_) {},
@@ -100,7 +102,6 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_playbackEventSubscription?.cancel());
     _offlineStore.close();
-    unawaited(_audioPlayer.dispose());
     super.dispose();
   }
 
@@ -394,7 +395,19 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       if (path == null) {
         throw StateError('This surah has not been downloaded.');
       }
-      await _audioPlayer.setFilePath(path);
+      await _audioPlayer.setAudioSource(
+        AudioSource.file(
+          path,
+          tag: MediaItem(
+            id: 'offline:${reciter.identifier}:${widget.surahNumber}',
+            album: 'القرآن الكريم',
+            title: _surahName.isEmpty
+                ? 'سورة ${widget.surahNumber}'
+                : _surahName,
+            artist: reciter.displayName,
+          ),
+        ),
+      );
       await _audioPlayer.setSpeed(_playbackSpeed);
       await _audioPlayer.setLoopMode(_loopMode);
       _isRangePlayback = false;
@@ -473,7 +486,17 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
             ayah: widget.ayahNumber,
             edition: reciter.identifier,
           );
-      await _audioPlayer.setUrl(uri.toString());
+      await _audioPlayer.setAudioSource(
+        AudioSource.uri(
+          uri,
+          tag: MediaItem(
+            id: 'ayah:${widget.surahNumber}:${widget.ayahNumber}:${reciter.identifier}',
+            album: 'القرآن الكريم',
+            title: '$_surahName · الآية ${widget.ayahNumber}',
+            artist: reciter.displayName,
+          ),
+        ),
+      );
       await _audioPlayer.setSpeed(_playbackSpeed);
       await _audioPlayer.setLoopMode(_loopMode);
       _isRangePlayback = false;
@@ -511,7 +534,17 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           ayah: ayah,
           edition: reciter.identifier,
         );
-        sources.add(AudioSource.uri(uri));
+        sources.add(
+          AudioSource.uri(
+            uri,
+            tag: MediaItem(
+              id: 'ayah:${widget.surahNumber}:$ayah:${reciter.identifier}',
+              album: 'القرآن الكريم',
+              title: '$_surahName · الآية $ayah',
+              artist: reciter.displayName,
+            ),
+          ),
+        );
       }
       if (!mounted) return;
       await _audioPlayer.setAudioSources(
