@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/design_system/text_scale_controller.dart';
@@ -33,178 +34,155 @@ class SettingsScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
-        children: [
-          _SectionCard(
-            title: 'اللغة',
-            icon: Icons.language_rounded,
-            child: Column(
-              children: [
-                RadioGroup<String>(
-                  groupValue: locale.languageCode,
-                  onChanged: (value) {
-                    if (value != null) {
-                      ref
-                          .read(localeProvider.notifier)
-                          .setLocale(Locale(value));
-                    }
-                  },
-                  child: const Column(
-                    children: [
-                      RadioListTile<String>(
-                        value: 'ar',
-                        title: Text('العربية'),
+      body: AthaarPageBody(
+        maxWidth: 760,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 12, 18, 24),
+          children: [
+            AthaarSectionCard(
+              title: 'اللغة',
+              icon: Icons.language_rounded,
+              child: Column(
+                children: [
+                  RadioGroup<String>(
+                    groupValue: locale.languageCode,
+                    onChanged: (value) {
+                      if (value != null) {
+                        ref
+                            .read(localeProvider.notifier)
+                            .setLocale(Locale(value));
+                      }
+                    },
+                    child: const Column(
+                      children: [
+                        RadioListTile<String>(
+                          value: 'ar',
+                          title: Text('العربية'),
+                        ),
+                        Divider(height: 1),
+                        RadioListTile<String>(
+                          value: 'en',
+                          title: Text('English'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            AthaarSectionCard(
+              title: 'المظهر',
+              icon: Icons.palette_outlined,
+              child: Column(
+                children: [
+                  SegmentedButton<ThemeMode>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        icon: Icon(Icons.brightness_auto_rounded),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('النظام'),
+                        ),
                       ),
-                      Divider(height: 1),
-                      RadioListTile<String>(
-                        value: 'en',
-                        title: Text('English'),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        icon: Icon(Icons.light_mode_rounded),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('فاتح'),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        icon: Icon(Icons.dark_mode_rounded),
+                        label: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('داكن'),
+                        ),
                       ),
                     ],
+                    selected: {themeMode},
+                    onSelectionChanged: (selection) => ref
+                        .read(themeModeProvider.notifier)
+                        .setThemeMode(selection.first),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          _SectionCard(
-            title: 'المظهر',
-            icon: Icons.palette_outlined,
-            child: Column(
-              children: [
-                SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      icon: Icon(Icons.brightness_auto_rounded),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('النظام'),
-                      ),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      icon: Icon(Icons.light_mode_rounded),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('فاتح'),
-                      ),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      icon: Icon(Icons.dark_mode_rounded),
-                      label: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text('داكن'),
-                      ),
-                    ),
-                  ],
-                  selected: {themeMode},
-                  onSelectionChanged: (selection) => ref
-                      .read(themeModeProvider.notifier)
-                      .setThemeMode(selection.first),
-                ),
-              ],
+            const SizedBox(height: 14),
+            AthaarSectionCard(
+              title: 'تنزيل التطبيق',
+              icon: Icons.download_rounded,
+              child: const Text(
+                'روابط النسخ التجريبية أزيلت من واجهة المستخدم. ستظهر روابط Android وWindows وiPhone هنا بعد اعتماد ملفات إنتاج موقعة وثابتة.',
+              ),
             ),
-          ),
-          const SizedBox(height: 14),
-          _SectionCard(
-            title: 'تنزيل التطبيق',
-            icon: Icons.download_rounded,
-            child: const Text(
-              'روابط النسخ التجريبية أزيلت من واجهة المستخدم. ستظهر روابط Android وWindows وiPhone هنا بعد اعتماد ملفات إنتاج موقعة وثابتة.',
+            const SizedBox(height: 14),
+            AthaarActionTile(
+              icon: Icons.text_fields_rounded,
+              title: 'الخط وحجم النص',
+              onTap: () => _showTextScaleDialog(context, ref),
             ),
-          ),
-          const SizedBox(height: 14),
-          _SettingsRow(
-            icon: Icons.text_fields_rounded,
-            title: 'الخط وحجم النص',
-            onTap: () => _showTextScaleDialog(context, ref),
-          ),
-          _SettingsRow(
-            icon: Icons.notifications_none_rounded,
-            title: 'الإشعارات والتذكيرات',
-            onTap: () => context.push('/notifications'),
-          ),
-          const _AdminNotificationsEntry(),
-          _SettingsRow(
-            icon: Icons.verified_user_outlined,
-            title: 'الخصوصية والأمان',
-            onTap: () => _showInfo(
-              context,
-              'معلومات البيانات',
-              'الملاحظات والإشارات والتقدم الشخصي تُحفظ محلياً ولا تُرسل إلى خوادم أثَر. عند فتح شاشة الدراسة، يجلب التطبيق تلقائياً التفسير وقائمة الترجمات والترجمة الافتراضية وقائمة القرّاء من jsDelivr وQuranEnc وAlQuran Cloud. عند تشغيل التلاوة أو تنزيل السورة، يتصل بخوادم الصوت لجلب التسجيل. قد تستقبل هذه الخدمات عنوان IP وبيانات الطلب ورقم السورة والآية أو إصدار القارئ المطلوب. لا تتضمن هذه الطلبات ملاحظاتك أو تقدم الحفظ. ملفات التلاوة المنزلة تحفظ في مساحة التطبيق الخاصة ويمكن حذفها من شاشة الصوت. لا يوجد حالياً حساب أو مزامنة سحابية. سياسة الخصوصية النهائية لم تُنشر بعد.',
+            AthaarActionTile(
+              icon: Icons.notifications_none_rounded,
+              title: 'الإشعارات والتذكيرات',
+              onTap: () => context.push('/notifications'),
             ),
-          ),
-          _SettingsRow(
-            icon: Icons.info_outline_rounded,
-            title: 'حول التطبيق والمصادر',
-            onTap: () => context.push('/about'),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: dark ? const Color(0xFF203B36) : const Color(0xFFE1EEDC),
-              borderRadius: BorderRadius.circular(18),
+            const _AdminNotificationsEntry(),
+            AthaarActionTile(
+              icon: Icons.verified_user_outlined,
+              title: 'الخصوصية والأمان',
+              onTap: () => _showInfo(
+                context,
+                'معلومات البيانات',
+                'الملاحظات والإشارات والتقدم الشخصي تُحفظ محلياً ولا تُرسل إلى خوادم أثَر. عند فتح شاشة الدراسة، يجلب التطبيق تلقائياً التفسير وقائمة الترجمات والترجمة الافتراضية وقائمة القرّاء من jsDelivr وQuranEnc وAlQuran Cloud. عند تشغيل التلاوة أو تنزيل السورة، يتصل بخوادم الصوت لجلب التسجيل. قد تستقبل هذه الخدمات عنوان IP وبيانات الطلب ورقم السورة والآية أو إصدار القارئ المطلوب. لا تتضمن هذه الطلبات ملاحظاتك أو تقدم الحفظ. ملفات التلاوة المنزلة تحفظ في مساحة التطبيق الخاصة ويمكن حذفها من شاشة الصوت. لا يوجد حالياً حساب أو مزامنة سحابية. سياسة الخصوصية النهائية لم تُنشر بعد.',
+              ),
             ),
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Icon(
-                    Icons.shield_rounded,
-                    color: dark
-                        ? AthaarColors.darkSuccess
-                        : const Color(0xFF28745B),
-                    size: 30,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'أثَر — مصادر موثقة\nالنص القرآني المرجعي محفوظ دون تعديل',
-                    style: TextStyle(
-                      color: colors.onSurface,
-                      height: 1.6,
-                      fontWeight: FontWeight.w600,
+            AthaarActionTile(
+              icon: Icons.info_outline_rounded,
+              title: 'حول التطبيق والمصادر',
+              onTap: () => context.push('/about'),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: dark ? const Color(0xFF203B36) : const Color(0xFFE1EEDC),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Icon(
+                      Icons.shield_rounded,
+                      color: dark
+                          ? AthaarColors.darkSuccess
+                          : const Color(0xFF28745B),
+                      size: 30,
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'أثَر — مصادر موثقة\nالنص القرآني المرجعي محفوظ دون تعديل',
+                      style: TextStyle(
+                        color: colors.onSurface,
+                        height: 1.6,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: 3,
-        onDestinationSelected: (i) {
-          const paths = ['/', '/impact', '/memorization', '/settings'];
-          if (i != 3) context.go(paths[i]);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            label: 'الرئيسية',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            label: 'إنجازاتي',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.auto_stories_rounded),
-            label: 'الحفظ',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            label: 'الإعدادات',
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-
 
   static Future<void> _showTextScaleDialog(
     BuildContext context,
@@ -292,77 +270,6 @@ class SettingsScreen extends ConsumerWidget {
   );
 }
 
-class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
-  final String title;
-  final IconData icon;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                ExcludeSemantics(child: Icon(icon, color: primary)),
-                const SizedBox(width: 9),
-                Expanded(
-                  child: Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            child,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({
-    required this.icon,
-    required this.title,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String title;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    final isRtl = Directionality.of(context) == TextDirection.rtl;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: ExcludeSemantics(child: Icon(icon, color: primary)),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        trailing: ExcludeSemantics(
-          child: Icon(
-            isRtl ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-          ),
-        ),
-        onTap: onTap,
-      ),
-    );
-  }
-}
-
 /// The admin destination is not rendered for regular or anonymous app users.
 class _AdminNotificationsEntry extends StatefulWidget {
   const _AdminNotificationsEntry();
@@ -402,7 +309,7 @@ class _AdminNotificationsEntryState extends State<_AdminNotificationsEntry> {
     if (!_allowed) {
       return const SizedBox.shrink();
     }
-    return _SettingsRow(
+    return AthaarActionTile(
       icon: Icons.admin_panel_settings_outlined,
       title: 'إدارة إشعارات أثَر',
       onTap: () => context.push('/admin/notifications'),

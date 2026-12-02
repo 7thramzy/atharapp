@@ -32,10 +32,9 @@ class TextScaleController extends Notifier<double> {
     final scale = value.clamp(minScale, maxScale).toDouble();
     state = scale;
     unawaited(
-      ref.read(appDatabaseProvider).saveMetadata(
-        key: metadataKey,
-        value: scale.toStringAsFixed(2),
-      ),
+      ref
+          .read(appDatabaseProvider)
+          .saveMetadata(key: metadataKey, value: scale.toStringAsFixed(2)),
     );
   }
 }
