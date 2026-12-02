@@ -96,8 +96,10 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
       _error = null;
     });
     try {
-      await const AthaarShareCardService().share(
-        title: 'آية من القرآن الكريم',
+      const cardService = AthaarShareCardService();
+      const title = 'آية من القرآن الكريم';
+      final file = await cardService.render(
+        title: title,
         subtitle: 'سورة ${ayah['surah_name']} · الآية ${ayah['ayah']}',
         body: parts.join(),
         source: 'Tanzil Project · tanzil.net · Uthmani v1.1',
@@ -106,6 +108,37 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
         theme: _theme,
         footer: 'النص القرآني دون تغيير · أثَر',
       );
+      final previewBytes = await file.readAsBytes();
+      if (!mounted) return;
+      final shouldShare = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('معاينة بطاقة الآية'),
+          content: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              maxHeight: MediaQuery.sizeOf(dialogContext).height * .62,
+            ),
+            child: SingleChildScrollView(
+              child: Image.memory(previewBytes, fit: BoxFit.contain),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('مشاركة البطاقة'),
+            ),
+          ],
+        ),
+      );
+      if (shouldShare == true && mounted) {
+        await cardService.shareFile(title: title, file: file);
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = 'تعذرت مشاركة البطاقة: $error');
