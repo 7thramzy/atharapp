@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: athaar-android-test-release
+  group: athaar-android-test-release-${{ github.sha }}
   cancel-in-progress: false
 
 env:
