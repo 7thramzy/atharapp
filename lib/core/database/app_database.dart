@@ -45,7 +45,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -59,6 +59,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await _createEngagementTables();
+      }
+      if (from < 4) {
+        await _migrateActivityEventsForTasmi();
       }
     },
     beforeOpen: (details) async {
@@ -188,12 +191,36 @@ class AppDatabase extends _$AppDatabase {
     await customStatement('''
       CREATE TABLE IF NOT EXISTS activity_events (
         event_id TEXT PRIMARY KEY,
-        event_type TEXT NOT NULL CHECK (event_type IN ('reading_completed', 'memorization_session_recorded')),
+        event_type TEXT NOT NULL CHECK (event_type IN ('reading_completed', 'memorization_session_recorded', 'tasmi_session_recorded')),
         reference TEXT NOT NULL,
         points INTEGER NOT NULL CHECK (points >= 0),
         created_at TEXT NOT NULL
       )
     ''');
+  }
+
+  /// Rebuilds the custom activity ledger because SQLite cannot alter a CHECK
+  /// constraint in place. The copy/drop/rename sequence runs in Drift's
+  /// upgrade transaction, so a failed copy leaves the v3 table untouched.
+  Future<void> _migrateActivityEventsForTasmi() async {
+    await customStatement('''
+      CREATE TABLE activity_events_v4 (
+        event_id TEXT PRIMARY KEY,
+        event_type TEXT NOT NULL CHECK (event_type IN ('reading_completed', 'memorization_session_recorded', 'tasmi_session_recorded')),
+        reference TEXT NOT NULL,
+        points INTEGER NOT NULL CHECK (points >= 0),
+        created_at TEXT NOT NULL
+      )
+    ''');
+    await customStatement('''
+      INSERT INTO activity_events_v4 (event_id, event_type, reference, points, created_at)
+      SELECT event_id, event_type, reference, points, created_at
+      FROM activity_events
+    ''');
+    await customStatement('DROP TABLE activity_events');
+    await customStatement(
+      'ALTER TABLE activity_events_v4 RENAME TO activity_events',
+    );
   }
 
   Future<void> initializeDefaults() async {
@@ -220,7 +247,7 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       await into(appMetadata).insertOnConflictUpdate(
-        AppMetadataCompanion.insert(key: 'schema_version', value: '3'),
+        AppMetadataCompanion.insert(key: 'schema_version', value: '4'),
       );
     });
   }

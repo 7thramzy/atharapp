@@ -51,6 +51,64 @@ void main() {
     expect(impact['sessions'], 2);
   });
 
+  test(
+    'tasmi practice awards one idempotent event per ayah range and local day',
+    () async {
+      await store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 5);
+      await store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 5);
+
+      final summary = await store.activityPointsSummary();
+      expect(summary['points'], 5);
+      expect(summary['events'], 1);
+      expect(summary['tasmi_points'], 5);
+      expect(summary['tasmi_events'], 1);
+
+      final impact = await store.personalImpactSummary();
+      expect(impact['tasmi_sessions'], 1);
+      expect(impact['sessions'], 0);
+    },
+  );
+
+  test('different tasmi ranges remain separate activity events', () async {
+    await store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 5);
+    await store.recordTasmiSession(surah: 2, startAyah: 6, endAyah: 10);
+
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 10);
+    expect(summary['events'], 2);
+    expect(summary['tasmi_points'], 10);
+    expect(summary['tasmi_events'], 2);
+
+    final impact = await store.personalImpactSummary();
+    expect(impact['tasmi_sessions'], 2);
+    expect(impact['sessions'], 0);
+  });
+
+  test('tasmi rejects invalid Quran ranges without awarding points', () async {
+    await expectLater(
+      store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 287),
+      throwsRangeError,
+    );
+    await expectLater(
+      store.recordTasmiSession(surah: 115, startAyah: 1, endAyah: 1),
+      throwsRangeError,
+    );
+    await expectLater(
+      store.recordTasmiSession(surah: 2, startAyah: 0, endAyah: 1),
+      throwsArgumentError,
+    );
+    await expectLater(
+      store.recordTasmiSession(surah: 2, startAyah: 6, endAyah: 5),
+      throwsArgumentError,
+    );
+
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 0);
+    expect(summary['events'], 0);
+    expect(summary['tasmi_points'], 0);
+    expect(summary['tasmi_events'], 0);
+  });
+
   test('different memorization ranges and reading completion earn separate activity points', () async {
     await store.recordMemorizationSession(
       surah: 2,

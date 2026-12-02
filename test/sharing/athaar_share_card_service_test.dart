@@ -61,6 +61,33 @@ void main() {
     });
 
     test(
+      'supports Arabic metadata, reciter attribution and alternate themes',
+      () async {
+        final file = await service.render(
+          title: 'آية من القرآن الكريم',
+          subtitle: 'سورة البقرة · الآية 255',
+          reciter: 'قارئ معتمد',
+          source: 'Tanzil Project · tanzil.net · Uthmani v1.1',
+          translationSource: 'مصدر ترجمة موثق',
+          body: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ',
+          theme: ShareCardTheme.parchment,
+        );
+
+        final bytes = await file.readAsBytes();
+        expect(bytes.sublist(0, 8), [137, 80, 78, 71, 13, 10, 26, 10]);
+        final codec = await ui.instantiateImageCodec(bytes);
+        try {
+          final frame = await codec.getNextFrame();
+          expect(frame.image.width, 1080);
+          expect(frame.image.height, greaterThanOrEqualTo(1350));
+          frame.image.dispose();
+        } finally {
+          codec.dispose();
+        }
+      },
+    );
+
+    test(
       'expands the card height for long Arabic content instead of clipping it',
       () async {
         const shortBody = 'الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ';

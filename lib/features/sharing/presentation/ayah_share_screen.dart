@@ -24,6 +24,8 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
   final _translation = TextEditingController();
   final _tafsir = TextEditingController();
   final _source = TextEditingController();
+  final _reciter = TextEditingController();
+  ShareCardTheme _theme = ShareCardTheme.emerald;
   Map<String, Object?>? _ayah;
   bool _loading = true;
   bool _sharing = false;
@@ -41,6 +43,7 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
     _translation.dispose();
     _tafsir.dispose();
     _source.dispose();
+    _reciter.dispose();
     super.dispose();
   }
 
@@ -93,14 +96,49 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
       _error = null;
     });
     try {
-      await const AthaarShareCardService().share(
-        title: 'آية من القرآن الكريم',
+      const cardService = AthaarShareCardService();
+      const title = 'آية من القرآن الكريم';
+      final file = await cardService.render(
+        title: title,
         subtitle: 'سورة ${ayah['surah_name']} · الآية ${ayah['ayah']}',
         body: parts.join(),
-        footer: source.isEmpty
-            ? 'النص القرآني · أثَر'
-            : 'المصدر: $source · أثَر',
+        source: 'Tanzil Project · tanzil.net · Uthmani v1.1',
+        translationSource: source.isEmpty ? null : source,
+        reciter: _reciter.text.trim().isEmpty ? null : _reciter.text.trim(),
+        theme: _theme,
+        footer: 'النص القرآني دون تغيير · أثَر',
       );
+      final previewBytes = await file.readAsBytes();
+      if (!mounted) return;
+      final shouldShare = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('معاينة بطاقة الآية'),
+          content: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 420,
+              maxHeight: MediaQuery.sizeOf(dialogContext).height * .62,
+            ),
+            child: SingleChildScrollView(
+              child: Image.memory(previewBytes, fit: BoxFit.contain),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton.icon(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              icon: const Icon(Icons.share_outlined),
+              label: const Text('مشاركة البطاقة'),
+            ),
+          ],
+        ),
+      );
+      if (shouldShare == true && mounted) {
+        await cardService.shareFile(title: title, file: file);
+      }
     } catch (error) {
       if (mounted) {
         setState(() => _error = 'تعذرت مشاركة البطاقة: $error');
@@ -185,6 +223,40 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
                     hintText: 'اسم المصدر والمرجع أو رابط الترخيص',
                     border: OutlineInputBorder(),
                   ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _reciter,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم القارئ (اختياري)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<ShareCardTheme>(
+                  initialValue: _theme,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'تصميم البطاقة',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: ShareCardTheme.emerald,
+                      child: Text('الأخضر والذهبي'),
+                    ),
+                    DropdownMenuItem(
+                      value: ShareCardTheme.parchment,
+                      child: Text('الورق العاجي'),
+                    ),
+                    DropdownMenuItem(
+                      value: ShareCardTheme.midnight,
+                      child: Text('الليلي'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _theme = value);
+                  },
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
