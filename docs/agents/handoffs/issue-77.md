@@ -56,6 +56,9 @@ The current `flutter-ci.yml` quality job runs `test/core/database` (covering the
 
 ## Known limitations / next action
 
+- The repository does not currently contain a `lib/features/achievements/**` module; the existing personal-impact screen lives in `lib/features/mvp/presentation/mvp_screens.dart`. This PR retains that existing integration rather than creating an un-routed duplicate screen.
+- A chronological points-history timeline is not exposed by the current feature-store API. Adding one would require a read query in `lib/core/database/**`, which was explicitly outside this task's allowed ownership. Request a database-owner follow-up for a paged, read-only activity-event query before implementing a timeline UI.
+
 - Web share behavior depends on browser Web Share API support and fallback behavior; verify current supported browser matrix.
 - Windows share_plus behavior requires an actual Windows run; conditional XFile creation is present but does not prove native share-sheet support.
 - Review the new branch head with exact-head CI and perform platform visual/share acceptance before merge.
