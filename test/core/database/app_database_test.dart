@@ -34,7 +34,7 @@ void main() {
     test(
       'creates default settings, reading position and schema metadata',
       () async {
-        expect(database.schemaVersion, 3);
+        expect(database.schemaVersion, 4);
 
         final settings = await database.getLocalSettings();
         final position = await database.getReadingPosition();
@@ -51,7 +51,102 @@ void main() {
         expect(position.ayahNumber, 1);
         expect(position.readingMode, 'surah');
 
-        expect(metadata.value, '3');
+        expect(metadata.value, '4');
+      },
+    );
+
+
+    test(
+      'migrates schema v3 activity events without losing existing ledger rows',
+      () async {
+        // Recreate the exact v3 custom table constraint and user_version on
+        // disk, then reopen through the production Drift migration strategy.
+        await database.customStatement('DROP TABLE activity_events');
+        await database.customStatement('''
+          CREATE TABLE activity_events (
+            event_id TEXT PRIMARY KEY,
+            event_type TEXT NOT NULL CHECK (
+              event_type IN ('reading_completed', 'memorization_session_recorded')
+            ),
+            reference TEXT NOT NULL,
+            points INTEGER NOT NULL CHECK (points >= 0),
+            created_at TEXT NOT NULL
+          )
+        ''');
+        await database.customStatement(
+          '''INSERT INTO activity_events
+             (event_id, event_type, reference, points, created_at)
+             VALUES (?, ?, ?, ?, ?)''',
+          [
+            'reading:2:255:2026-12-02',
+            'reading_completed',
+            '2:255',
+            1,
+            '2026-12-02T08:00:00.000Z',
+          ],
+        );
+        await database.customStatement(
+          '''INSERT INTO activity_events
+             (event_id, event_type, reference, points, created_at)
+             VALUES (?, ?, ?, ?, ?)''',
+          [
+            'memorization:2:1-5:2026-12-02',
+            'memorization_session_recorded',
+            '2:1-5',
+            5,
+            '2026-12-02T09:00:00.000Z',
+          ],
+        );
+        await database.customStatement('PRAGMA user_version = 3');
+        final before = (await database
+                .customSelect(
+                  'SELECT event_id, event_type, reference, points, created_at FROM activity_events ORDER BY event_id',
+                )
+                .get())
+            .map((row) => row.data)
+            .toList();
+
+        await database.close();
+        databaseClosed = true;
+
+        database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+        databaseClosed = false;
+
+        final after = (await database
+                .customSelect(
+                  'SELECT event_id, event_type, reference, points, created_at FROM activity_events ORDER BY event_id',
+                )
+                .get())
+            .map((row) => row.data)
+            .toList();
+        expect(after, before);
+
+        await database.customStatement(
+          '''INSERT INTO activity_events
+             (event_id, event_type, reference, points, created_at)
+             VALUES (?, 'tasmi_session_recorded', ?, 5, ?)''',
+          [
+            'tasmi:2:1-5:2026-12-02',
+            '2:1-5',
+            '2026-12-02T10:00:00.000Z',
+          ],
+        );
+        final eventTypes = await database
+            .customSelect(
+              'SELECT event_type FROM activity_events ORDER BY event_id',
+            )
+            .get();
+        expect(
+          eventTypes.map((row) => row.read<String>('event_type')).toSet(),
+          {
+            'reading_completed',
+            'memorization_session_recorded',
+            'tasmi_session_recorded',
+          },
+        );
+
+        final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
+        expect(userVersion.read<int>('user_version'), 4);
       },
     );
 
