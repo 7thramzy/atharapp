@@ -271,6 +271,10 @@ jobs:
 
       - name: Generate Drift code
         run: dart run build_runner build
+      - name: Generate Android adaptive launcher resources
+        run: |
+          python -m pip install --disable-pip-version-check cairosvg pillow
+          python tooling/icons/generate_icons.py
 
       - name: Install pinned Android NDK (retry transient SDK downloads)
         shell: bash
