@@ -81,13 +81,28 @@ void main() {
     expect(impact['sessions'], 0);
   });
 
-  test('tasmi rejects an invalid range and does not award points', () async {
+  test('tasmi rejects invalid Quran ranges without awarding points', () async {
     await expectLater(
       store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 287),
       throwsRangeError,
     );
+    await expectLater(
+      store.recordTasmiSession(surah: 115, startAyah: 1, endAyah: 1),
+      throwsRangeError,
+    );
+    await expectLater(
+      store.recordTasmiSession(surah: 2, startAyah: 0, endAyah: 1),
+      throwsArgumentError,
+    );
+    await expectLater(
+      store.recordTasmiSession(surah: 2, startAyah: 6, endAyah: 5),
+      throwsArgumentError,
+    );
+
     final summary = await store.activityPointsSummary();
     expect(summary['points'], 0);
+    expect(summary['events'], 0);
+    expect(summary['tasmi_points'], 0);
     expect(summary['tasmi_events'], 0);
   });
 
