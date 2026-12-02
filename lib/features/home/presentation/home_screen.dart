@@ -39,47 +39,50 @@ class HomeScreen extends StatelessWidget {
       body: SafeArea(
         child: AthaarPageBody(
           child: ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
-          children: [
-            Text(
-              'أهلاً بك في أثَر',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w900),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'خطوات صغيرة تصنع أثراً طيباً',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: colors.onSurfaceVariant),
-            ),
-            const AthaarSectionHeader(title: 'مسارك', subtitle: 'اختر ما تريد متابعته الآن'),
-            AthaarActionTile(
-              icon: Icons.menu_book_rounded,
-              title: 'القرآن الكريم',
-              subtitle: 'قراءة وتدبّر',
-              onTap: () => context.push<void>('/quran'),
-            ),
-            AthaarActionTile(
-              icon: Icons.grain_rounded,
-              title: 'الأذكار',
-              subtitle: 'طمأنينة في كل حين',
-              onTap: () => context.push<void>('/adhkar'),
-            ),
-            AthaarActionTile(
-              icon: Icons.bookmark_added_rounded,
-              title: 'الحفظ والمراجعة',
-              subtitle: 'ثبّت وتذكّر دائماً',
-              onTap: () => context.push<void>('/memorization'),
-            ),
-            AthaarActionTile(
-              icon: Icons.insights_rounded,
-              title: 'أثري الشخصي',
-              subtitle: 'تابع أثر خطواتك',
-              onTap: () => context.push<void>('/impact'),
-            ),
-          ],
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 24),
+            children: [
+              Text(
+                'أهلاً بك في أثَر',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'خطوات صغيرة تصنع أثراً طيباً',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(color: colors.onSurfaceVariant),
+              ),
+              const AthaarSectionHeader(
+                title: 'مسارك',
+                subtitle: 'اختر ما تريد متابعته الآن',
+              ),
+              AthaarActionTile(
+                icon: Icons.menu_book_rounded,
+                title: 'القرآن الكريم',
+                subtitle: 'قراءة وتدبّر',
+                onTap: () => context.push<void>('/quran'),
+              ),
+              AthaarActionTile(
+                icon: Icons.grain_rounded,
+                title: 'الأذكار',
+                subtitle: 'طمأنينة في كل حين',
+                onTap: () => context.push<void>('/adhkar'),
+              ),
+              AthaarActionTile(
+                icon: Icons.bookmark_added_rounded,
+                title: 'الحفظ والمراجعة',
+                subtitle: 'ثبّت وتذكّر دائماً',
+                onTap: () => context.push<void>('/memorization'),
+              ),
+              AthaarActionTile(
+                icon: Icons.insights_rounded,
+                title: 'أثري الشخصي',
+                subtitle: 'تابع أثر خطواتك',
+                onTap: () => context.push<void>('/impact'),
+              ),
+            ],
           ),
         ),
       ),
@@ -87,4 +90,3 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
-

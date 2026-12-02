@@ -597,12 +597,18 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _surahs.isEmpty
           ? AthaarEmptyState(
-              title: _t(context, 'الحفظ غير جاهز بعد', 'Memorization is not ready yet'),
-              message: _error ?? _t(
+              title: _t(
                 context,
-                'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
-                'Import the approved Quran dataset to enable memorization sessions.',
+                'الحفظ غير جاهز بعد',
+                'Memorization is not ready yet',
               ),
+              message:
+                  _error ??
+                  _t(
+                    context,
+                    'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
+                    'Import the approved Quran dataset to enable memorization sessions.',
+                  ),
               icon: Icons.auto_stories_outlined,
             )
           : ListView(

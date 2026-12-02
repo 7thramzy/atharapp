@@ -1245,47 +1245,51 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         body: _loadingAyah
             ? const AthaarLoadingState()
             : _ayahError != null
-            ? AthaarMessageCard(message: _ayahError!, isError: true, selectable: true)
+            ? AthaarMessageCard(
+                message: _ayahError!,
+                isError: true,
+                selectable: true,
+              )
             : AthaarPageBody(
                 expandHeight: true,
                 maxWidth: 1040,
                 child: Column(
-                children: [
-                  Card(
-                    margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Card(
+                      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              '$_surahName · ${widget.surahNumber}:${widget.ayahNumber}',
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const SizedBox(height: 10),
+                            SelectableText(
+                              _ayahText,
+                              textDirection: TextDirection.rtl,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(height: 2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: TabBarView(
                         children: [
-                          Text(
-                            '$_surahName · ${widget.surahNumber}:${widget.ayahNumber}',
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                          const SizedBox(height: 10),
-                          SelectableText(
-                            _ayahText,
-                            textDirection: TextDirection.rtl,
-                            textAlign: TextAlign.center,
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(height: 2),
-                          ),
+                          _buildTafsirTab(context),
+                          _buildTranslationTab(context),
+                          _buildRecitationTab(context),
                         ],
                       ),
                     ),
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        _buildTafsirTab(context),
-                        _buildTranslationTab(context),
-                        _buildRecitationTab(context),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
       ),
     );
   }

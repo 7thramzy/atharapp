@@ -364,21 +364,21 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     body: AthaarPageBody(
       maxWidth: 760,
       child: _checking
-        ? const AthaarLoadingState()
-        : !_supported
-        ? const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'لوحة إدارة الإشعارات متاحة على الويب وAndroid وiOS.',
+          ? const AthaarLoadingState()
+          : !_supported
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'لوحة إدارة الإشعارات متاحة على الويب وAndroid وiOS.',
+                ),
               ),
-            ),
-          )
-        : _configurationMissing
-        ? _configurationView()
-        : !_authorized
-        ? _loginView()
-        : _adminView(),
+            )
+          : _configurationMissing
+          ? _configurationView()
+          : !_authorized
+          ? _loginView()
+          : _adminView(),
     ),
   );
 
