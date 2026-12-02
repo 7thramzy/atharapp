@@ -9,6 +9,7 @@ on:
       - "design/**"
       - "release/**"
       - "feat/**"
+      - "fix/**"
   pull_request:
     branches:
       - main
@@ -16,6 +17,7 @@ on:
       - "agent/**"
       - "release/**"
       - "feat/**"
+      - "fix/**"
   workflow_dispatch:
 
 permissions:
@@ -147,7 +149,6 @@ jobs:
       - name: Drift database tests
         run: flutter test test/core/database --reporter expanded --timeout 60s
 
-
       - name: Notification authorization tests
         run: flutter test test/core/notifications --reporter expanded --timeout 60s
 
@@ -160,6 +161,82 @@ jobs:
         run: python -m unittest discover -s tooling/audio_evaluation -p 'test_*.py' -v
       - name: Offline recitation storage tests
         run: flutter test test/quran_study --reporter expanded --timeout 90s
+  adhkar-tests:
+    name: Offline adhkar library tests
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/adhkar/')) ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/agent/adhkar/'))
+    needs: [quality, acquire-quran-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run offline adhkar data, classification, search and repetition tests
+        run: flutter test test/adhkar --reporter expanded --timeout 90s
+
+  tafsir-tests:
+    name: Offline tafsir pack and coverage-validator tests
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/tafsir/')) ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/agent/tafsir/'))
+    needs: [quality, acquire-quran-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run Quranpedia tafsir dump validator tests
+        run: python3 -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v
+      - name: Run offline tafsir pack store tests
+        run: flutter test test/features/tafsir --reporter expanded --timeout 90s
+
+  sharing-tests:
+    name: Quran sharing image tests
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/sharing/')) ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/agent/sharing/'))
+    needs: [quality, acquire-quran-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run Quran sharing image tests
+        run: flutter test test/sharing --reporter expanded --timeout 60s
 
   android-build:
     name: Android debug and test-release builds
@@ -419,7 +496,6 @@ jobs:
       - android-build
       - ios-build
       - windows-build
-      - acquire-quran-source
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -435,12 +511,6 @@ jobs:
         with:
           name: athaar-formatted-dart-source
           path: .athaar-ci-artifact
-
-      - name: Download official Quran source and generated import payload
-        uses: actions/download-artifact@v4
-        with:
-          name: athaar-tanzil-uthmani-v1.1-source
-          path: .athaar-quran-artifact
 
       - name: Commit formatted source, dependency lockfile and native projects
         env:
@@ -469,19 +539,13 @@ jobs:
             cp .athaar-ci-artifact/.metadata .metadata
           fi
 
-          mkdir -p assets/content/quran/source
-          cp .athaar-quran-artifact/quran-uthmani-v1.1.txt assets/content/quran/source/
-          cp .athaar-quran-artifact/quran-data.xml assets/content/quran/source/
-          cp .athaar-quran-artifact/source-manifest.json assets/content/quran/source/
-          cp .athaar-quran-artifact/tanzil-uthmani-v1.1.json assets/content/quran/
-
           rm -f android/local.properties
           rm -f ios/Flutter/Generated.xcconfig
           rm -f ios/Flutter/flutter_export_environment.sh
           rm -rf ios/Flutter/ephemeral
           rm -rf windows/flutter/ephemeral
 
-          git add pubspec.lock .metadata lib test android ios windows assets/content/quran
+          git add pubspec.lock .metadata lib test android ios windows
           if git diff --cached --quiet; then
             echo "No generated or formatted files need committing."
             exit 0
