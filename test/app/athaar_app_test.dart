@@ -189,7 +189,8 @@ void main() {
 
       for (final resource in kAthaarContentResources) {
         final cardFinder = find.byKey(ValueKey('about_source_${resource.id}'));
-        await tester.scrollUntilVisible(cardFinder, 250);
+        await tester.ensureVisible(cardFinder);
+        await tester.pumpAndSettle();
         expect(cardFinder, findsOneWidget);
       }
       expect(find.textContaining('مضمّن دون إنترنت'), findsWidgets);
