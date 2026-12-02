@@ -156,7 +156,7 @@ class OfflineRecitationStore {
     }
   }
 
-  int? _validateContentRange({
+  int _validateContentRange({
     required Map<String, String> headers,
     required int existingBytes,
     required int? contentLength,
@@ -196,6 +196,11 @@ class OfflineRecitationStore {
     final total = int.tryParse(totalRaw);
     if (total == null || total <= end) {
       throw FormatException('Invalid Content-Range total in: $raw.');
+    }
+    if (end != total - 1) {
+      throw FormatException(
+        'Resumed Content-Range must reach the final byte ($raw).',
+      );
     }
     return total;
   }
@@ -306,11 +311,7 @@ class OfflineRecitationStore {
                 existingBytes: existingBytes,
                 contentLength: contentLength,
               );
-              expectedTotalBytes =
-                  rangeTotal ??
-                  (contentLength != null && contentLength > 0
-                      ? existingBytes + contentLength
-                      : null);
+              expectedTotalBytes = rangeTotal;
             } catch (_) {
               await response.stream.drain<void>();
               rethrow;
