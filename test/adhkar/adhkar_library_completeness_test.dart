@@ -156,7 +156,10 @@ void main() {
         'dataVersion': '0.0.4',
         'counts': {'entries': 267},
         'chapters': [
-          {'id': 'chapter-000001', 'title': 'Supplications for when you wake up'},
+          {
+            'id': 'chapter-000001',
+            'title': 'Supplications for when you wake up',
+          },
           {'id': 'chapter-000081', 'title': 'دعاء الأسرة'},
         ],
         'entries': List.generate(267, (index) {
@@ -218,144 +221,122 @@ void main() {
       };
     }
 
-    test(
-      'seed migration does not merge ambiguous text shared across core categories',
-      () async {
-        final morningEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
-          (entry) => entry.categoryId == 'morning',
-        );
-        await database.customStatement(
-          '''INSERT INTO adhkar_items(
+    test('seed migration does not merge ambiguous text shared across core categories', () async {
+      final morningEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
+        (entry) => entry.categoryId == 'morning',
+      );
+      await database.customStatement(
+        '''INSERT INTO adhkar_items(
                id, category_id, text_ar, target_count, source_reference,
                source_verified, created_at
              ) VALUES(?, ?, ?, 1, 'test fixture', 0, '2026-12-02T00:00:00Z')''',
-          [
-            'core-test-evening-collision',
-            'evening',
-            morningEntry.textAr,
-          ],
-        );
-        await database.customStatement(
-          '''INSERT INTO adhkar_items(
+        ['core-test-evening-collision', 'evening', morningEntry.textAr],
+      );
+      await database.customStatement(
+        '''INSERT INTO adhkar_items(
                id, category_id, text_ar, target_count, source_reference,
                source_verified, created_at
              ) VALUES(?, ?, ?, 1, 'legacy test fixture', 0, '2026-12-02T00:00:00Z')''',
-          [
-            'opendua-test-ambiguous',
-            'opendua-morning-and-evening',
-            morningEntry.textAr,
-          ],
-        );
+        [
+          'opendua-test-ambiguous',
+          'opendua-morning-and-evening',
+          morningEntry.textAr,
+        ],
+      );
 
-        await repository.ensureCuratedLibrarySeeded();
+      await repository.ensureCuratedLibrarySeeded();
 
-        final legacyRows = await database
-            .customSelect(
-              'SELECT id FROM adhkar_items WHERE id = ?',
-              variables: [
-                Variable.withString('opendua-test-ambiguous'),
-              ],
-            )
-            .get();
-        expect(
-          legacyRows,
-          hasLength(1),
-          reason: 'An ambiguous cross-category text match must not be migrated.',
-        );
-      },
-    );
+      final legacyRows = await database
+          .customSelect(
+            'SELECT id FROM adhkar_items WHERE id = ?',
+            variables: [Variable.withString('opendua-test-ambiguous')],
+          )
+          .get();
+      expect(
+        legacyRows,
+        hasLength(1),
+        reason: 'An ambiguous cross-category text match must not be migrated.',
+      );
+    });
 
-    test(
-      'curated seed + importOpenDuaCatalogue avoids duplicates and preserves progress',
-      () async {
-        await repository.ensureCuratedLibrarySeeded();
-        const coreWakingId = 'core-waking-entry-000001-standard-dua-000001';
-        await repository.increment(coreWakingId);
-        await repository.toggleFavorite(coreWakingId);
+    test('curated seed + importOpenDuaCatalogue avoids duplicates and preserves progress', () async {
+      await repository.ensureCuratedLibrarySeeded();
+      const coreWakingId = 'core-waking-entry-000001-standard-dua-000001';
+      await repository.increment(coreWakingId);
+      await repository.toggleFavorite(coreWakingId);
 
-        final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
-        await store.importOpenDuaCatalogue(catalogue);
+      final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
+      await store.importOpenDuaCatalogue(catalogue);
 
-        final items = await repository.listAdhkar();
-        expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length + 266));
-        expect(
-          items.where(
-            (item) => item['id'] == 'opendua-entry-000001-standard-dua-000001',
-          ),
-          isEmpty,
-        );
-        final wakingItem = items.firstWhere(
-          (item) => item['id'] == coreWakingId,
-        );
-        expect(wakingItem['count'], 1);
-        expect(wakingItem['favorite'], isTrue);
-      },
-    );
+      final items = await repository.listAdhkar();
+      expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length + 266));
+      expect(
+        items.where(
+          (item) => item['id'] == 'opendua-entry-000001-standard-dua-000001',
+        ),
+        isEmpty,
+      );
+      final wakingItem = items.firstWhere((item) => item['id'] == coreWakingId);
+      expect(wakingItem['count'], 1);
+      expect(wakingItem['favorite'], isTrue);
+    });
 
-    test(
-      'ambiguous identical text across morning and evening is not merged by text fallback',
-      () async {
-        await repository.ensureCuratedLibrarySeeded();
-        const collisionText = 'ذِكْرٌ مُتَطَابِقٌ لِاخْتِبَارِ تَصَادُمِ التَّصْنِيفَاتِ';
-        for (final categoryId in ['morning', 'evening']) {
-          await database.customStatement(
-            '''INSERT INTO adhkar_items(
+    test('ambiguous identical text across morning and evening is not merged by text fallback', () async {
+      await repository.ensureCuratedLibrarySeeded();
+      const collisionText =
+          'ذِكْرٌ مُتَطَابِقٌ لِاخْتِبَارِ تَصَادُمِ التَّصْنِيفَاتِ';
+      for (final categoryId in ['morning', 'evening']) {
+        await database.customStatement(
+          '''INSERT INTO adhkar_items(
                  id, category_id, text_ar, target_count, source_reference,
                  source_verified, created_at
                ) VALUES(?, ?, ?, 1, 'test fixture', 0, '2026-12-02T00:00:00Z')''',
-            ['core-test-$categoryId', categoryId, collisionText],
-          );
-        }
-
-        final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
-        final entries = catalogue['entries']! as List;
-        final secondEntry = entries[1] as Map<String, dynamic>;
-        final secondVariation =
-            (secondEntry['variations']! as List).first as Map<String, dynamic>;
-        final secondStep =
-            (secondVariation['steps']! as List).first as Map<String, dynamic>;
-        final secondItem =
-            (secondStep['items']! as List).first as Map<String, dynamic>;
-        final secondDua = secondItem['dua']! as Map<String, dynamic>;
-        secondDua['arabic'] = collisionText;
-        secondEntry['tags'] = ['morning-and-evening'];
-
-        await store.importOpenDuaCatalogue(catalogue);
-
-        final items = await repository.listAdhkar();
-        expect(
-          items.any((item) => item['id'] == 'opendua-entry-000002-standard-dua-000002'),
-          isTrue,
-          reason: 'Ambiguous cross-category text must remain a separate item.',
+          ['core-test-$categoryId', categoryId, collisionText],
         );
-      },
-    );
+      }
 
-    test(
-      'importOpenDuaCatalogue followed by curated seed migrates progress without duplicates',
-      () async {
-        final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
-        await store.importOpenDuaCatalogue(catalogue);
+      final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
+      final entries = catalogue['entries']! as List;
+      final secondEntry = entries[1] as Map<String, dynamic>;
+      final secondVariation =
+          (secondEntry['variations']! as List).first as Map<String, dynamic>;
+      final secondStep =
+          (secondVariation['steps']! as List).first as Map<String, dynamic>;
+      final secondItem =
+          (secondStep['items']! as List).first as Map<String, dynamic>;
+      final secondDua = secondItem['dua']! as Map<String, dynamic>;
+      secondDua['arabic'] = collisionText;
+      secondEntry['tags'] = ['morning-and-evening'];
 
-        const openDuaWakingId = 'opendua-entry-000001-standard-dua-000001';
-        const coreWakingId = 'core-waking-entry-000001-standard-dua-000001';
-        await repository.increment(openDuaWakingId);
-        await repository.toggleFavorite(openDuaWakingId);
+      await store.importOpenDuaCatalogue(catalogue);
 
-        await repository.ensureCuratedLibrarySeeded();
+      final items = await repository.listAdhkar();
+      expect(
+        items.any(
+          (item) => item['id'] == 'opendua-entry-000002-standard-dua-000002',
+        ),
+        isTrue,
+        reason: 'Ambiguous cross-category text must remain a separate item.',
+      );
+    });
 
-        final items = await repository.listAdhkar();
-        expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length + 266));
-        expect(
-          items.where((item) => item['id'] == openDuaWakingId),
-          isEmpty,
-        );
-        final wakingItem = items.firstWhere(
-          (item) => item['id'] == coreWakingId,
-        );
-        expect(wakingItem['count'], 1);
-        expect(wakingItem['favorite'], isTrue);
-      },
-    );
+    test('importOpenDuaCatalogue followed by curated seed migrates progress without duplicates', () async {
+      final catalogue = buildOpenDuaCatalogueWithOverlappingWakingEntry();
+      await store.importOpenDuaCatalogue(catalogue);
+
+      const openDuaWakingId = 'opendua-entry-000001-standard-dua-000001';
+      const coreWakingId = 'core-waking-entry-000001-standard-dua-000001';
+      await repository.increment(openDuaWakingId);
+      await repository.toggleFavorite(openDuaWakingId);
+
+      await repository.ensureCuratedLibrarySeeded();
+
+      final items = await repository.listAdhkar();
+      expect(items, hasLength(kCoreOpenDuaAdhkarEntries.length + 266));
+      expect(items.where((item) => item['id'] == openDuaWakingId), isEmpty);
+      final wakingItem = items.firstWhere((item) => item['id'] == coreWakingId);
+      expect(wakingItem['count'], 1);
+      expect(wakingItem['favorite'], isTrue);
+    });
   });
 }

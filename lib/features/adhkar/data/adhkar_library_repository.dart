@@ -123,7 +123,9 @@ class AdhkarLibraryRepository {
               )
               .get();
           final compatibleCoreCount = compatibleCoreRows.where((row) {
-            return legacyCategoryByCoreCategory[row.read<String>('category_id')] ==
+            return legacyCategoryByCoreCategory[row.read<String>(
+                  'category_id',
+                )] ==
                 legacyCategoryId;
           }).length;
           if (sameCategoryTextRows.length == 1 && compatibleCoreCount == 1) {
