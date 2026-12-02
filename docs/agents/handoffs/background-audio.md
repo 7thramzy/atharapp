@@ -46,3 +46,10 @@ The exact locked versions are recorded in `pubspec.lock`. Preserve each package'
 - Resumed HTTP `206` responses must report a numeric complete length and the requested open-ended range must reach the final byte; `Content-Range` totals of `*` or premature range endings are rejected and never exposed as completed offline audio.
 - The store still verifies HTTP status, content type, range coherence, and byte counts when supplied by the server. It does not yet decode MP3 frames or guarantee a server response with no Content-Length is a complete playable MP3.
 - No device-level accuracy, latency, memory, battery, or thermal claims are made for Sherpa/Tasmi.
+
+
+## Revalidation after main integration
+
+- The PR is being revalidated against the current `main` after the backup, notification, adhkar, sharing, and tafsir integrations.
+- The earlier successful CI run predates those main-branch integrations; do not treat it as validation of the combined merge result.
+- Run the full PR workflow on this exact branch head before merging. Re-check the Quran source acquisition and generated-source diff, and retain the physical-device QA gates above.
