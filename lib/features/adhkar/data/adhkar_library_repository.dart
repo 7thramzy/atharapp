@@ -115,7 +115,18 @@ class AdhkarLibraryRepository {
               )
               .get();
           // Text is only a fallback when the category-scoped match is unique.
-          if (sameCategoryTextRows.length == 1) {
+          final compatibleCoreRows = await _store.db
+              .customSelect(
+                '''SELECT id, category_id FROM adhkar_items
+                   WHERE id LIKE 'core-%' AND TRIM(text_ar) = ?''',
+                variables: [Variable.withString(entry.textAr.trim())],
+              )
+              .get();
+          final compatibleCoreCount = compatibleCoreRows.where((row) {
+            return legacyCategoryByCoreCategory[row.read<String>('category_id')] ==
+                legacyCategoryId;
+          }).length;
+          if (sameCategoryTextRows.length == 1 && compatibleCoreCount == 1) {
             duplicateIds.add(sameCategoryTextRows.single.read<String>('id'));
           }
         }
