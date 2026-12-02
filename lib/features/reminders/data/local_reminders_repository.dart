@@ -272,13 +272,13 @@ final localRemindersRepositoryProvider = Provider<LocalRemindersRepository>((
 class LocalRemindersRepository {
   LocalRemindersRepository(
     this._database, {
-    ReminderScheduler scheduler = const AthaarReminderScheduler(),
-  }) : _scheduler = scheduler;
+    this.scheduler = const AthaarReminderScheduler(),
+  });
 
   static const String metadataKey = 'reminders.local.configs.v1';
 
   final AppDatabase _database;
-  final ReminderScheduler _scheduler;
+  final ReminderScheduler scheduler;
 
   static List<LocalReminderConfig> defaultReminders() => <LocalReminderConfig>[
     LocalReminderConfig(
@@ -318,9 +318,9 @@ class LocalRemindersRepository {
     ),
   ];
 
-  Future<bool> hasPermission() => _scheduler.hasPermission();
+  Future<bool> hasPermission() => scheduler.hasPermission();
 
-  Future<bool> requestPermission() => _scheduler.requestPermission();
+  Future<bool> requestPermission() => scheduler.requestPermission();
 
   /// Loads reminder configs from Drift `app_metadata`, falling back safely to defaults.
   Future<List<LocalReminderConfig>> loadReminders() async {
@@ -439,11 +439,11 @@ class LocalRemindersRepository {
 
     final anyEnabled = reminders.any((item) => item.enabled);
     if (anyEnabled) {
-      final granted = await _scheduler.hasPermission();
+      final granted = await scheduler.hasPermission();
       if (!granted) {
         final disabledList = <LocalReminderConfig>[];
         for (final reminder in reminders) {
-          await _scheduler.cancel(reminder.notificationId);
+          await scheduler.cancel(reminder.notificationId);
           disabledList.add(reminder.copyWith(enabled: false));
         }
         await _persistReminders(disabledList);
@@ -458,10 +458,10 @@ class LocalRemindersRepository {
     var unsupported = false;
     for (final reminder in reminders) {
       // Cancel first so rescheduling never leaves duplicate alarms/entries.
-      await _scheduler.cancel(reminder.notificationId);
+      await scheduler.cancel(reminder.notificationId);
       if (reminder.enabled) {
         try {
-          await _scheduler.scheduleDaily(
+          await scheduler.scheduleDaily(
             id: reminder.notificationId,
             title: reminder.titleForLocale(localeCode),
             body: reminder.bodyForLocale(localeCode),
@@ -498,7 +498,7 @@ class LocalRemindersRepository {
   Future<void> resetToDefaults() async {
     final current = await loadReminders();
     for (final reminder in current) {
-      await _scheduler.cancel(reminder.notificationId);
+      await scheduler.cancel(reminder.notificationId);
     }
     final defaults = defaultReminders();
     await _persistReminders(defaults);
