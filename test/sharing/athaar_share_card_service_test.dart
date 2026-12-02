@@ -65,7 +65,8 @@ void main() {
         title: 'آية من القرآن الكريم',
         subtitle: 'سورة البقرة · الآية 255',
         reciter: 'قارئ معتمد',
-        source: 'Tanzil Uthmani v1.1',
+        source: 'Tanzil Project · tanzil.net · Uthmani v1.1',
+        translationSource: 'مصدر ترجمة موثق',
         body: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ',
         theme: ShareCardTheme.parchment,
       );
