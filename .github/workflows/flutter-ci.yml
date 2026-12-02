@@ -16,6 +16,7 @@ on:
       - "agent/**"
       - "release/**"
       - "feat/**"
+      - "fix/**"
   workflow_dispatch:
 
 permissions:
@@ -159,22 +160,82 @@ jobs:
         run: python -m unittest discover -s tooling/audio_evaluation -p 'test_*.py' -v
       - name: Offline recitation storage tests
         run: flutter test test/quran_study --reporter expanded --timeout 90s
-      - name: Offline tafsir validator tests
-        shell: bash
-        run: |
-          if [ -f tooling/content/tafsir/test_validate_quranpedia_tafsir.py ]; then
-            python -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v
-          else
-            echo "Skipping tafsir validator tests: tooling/content/tafsir/test_validate_quranpedia_tafsir.py not present on branch."
-          fi
-      - name: Offline tafsir pack store tests
-        shell: bash
-        run: |
-          if compgen -G "test/features/tafsir/*_test.dart" > /dev/null; then
-            flutter test test/features/tafsir --reporter expanded --timeout 60s
-          else
-            echo "Skipping tafsir Flutter tests: test/features/tafsir not present on branch."
-          fi
+  adhkar-tests:
+    name: Offline adhkar library tests
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/adhkar/')) ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/agent/adhkar/'))
+    needs: [quality, acquire-quran-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run offline adhkar data, classification, search and repetition tests
+        run: flutter test test/adhkar --reporter expanded --timeout 90s
+
+  tafsir-tests:
+    name: Offline tafsir pack and coverage-validator tests
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/tafsir/')) ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/agent/tafsir/'))
+    needs: [quality, acquire-quran-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run Quranpedia tafsir dump validator tests
+        run: python3 -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v
+      - name: Run offline tafsir pack store tests
+        run: flutter test test/features/tafsir --reporter expanded --timeout 90s
+
+  sharing-tests:
+    name: Quran sharing image tests
+    if: >-
+      github.ref == 'refs/heads/main' ||
+      (github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/sharing/')) ||
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/agent/sharing/'))
+    needs: [quality, acquire-quran-source]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Generate Drift code
+        run: dart run build_runner build --delete-conflicting-outputs
+      - name: Run Quran sharing image tests
+        run: flutter test test/sharing --reporter expanded --timeout 60s
 
   android-build:
     name: Android debug and test-release builds
