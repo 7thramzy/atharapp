@@ -496,11 +496,18 @@ class QuranpediaTafsirPackStore {
       await response.stream.drain<void>();
       await partial.delete();
       existingBytes = 0;
-      final retryRequest = http.Request('GET', descriptor.downloadUri)
-        ..headers.addAll({
-          'Accept': 'application/gzip, application/octet-stream',
-          'User-Agent': 'Athaar/0.3 Quranpedia-tafsir-pack',
-        });
+      cancellation?.throwIfCancelled();
+      final http.BaseRequest retryRequest = cancellation == null
+          ? http.Request('GET', descriptor.downloadUri)
+          : http.AbortableRequest(
+              'GET',
+              descriptor.downloadUri,
+              abortTrigger: cancellation.whenCancelled,
+            );
+      retryRequest.headers.addAll({
+        'Accept': 'application/gzip, application/octet-stream',
+        'User-Agent': 'Athaar/0.3 Quranpedia-tafsir-pack',
+      });
       try {
         response = await _client.send(retryRequest).timeout(requestTimeout);
       } catch (error) {
@@ -540,12 +547,17 @@ class QuranpediaTafsirPackStore {
           'Unexpected 206 response without a resumable partial file.',
         );
       }
-      _validateContentRange(
-        headers: response.headers,
-        existingBytes: existingBytes,
-        contentLength: response.contentLength,
-        expectedTotalBytes: descriptor.compressedBytes,
-      );
+      try {
+        _validateContentRange(
+          headers: response.headers,
+          existingBytes: existingBytes,
+          contentLength: response.contentLength,
+          expectedTotalBytes: descriptor.compressedBytes,
+        );
+      } catch (_) {
+        await response.stream.drain<void>();
+        rethrow;
+      }
     } else {
       // A 200 response means the server ignored Range. Replace the partial
       // file instead of appending a full representation to old bytes.
