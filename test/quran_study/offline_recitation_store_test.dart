@@ -586,6 +586,51 @@ void main() {
     );
 
     test(
+      'rejects resumed ranges that stop before the representation end',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        await partial.writeAsBytes([1, 2, 3]);
+        await File('${partial.path}.meta').writeAsString('128');
+
+        final client = MockClient.streaming((request, bodyStream) async {
+          return http.StreamedResponse(
+            Stream<List<int>>.fromIterable([
+              [4],
+            ]),
+            206,
+            contentLength: 1,
+            headers: const {
+              'content-type': 'audio/mpeg',
+              'content-range': 'bytes 3-3/5',
+            },
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+
+        await expectLater(
+          store.downloadSurah(edition: 'ar.husary', surah: 1),
+          throwsFormatException,
+        );
+        expect(await partial.exists(), isFalse);
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
+    test(
       'resumes the bitrate recorded with an interrupted partial',
       () async {
         final editionDir = Directory(
