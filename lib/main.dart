@@ -12,6 +12,7 @@ import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
 import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
+import 'package:athaar/features/reminders/data/local_reminders_repository.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show ThemeMode;
@@ -52,12 +53,31 @@ Future<void> main() async {
     ),
   );
 
-  // Ask only after the first real app frame is on screen, and sync optional
-  // remote OpenDua catalogue in the background without blocking startup.
+  // Ask only after the first real app frame is on screen, reschedule any
+  // persisted offline reminders, and sync optional remote OpenDua catalogue
+  // in the background without blocking startup.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_requestNotificationsOnFirstLaunch(database));
+    unawaited(
+      _rescheduleLocalReminders(database, initialLocale.languageCode),
+    );
     unawaited(_syncOpenDuaCatalogue(database));
   });
+}
+
+Future<void> _rescheduleLocalReminders(
+  AppDatabase database,
+  String localeCode,
+) async {
+  try {
+    final repo = LocalRemindersRepository(database);
+    if (!repo.isSchedulingSupported) {
+      return;
+    }
+    await repo.rescheduleEnabled(localeCode: localeCode);
+  } catch (error) {
+    debugPrint('Local reminders reschedule skipped: $error');
+  }
 }
 
 /// Imports the bundled, checksum-verified Quran dataset once per dataset version.

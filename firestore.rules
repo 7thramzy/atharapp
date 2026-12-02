@@ -17,6 +17,25 @@ service cloud.firestore {
     function canManageNotifications() {
       return isAdmin() || isNotificationManager();
     }
+    function isValidAudience(audience) {
+      return audience is map
+        && (
+          (audience.type == 'all_opted_in')
+          || (isAdmin()
+            && audience.type == 'user'
+            && audience.uid is string
+            && audience.uid.size() > 0
+            && audience.uid.size() <= 128)
+        );
+    }
+    function isValidSchedule(data) {
+      return (data.status != 'scheduled'
+          && (!('scheduledFor' in data) || data.scheduledFor == null))
+        || (data.status == 'scheduled'
+          && 'scheduledFor' in data
+          && data.scheduledFor is timestamp
+          && data.scheduledFor > request.time);
+    }
 
     match /pushPreferences/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
@@ -57,7 +76,8 @@ service cloud.firestore {
       allow create: if canManageNotifications()
         && request.resource.data.keys().hasOnly([
           'title', 'body', 'audience', 'status', 'createdBy', 'createdAt',
-          'acceptedByFcm', 'failedAtFcm', 'targetCount', 'resultNote'
+          'acceptedByFcm', 'failedAtFcm', 'targetCount', 'resultNote',
+          'scheduledFor'
         ])
         && request.resource.data.title is string
         && request.resource.data.title.size() > 0
@@ -67,24 +87,33 @@ service cloud.firestore {
         && request.resource.data.body.size() <= 500
         && request.resource.data.createdBy == request.auth.uid
         && request.resource.data.createdAt == request.time
-        && request.resource.data.status == 'queued'
+        && request.resource.data.status in ['draft', 'queued', 'scheduled']
         && request.resource.data.acceptedByFcm == 0
         && request.resource.data.failedAtFcm == 0
         && request.resource.data.targetCount == 0
-        && request.resource.data.audience is map
-        && (
-          (request.resource.data.audience.type == 'all_opted_in')
-          || (isAdmin()
-            && request.resource.data.audience.type == 'user'
-            && request.resource.data.audience.uid is string
-            && request.resource.data.audience.uid.size() > 0
-            && request.resource.data.audience.uid.size() <= 128)
-        );
+        && isValidAudience(request.resource.data.audience)
+        && isValidSchedule(request.resource.data);
       allow update: if canManageNotifications()
-        && resource.data.status == 'queued'
-        && request.resource.data.status == 'cancelled'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt'])
-        && request.resource.data.cancelledAt == request.time;
+        && (
+          (resource.data.status in ['queued', 'scheduled']
+            && request.resource.data.status == 'cancelled'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancelledAt'])
+            && request.resource.data.cancelledAt == request.time)
+          || (resource.data.status == 'draft'
+            && request.resource.data.status in ['draft', 'queued', 'scheduled']
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'title', 'body', 'audience', 'status', 'scheduledFor', 'updatedAt'
+            ])
+            && request.resource.data.title is string
+            && request.resource.data.title.size() > 0
+            && request.resource.data.title.size() <= 80
+            && request.resource.data.body is string
+            && request.resource.data.body.size() > 0
+            && request.resource.data.body.size() <= 500
+            && request.resource.data.updatedAt == request.time
+            && isValidAudience(request.resource.data.audience)
+            && isValidSchedule(request.resource.data))
+        );
       allow delete: if false;
     }
 
