@@ -224,6 +224,13 @@ class AthaarShareCardService {
       footer: footer,
       theme: theme,
     );
+    await shareFile(title: title, file: file);
+  }
+
+  Future<void> shareFile({
+    required String title,
+    required XFile file,
+  }) async {
     await SharePlus.instance.share(
       ShareParams(title: title, files: [file], fileNameOverrides: [file.name]),
     );
