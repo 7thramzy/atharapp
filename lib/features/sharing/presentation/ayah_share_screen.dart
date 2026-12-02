@@ -24,6 +24,8 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
   final _translation = TextEditingController();
   final _tafsir = TextEditingController();
   final _source = TextEditingController();
+  final _reciter = TextEditingController();
+  ShareCardTheme _theme = ShareCardTheme.emerald;
   Map<String, Object?>? _ayah;
   bool _loading = true;
   bool _sharing = false;
@@ -41,6 +43,7 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
     _translation.dispose();
     _tafsir.dispose();
     _source.dispose();
+    _reciter.dispose();
     super.dispose();
   }
 
@@ -97,9 +100,10 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
         title: 'آية من القرآن الكريم',
         subtitle: 'سورة ${ayah['surah_name']} · الآية ${ayah['ayah']}',
         body: parts.join(),
-        footer: source.isEmpty
-            ? 'النص القرآني · أثَر'
-            : 'المصدر: $source · أثَر',
+        source: source.isEmpty ? 'نص القرآن: Tanzil Uthmani v1.1' : source,
+        reciter: _reciter.text.trim().isEmpty ? null : _reciter.text.trim(),
+        theme: _theme,
+        footer: 'النص القرآني دون تغيير · أثَر',
       );
     } catch (error) {
       if (mounted) {
@@ -185,6 +189,40 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
                     hintText: 'اسم المصدر والمرجع أو رابط الترخيص',
                     border: OutlineInputBorder(),
                   ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _reciter,
+                  decoration: const InputDecoration(
+                    labelText: 'اسم القارئ (اختياري)',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<ShareCardTheme>(
+                  value: _theme,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'تصميم البطاقة',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(
+                      value: ShareCardTheme.emerald,
+                      child: Text('الأخضر والذهبي'),
+                    ),
+                    DropdownMenuItem(
+                      value: ShareCardTheme.parchment,
+                      child: Text('الورق العاجي'),
+                    ),
+                    DropdownMenuItem(
+                      value: ShareCardTheme.midnight,
+                      child: Text('الليلي'),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) setState(() => _theme = value);
+                  },
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
