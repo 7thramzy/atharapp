@@ -19,6 +19,7 @@ class QuranStudyRepository {
   static const _audioHost = 'api.alquran.cloud';
   static const _tafsirVersion = 'v1.2.3';
   static const _tafsirEdition = 'ar-tafsir-al-jami-al-wajiz';
+  static const _requestTimeout = Duration(seconds: 15);
 
   void close() => _client.close();
 
@@ -101,14 +102,16 @@ class QuranStudyRepository {
   }
 
   Future<List<QuranAudioEdition>> getAudioEditions() async {
-    final response = await _client.get(
-      Uri.https(_audioHost, '/v1/edition', {
-        'format': 'audio',
-        'language': 'ar',
-        'type': 'versebyverse',
-      }),
-      headers: const {'Accept': 'application/json'},
-    );
+    final response = await _client
+        .get(
+          Uri.https(_audioHost, '/v1/edition', {
+            'format': 'audio',
+            'language': 'ar',
+            'type': 'versebyverse',
+          }),
+          headers: const {'Accept': 'application/json'},
+        )
+        .timeout(_requestTimeout);
     final decoded = _decodeMap(response, 'recitation catalogue');
     final rows = decoded['data'];
     if (rows is! List) {
@@ -135,10 +138,12 @@ class QuranStudyRepository {
       throw ArgumentError.value(edition, 'edition');
     }
     final reference = '$surah:$ayah';
-    final response = await _client.get(
-      Uri.https(_audioHost, '/v1/ayah/$reference/$edition'),
-      headers: const {'Accept': 'application/json'},
-    );
+    final response = await _client
+        .get(
+          Uri.https(_audioHost, '/v1/ayah/$reference/$edition'),
+          headers: const {'Accept': 'application/json'},
+        )
+        .timeout(_requestTimeout);
     final decoded = _decodeMap(response, 'recitation audio');
     final data = decoded['data'];
     if (data is! Map) {

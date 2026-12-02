@@ -52,9 +52,11 @@ Future<void> main() async {
     ),
   );
 
-  // Ask only after the first real app frame is on screen.
+  // Ask only after the first real app frame is on screen, and sync optional
+  // remote OpenDua catalogue in the background without blocking startup.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_requestNotificationsOnFirstLaunch(database));
+    unawaited(_syncOpenDuaCatalogue(database));
   });
 }
 
@@ -84,7 +86,9 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
   final sourceJson = await rootBundle.loadString(assetPath);
   final store = AthaarFeatureStore(database);
   await store.importBundledAdhkar(sourceJson);
+}
 
+Future<void> _syncOpenDuaCatalogue(AppDatabase database) async {
   const version = '0.0.4-r2';
   if (await database.readMetadata('opendua_version') == version) return;
 
@@ -99,6 +103,7 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
     }
     final decoded =
         jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
+    final store = AthaarFeatureStore(database);
     await store.importOpenDuaCatalogue(decoded);
     await database.saveMetadata(key: 'opendua_version', value: version);
   } catch (error) {

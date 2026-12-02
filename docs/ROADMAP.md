@@ -120,3 +120,17 @@ Before Google Play or App Store submission:
 - physical-device testing for audio, notifications, offline transitions, and migrations;
 - signed Android App Bundle and iOS TestFlight archive;
 - support contact, store listing, screenshots, and account/policy requirements.
+
+
+## 2026-12-02 — Offline-first complete first release (superseding release scope)
+
+**Status: DECISION ACCEPTED — execution and evidence gates open.**
+
+The project owner selected maximum offline-first behavior and completion of all agreed user-facing features before the first public release. The authoritative implementation sequence and rights boundaries are in `docs/qa/offline-complete-first-release-plan.md`; the required test matrix is in `docs/qa/offline-first-acceptance-test-plan.md`.
+
+- Approved-to-bundle content must be present from first launch and usable in airplane mode; the first online launch must not be required to seed it.
+- User-download-only resources remain user-initiated private downloads; online-only services remain explicitly network-dependent. Do not bundle or cache resources beyond their exact license.
+- Reconcile OpenDua's bundled core seed with the full catalogue using stable source identities and duplicate regression tests.
+- Complete Quran/Mushaf integrity and visual QA, approved offline tafsir/translation/word meanings, complete adhkar, audio/offline playback, validated offline Tasmi, sharing/impact, reminders/admin announcements, accessibility, backup/privacy, and signed platform releases before the first public release.
+- Donations and public communities remain subject to their separate legal, safeguarding, moderation, and privacy gates; this decision does not bypass those gates.
+- No PR is merged and no release is authorized by this roadmap update alone.

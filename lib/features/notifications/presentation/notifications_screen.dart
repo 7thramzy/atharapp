@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:athaar/core/database/database_providers.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:material_ui/material_ui.dart';
@@ -236,84 +237,82 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('الإشعارات والتذكيرات')),
-    body: ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text(
-          'تذكيرات على هذا الجهاز',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        const Text(
-          'تعمل التذكيرات محلياً ولا تحتاج إلى اتصال بالإنترنت. اختر الأوقات المناسبة لك.',
-        ),
-        const SizedBox(height: 12),
-        _reminderTile(
-          title: 'ورد الصباح',
-          subtitle: 'تذكير يومي ببدء ورد الصباح',
-          enabled: _morningEnabled,
-          time: _morning,
-          onToggle: () => setState(() => _morningEnabled = !_morningEnabled),
-          onTime: () => _chooseTime(true),
-        ),
-        _reminderTile(
-          title: 'ورد المساء',
-          subtitle: 'تذكير يومي بورد المساء',
-          enabled: _eveningEnabled,
-          time: _evening,
-          onToggle: () => setState(() => _eveningEnabled = !_eveningEnabled),
-          onTime: () => _chooseTime(false),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: _busy ? null : _apply,
-          icon: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.save_outlined),
-          label: const Text('حفظ التذكيرات'),
-        ),
-        if (_message != null) ...[
+    body: AthaarPageBody(
+      maxWidth: 760,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const AthaarSectionHeader(
+            title: 'تذكيرات على هذا الجهاز',
+            subtitle: 'تعمل محلياً دون إنترنت. اختر الأوقات المناسبة لك.',
+          ),
           const SizedBox(height: 12),
-          Text(_message!, textAlign: TextAlign.center),
-        ],
-        if (_permissionDenied) ...[
+          _reminderTile(
+            title: 'ورد الصباح',
+            subtitle: 'تذكير يومي ببدء ورد الصباح',
+            enabled: _morningEnabled,
+            time: _morning,
+            onToggle: () => setState(() => _morningEnabled = !_morningEnabled),
+            onTime: () => _chooseTime(true),
+          ),
+          _reminderTile(
+            title: 'ورد المساء',
+            subtitle: 'تذكير يومي بورد المساء',
+            enabled: _eveningEnabled,
+            time: _evening,
+            onToggle: () => setState(() => _eveningEnabled = !_eveningEnabled),
+            onTime: () => _chooseTime(false),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: _busy ? null : _apply,
+            icon: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.save_outlined),
+            label: const Text('حفظ التذكيرات'),
+          ),
+          if (_message != null) ...[
+            const SizedBox(height: 12),
+            Text(_message!, textAlign: TextAlign.center),
+          ],
+          if (_permissionDenied) ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _openAppSettings,
+              icon: const Icon(Icons.settings_outlined),
+              label: const Text('فتح إعدادات الإشعارات'),
+            ),
+          ],
+          const SizedBox(height: 24),
+          const Divider(),
           const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _openAppSettings,
-            icon: const Icon(Icons.settings_outlined),
-            label: const Text('فتح إعدادات الإشعارات'),
+          const AthaarSectionHeader(
+            title: 'إشعارات إدارة أثَر',
+            subtitle: 'اختيارية ومنفصلة عن تذكيراتك الشخصية.',
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('استقبال إعلانات وتنبيهات الإدارة'),
+            subtitle: Text(
+              _pushReady
+                  ? 'اختياري ويمكن إيقافه في أي وقت. لا يشمل تذكيراتك المحلية.'
+                  : 'بانتظار ربط إعدادات مشروع Firebase بهذا التطبيق.',
+            ),
+            value: _adminBroadcastsEnabled,
+            onChanged: _busy || !_pushReady
+                ? null
+                : (value) => setState(() => _adminBroadcastsEnabled = value),
+          ),
+          const Text(
+            'تُرسل الإدارة الإشعارات عبر خادم أثَر الآمن إلى الأجهزة التي وافقت على الاستقبال. تُدار الصلاحيات وسجل الإرسال على الخادم، ولا يحتوي التطبيق على مفاتيح إرسال إدارية.',
+            style: TextStyle(fontSize: 12),
           ),
         ],
-        const SizedBox(height: 24),
-        const Divider(),
-        const SizedBox(height: 8),
-        const Text(
-          'إشعارات إدارة أثَر',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 6),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('استقبال إعلانات وتنبيهات الإدارة'),
-          subtitle: Text(
-            _pushReady
-                ? 'اختياري ويمكن إيقافه في أي وقت. لا يشمل تذكيراتك المحلية.'
-                : 'بانتظار ربط إعدادات مشروع Firebase بهذا التطبيق.',
-          ),
-          value: _adminBroadcastsEnabled,
-          onChanged: _busy || !_pushReady
-              ? null
-              : (value) => setState(() => _adminBroadcastsEnabled = value),
-        ),
-        const Text(
-          'تُرسل الإدارة الإشعارات عبر خادم أثَر الآمن إلى الأجهزة التي وافقت على الاستقبال. تُدار الصلاحيات وسجل الإرسال على الخادم، ولا يحتوي التطبيق على مفاتيح إرسال إدارية.',
-          style: TextStyle(fontSize: 12),
-        ),
-      ],
+      ),
     ),
   );
 }

@@ -1,77 +1,174 @@
 # Tafsir and translation source review
 
-**Review date:** 2026-11-25  
-**Scope:** Display inside Athaar, online access, offline storage, redistribution, and required source attribution.
+**Review date:** 2026-12-01  
+**GitHub issue:** #3  
+**Scope:** Exact translation and tafsir editions for in-app display, online retrieval, offline storage, redistribution, commercial use and attribution. No tafsir or translation text is copied into this dossier.
 
-## Decision summary
+## 1. Decision summary
 
-| Resource | Decision | Reason |
+| Resource | Current decision | Allowed use / limits |
 |---|---|---|
-| QuranEnc translation catalogue and per-ayah API | Approved for live display subject to source terms and edition metadata | Public API documents translations, versions, titles, descriptions, and per-ayah translation/footnotes. QuranEnc permits re-publication of its translation content under stated conditions. |
-| QuranEnc tafsir inside the app | Not approved for in-app copying in this implementation | The current published OpenAPI specification documents translations, not a tafsir endpoint. General site terms do not identify a specific tafsir file/edition and its complete reuse terms. Link to the publisher instead. |
-| QUL Tafsir Muyassar Arabic, resource 38 | Blocked for embedding | Its resource-specific licence page states that copyright information is not available. |
-| QUL Tafseer Al-Saadi Arabic, resource 24 | Blocked for embedding | Its resource-specific licence page states that copyright information is not available. |
-| QUL Arabic Al-Mukhtasar, resource 251 | Blocked for embedding | Its resource-specific licence page states that copyright information is not available. |
+| QuranEnc translations catalogue and per-ayah API | **APPROVED FOR LIVE END-USER DISPLAY, subject to its publication terms and exact edition metadata.** | Continue fetching one selected translation/ayah at a time, show QuranEnc and the exact edition metadata, and preserve the published translation and footnotes verbatim. |
+| QuranEnc downloaded/offline translation files | **CONDITIONALLY PERMITTED BY PUBLISHED REPUBLICATION TERMS; not yet an Athaar offline bundle.** | The publisher explicitly permits downloads and republication subject to seven conditions. An exact edition must be selected, fully attributed, kept current, unchanged and accompanied by its version and transcript/source information. Obtain written clarification before relying on commercial reuse. |
+| QuranEnc Arabic tafsir | **NOT APPROVED by the translation terms alone.** | The public API documentation describes translations, not a general tafsir endpoint or a licence for an arbitrary tafsir text. Review each exact tafsir edition and rights holder separately; link externally until cleared. |
+| Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz — Sheikh Dr. Ayman Fathih Al-Amer | **APPROVED FOR VERBATIM IN-APP DISPLAY UNDER CC BY-ND 4.0.** | Author's own repository gives an explicit licence allowing redistribution in any medium and for any purpose, including commercial, subject to attribution and no derivatives. Preserve the text unchanged and credit the author with the licence link. |
+| QUL Tafsir Muyassar Arabic (resource 38) | **BLOCKED** | Its resource-specific licence page states that copyright information is not available. |
+| QUL Tafseer Al-Saadi Arabic (resource 24) | **BLOCKED** | The prior resource-level review found no copyright information on its licence page. QUL's general commercial-use FAQ does not override that missing resource-specific rights evidence. |
+| QUL Arabic Al-Mukhtasar (resource 251) | **BLOCKED** | Its resource-specific licence page states that copyright information is not available. |
+| Quran Foundation (QF) Tafsir resources | **FUTURE CANDIDATE — only through QF's terms and Content Sync where available.** | App display is allowed under the Developer Terms. No separate data bundle, raw-content redistribution or offline copy from regular API responses; use Content Sync for any resource available there and sync at least every seven days when online. |
 
-## Approved translation integration
+## 2. QuranEnc translations — exact API, conditions and implementation
 
-Use QuranEnc's documented public API:
+Official publisher/API pages:
+- API and translation catalogue: https://quranenc.com/en/home/api/terms
+- Terms of use for translation content: https://quranenc.com/en/home/about/terms-of-use
+- API OpenAPI description: https://quranenc.com/openapi.json
 
-- Translation catalogue: `GET https://quranenc.com/api/v1/translations/list?localization=ar`
-- Language-filtered catalogue: `GET https://quranenc.com/api/v1/translations/list/{language}?localization=ar`
-- One ayah: `GET https://quranenc.com/api/v1/translation/aya/{translation_key}/{sura_number}/{aya_number}`
+The API catalogue returns per-edition data such as translation key, direction, language ISO code, version, last-update timestamp, title, description and download links where available. The per-surah and per-ayah endpoints return the selected translation together with footnotes and the requested surah/ayah coordinates.
 
-The runtime implementation in `lib/features/quran_study/data/quran_study_repository.dart` reads each edition's key, title, language, version, description, direction, and last-updated timestamp. It does not invent a translator name where the publisher has not supplied one.
+The publisher's current published terms state that translation contents may be downloaded and republished if all of the following conditions are observed:
 
-Display conditions:
+1. Do not modify, add to, or delete any of the translation content.
+2. Clearly identify the publisher and source as QuranEnc.com.
+3. Mention the version number when republishing.
+4. Keep the transcript information inside the document (the publisher's wording; clarify the exact metadata it expects before a new offline distribution format).
+5. Notify the source about any note on the translation.
+6. Update the translation according to the latest version issued by QuranEnc.com.
+7. Do not include inappropriate advertisements when displaying translations of the meanings of the Noble Quran.
 
-1. Keep the published translation and footnotes unchanged.
-2. Show QuranEnc as publisher/source beside every displayed edition.
-3. Show the exact version supplied by the catalogue.
-4. Keep the publisher's edition/translator description visible.
-5. Refresh the catalogue from the publisher; do not silently freeze an old edition.
-6. Do not place inappropriate advertisements beside Quran translations.
-7. Submit corrections to the publisher; do not silently edit the text in Athaar.
+The public page expressly permits downloading and republication subject to these conditions. It does not present a standard Creative Commons licence identifier for every translation edition, nor does the terms page provide a separate explicit statement about commercial application packaging. Therefore this review treats exact-edition republication as conditionally permitted under the listed terms, but does not claim blanket commercial clearance for every translator or future monetized product. Seek written clarification from QuranEnc before monetization or a large offline redistribution.
 
-The initial integration is live/on-demand and is not an offline copy or a bundled translation database. Any later offline import must pin a particular edition, verify its exact licence and metadata, preserve the required attribution, and include an update process.
+### Current Athaar implementation
 
-## Approved Arabic tafsir integration
+The current repository uses:
+- Catalogue endpoint: GET https://quranenc.com/api/v1/translations/list?localization=ar
+- Language-specific catalogue endpoint: GET https://quranenc.com/api/v1/translations/list/{language}?localization=ar
+- One-ayah endpoint: GET https://quranenc.com/api/v1/translation/aya/{translation_key}/{sura_number}/{ayah_number}
 
-The selected in-app edition is **Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz**, authored by Sheikh Dr. Ayman Fathih Al-Amer.
+The implementation in lib/features/quran_study/data/quran_study_repository.dart currently:
+- Requests the translation catalogue online.
+- Parses each edition's key, title, language, version, description and direction, and keeps the publisher's metadata.
+- Requests one selected ayah on demand and receives the translation and footnotes.
+- Does not write a bundled translation database or persist a complete translation corpus offline.
 
-The author's source repository includes an explicit **CC BY-ND 4.0** licence. Its Arabic licence summary permits copying and redistribution in any medium and for any purpose, including commercial use, provided the author is credited and the text is not modified. The API maintainer documents this edition as imported from the author's JSON export and redistributed unchanged.
+The study UI shows QuranEnc as the source and identifies the selected edition's description/version. Preserve that behavior. Do not infer a translator name if the catalogue does not provide it, and do not treat the Arabic text field returned alongside a translation as Athaar's canonical Quran text; the canonical Arabic remains the separately approved Tanzil Uthmani source.
 
-The app requests one ayah at a time from the pinned static release:
+### Conditions before any offline translation feature
 
-`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-al-jami-al-wajiz/{surah}/{ayah}.json`
+- Select one exact edition and record its key, title, language, translator/editor where available, version, last-update value and publisher/source URL.
+- Preserve all translation wording and footnotes byte-for-byte or text-for-text; no paraphrasing, normalization, correction or trimming.
+- Retain QuranEnc attribution, version and transcript/source information in the exported/bundled document and the About/source panel.
+- Build an update process that checks the catalogue and refreshes the exact edition when a new version is published.
+- Include a way to submit notes/corrections to the source; do not silently edit publisher text in Athaar.
+- Do not place inappropriate advertisements adjacent to translation text.
+- Do not add every available language/edition automatically: each selected resource needs its own metadata and a test fixture for coordinate coverage.
+- For a paid/commercial version, obtain written confirmation that the chosen edition and app distribution arrangement are covered by the publisher's terms.
 
-Runtime behavior:
+## 3. Al-Jami' Al-Wajiz — exact Arabic tafsir edition
 
-1. The study screen requests tafsir by the exact surah/ayah selected in the Hafs Mushaf.
-2. The app verifies that the returned surah and ayah numbers match the requested location.
-3. The text is shown verbatim as plain text. It is not paraphrased, normalized, transformed, summarized, or passed through an HTML renderer.
-4. The author's name, source repository, release version, and CC BY-ND 4.0 licence are shown in the attribution panel.
-5. The app does not bundle this content or retain an offline copy in this implementation.
-6. If an ayah has no entry or the source is unavailable, the screen reports that condition instead of inventing text.
+### Source and permission
 
-The `MIT` licence of the API repository applies to the repository's software/code; it is **not** treated as the tafsir text licence. The tafsir is used under the author's separate CC BY-ND 4.0 grant.
+- Work: Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz.
+- Author: Sheikh Dr. Ayman Fathih Al-Amer.
+- Author's source repository: https://github.com/yamanamr/quran-tafsir-jami-wajiz
+- Exact author licence file: https://github.com/yamanamr/quran-tafsir-jami-wajiz/blob/main/LICENSE
+- Licence: Creative Commons Attribution-NoDerivatives 4.0 International (CC BY-ND 4.0).
+- Author repository revision reviewed: 9ebcb53f813f538aa0d5ed483d67ac7cc7f67660 (checked 2026-12-01).
+- Pinned data distribution: spa5k/tafsir_api release v1.2.3, commit b6d01854b1b2e019e66cdaef6132e25521ee86f2 (released 2026-11-15).
+- Edition slug: ar-tafsir-al-jami-al-wajiz.
 
-The QUL editions listed above remain blocked for embedding because their individual resource pages do not provide adequate rights information. The Quran Foundation API remains a future alternative if Athaar later receives its app credentials and sets up a secure server-side integration.
+The author's actual LICENSE file states that the work may be shared/copied and redistributed in any medium or format, for any purpose, including commercially, provided appropriate credit is given and a link to the licence is supplied. The NoDerivatives condition prohibits distributing a remixed, transformed or otherwise modified version. The Arabic summary in the licence file repeats that the tafsir may be copied and redistributed, including commercially, provided the author's source is credited and the text itself is not modified.
 
-## Next gate for additional tafsir editions
+The spa5k/tafsir_api repository README states that most editions are generated from QUL SQLite exports, but this particular Al-Jami' Al-Wajiz edition is imported from the author's own JSON export and that the wording is redistributed unchanged under CC BY-ND 4.0. Its repository software licence is not the source of the tafsir-text permission; the author's separate CC BY-ND 4.0 licence is.
 
-Only add another edition after confirming its individual text licence. For CC BY-ND material, keep the text unchanged and display the exact author/source attribution and licence link. A repository-level software licence or the fact that a text is available on a CDN does not by itself grant rights to the content.
+### Current Athaar implementation
 
-## Sources reviewed
+The current repository requests a single surah/ayah record from the exact pinned release:
 
-- QuranEnc API and OpenAPI: https://quranenc.com/ar/home/api and https://quranenc.com/openapi.json
-- Quran Foundation Content API v4: https://api-docs.quran.com/docs/content_apis_versioned/4.0.0/content-apis/
-- Quran Foundation app access request: https://api-docs.quran.com/request-access/
-- Quran Foundation developer terms: https://api-docs.quran.com/legal/developer-terms/
-- Author's Al-Jami' Al-Wajiz source and explicit CC BY-ND 4.0 licence: https://github.com/yamanamr/quran-tafsir-jami-wajiz and https://github.com/yamanamr/quran-tafsir-jami-wajiz/blob/main/LICENSE
-- Pinned data release and edition source: https://github.com/spa5k/tafsir_api/tree/v1.2.3
-- QuranEnc terms: https://quranenc.com/en/home/about/conditions
-- QUL Tafsir resources: https://qul.tarteel.ai/resources/tafsir
-- QUL Tafsir Muyassar resource 38: https://qul.tarteel.ai/resources/tafsir/38/licence
-- QUL Tafseer Al-Saadi resource 24: https://qul.tarteel.ai/resources/tafsir/24/licence
-- QUL Arabic Al-Mukhtasar resource 251: https://qul.tarteel.ai/resources/tafsir/251/licence
+https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-al-jami-al-wajiz/{surah}/{ayah}.json
+
+The implementation in lib/features/quran_study/data/quran_study_repository.dart:
+- Pins the data release and edition slug instead of using a moving latest/main URL.
+- Requests the selected ayah only; it does not bundle or save the full tafsir corpus offline.
+- Parses the returned text and verifies the returned surah and ayah coordinates match the requested coordinates.
+- Rejects empty/mismatched references rather than guessing a replacement passage.
+
+The study screen attributes the author, names the edition and licence, and links to the author's licence file.
+
+### Required presentation conditions
+
+1. Display the author's name and exact work title.
+2. Link the CC BY-ND 4.0 licence and author's source repository.
+3. Preserve the tafsir text verbatim. Do not paraphrase, summarize, translate, normalize, remove punctuation, truncate, merge or rearrange the actual text.
+4. Do not distribute a modified version. UI-only layout and line wrapping must not change the underlying text content.
+5. Do not imply the author endorses Athaar.
+6. If an ayah is missing or the source is unavailable, show an explicit unavailable state; do not insert generated tafsir.
+7. Recheck the author's licence and the pinned source release before changing the version or using another mirror.
+
+**Current permission decision:** in-app verbatim display is approved under the author's explicit CC BY-ND 4.0 grant, including the licence's stated commercial permission. This is not approval to create a modified/abridged tafsir, to redistribute an altered text, or to assume rights in unrelated tafsir editions hosted by spa5k.
+
+## 4. QUL tafsir resources — each item needs its own rights evidence
+
+QUL resource directory: https://qul.tarteel.ai/resources/tafsir  
+QUL FAQ: https://qul.tarteel.ai/faq  
+QUL states that it does not currently provide an API; resources are downloaded in formats such as JSON and SQLite. Its FAQ says that QUL resources vary in copyright status and each resource's author licence must be reviewed. It also says commercial projects may use data only after reviewing the exact resource's licence. The QUL resource catalogue warns that its content originates from external sources and can be incomplete or contain errors.
+
+The following resource-level records remain blocked:
+
+| Resource | QUL licence page | Finding | Decision |
+|---|---|---|---|
+| Tafsir Muyassar Arabic, resource 38 | https://qul.tarteel.ai/resources/tafsir/38/licence | The resource page states: “We don't have copyright information for this resource.” | BLOCKED |
+| Tafseer Al-Saadi Arabic, resource 24 | https://qul.tarteel.ai/resources/tafsir/24/licence | The previous resource-specific review found no copyright information on its licence page. The QUL general FAQ is not a substitute for permission from the rights holder. | BLOCKED |
+| Arabic Al-Mukhtasar, resource 251 | https://qul.tarteel.ai/resources/translation/251/licence | The current licence page states: “We don't have copyright information for this resource.” | BLOCKED |
+
+The QUL catalogue lists these as downloadable resources, but download availability is not a rights grant. Do not copy, bundle, cache, mirror or re-host any of these three resources until the actual rights holder or publisher supplies written permission or an exact licence that covers Athaar's intended distribution. Do not treat QUL's own software licence, a third-party API wrapper, or a package's MIT licence as a licence to the tafsir text.
+
+If permission is obtained later, keep a separate resource record for each edition and preserve its exact source, title, author/editor, licence, attribution, version, update policy, allowed offline use, commercial status and takedown contact.
+
+## 5. Quran Foundation content — future option with a strict sync boundary
+
+Official sources:
+- Developer Terms: https://api-docs.quran.foundation/legal/developer-terms/
+- Content API v4: https://api-docs.quran.foundation/docs/content_apis_versioned/4.0.0/content-apis/
+- Content Sync guide: https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/
+- FAQ: https://api-docs.quran.foundation/docs/tutorials/faq/
+
+QF allows Quran Foundation Content to appear as part of an application's end-user experience, including commercial/freemium apps subject to the Developer Terms. It does not allow selling, sublicensing or redistributing QF Content or raw API data as a dataset, download, API or content package.
+
+For an item available through Content Sync, that is the only permitted route to acquire and maintain its offline copy. The app must apply available changes and sync at least every seven days when connectivity permits. The Terms do not allow building an offline bundle from ordinary Content API responses and do not allow putting QF raw content into a public repository/package. QF requires appropriate source/edition credit, and the Terms prohibit use of QF content to train, fine-tune, evaluate or otherwise develop AI/ML models.
+
+QF is therefore a possible future online or Content-Sync source if Athaar adopts its official access and sync architecture. It is not a justification for copying a tafsir from another public endpoint or bundling a QF API response.
+
+## 6. Content, integrity and legal guardrails
+
+- Keep canonical Quran Arabic, full-ayah translation, tafsir, morphology and word-level explanations as separate resource types.
+- Never modify, merge, summarize, translate or "correct" a published tafsir or translation without a separate permission basis.
+- Never invent a missing translation, footnote, tafsir paragraph, source citation or author attribution.
+- Display the exact source/edition/version and a clear unavailable state.
+- Keep publisher content distinct from Athaar UI labels and user notes.
+- Before a new resource is shipped, record its stable ID, title, content type, author/translator/editor, rights holder, exact edition/version, source URL, retrieval date, SHA-256 if a file is acquired, licence/permission URL, allowed uses (online display, offline cache, bundle, redistribution, commercial use, modifications), attribution and takedown/update requirements.
+- If a licence is absent, unclear, withdrawn or conflicts with an intended use, mark the resource BLOCKED.
+
+## 7. Open actions
+
+- [ ] Keep the existing QuranEnc live edition selector and per-ayah query; continue preserving publisher version/footnotes and exact source attribution.
+- [ ] Clarify the publisher's phrase “transcript information” and request written confirmation for the chosen QuranEnc edition before any monetized/offline package release.
+- [ ] Do not add QuranEnc offline data until one exact translation edition is selected and an update/attribution process is implemented.
+- [ ] Keep Al-Jami' Al-Wajiz pinned to v1.2.3 unless the author/re-distributor source is re-reviewed; preserve author credit and CC BY-ND 4.0 link.
+- [ ] Do not embed QUL resources 38, 24 or 251 without resource-holder permission.
+- [ ] If QF is adopted, obtain official app access and implement Content Sync for any offline-enabled resource; do not make a static copy from the regular API.
+
+## 8. Sources reviewed
+
+All public pages cited in this dossier were checked on **2026-12-01**. Exact resource rights may change; recheck the source before changing the edition or shipping a new build.
+
+- QuranEnc API and edition metadata: https://quranenc.com/en/home/api/terms
+- QuranEnc translation terms: https://quranenc.com/en/home/about/terms-of-use
+- Quran Foundation Developer Terms: https://api-docs.quran.foundation/legal/developer-terms/
+- Quran Foundation Content Sync and FAQ: https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/ and https://api-docs.quran.foundation/docs/tutorials/faq/
+- QUL resource catalogue and FAQ: https://qul.tarteel.ai/resources/tafsir and https://qul.tarteel.ai/faq
+- QUL Tafsir Muyassar resource 38 licence: https://qul.tarteel.ai/resources/tafsir/38/licence
+- QUL Tafseer Al-Saadi resource 24 licence: https://qul.tarteel.ai/resources/tafsir/24/licence
+- QUL Arabic Al-Mukhtasar resource 251 licence: https://qul.tarteel.ai/resources/translation/251/licence
+- Al-Jami' Al-Wajiz author source and licence: https://github.com/yamanamr/quran-tafsir-jami-wajiz and https://github.com/yamanamr/quran-tafsir-jami-wajiz/blob/main/LICENSE
+- spa5k distribution repository and v1.2.3: https://github.com/spa5k/tafsir_api and https://github.com/spa5k/tafsir_api/tree/v1.2.3

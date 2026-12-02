@@ -14,6 +14,13 @@ class OfflineRecitationStore {
 
   Future<Set<int>> downloadedSurahs(String edition) async => <int>{};
 
+  Future<List<String>> downloadedEditions() async => const <String>[];
+
+  Future<bool> hasPartialSurah({
+    required String edition,
+    required int surah,
+  }) async => false;
+
   Future<String> downloadSurah({
     required String edition,
     required int surah,

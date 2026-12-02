@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/firebase/athaar_firebase.dart';
 import 'package:athaar/core/notifications/notification_admin_access.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -360,22 +361,25 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
           ),
       ],
     ),
-    body: _checking
-        ? const Center(child: CircularProgressIndicator())
-        : !_supported
-        ? const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'لوحة إدارة الإشعارات متاحة على الويب وAndroid وiOS.',
+    body: AthaarPageBody(
+      maxWidth: 760,
+      child: _checking
+          ? const AthaarLoadingState()
+          : !_supported
+          ? const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                  'لوحة إدارة الإشعارات متاحة على الويب وAndroid وiOS.',
+                ),
               ),
-            ),
-          )
-        : _configurationMissing
-        ? _configurationView()
-        : !_authorized
-        ? _loginView()
-        : _adminView(),
+            )
+          : _configurationMissing
+          ? _configurationView()
+          : !_authorized
+          ? _loginView()
+          : _adminView(),
+    ),
   );
 
   Widget _configurationView() => ListView(

@@ -10,7 +10,7 @@ abstract final class AthaarColors {
   static const lightSurface = Color(0xFFFFFEFB);
   static const lightSurfaceAlt = Color(0xFFF0EEE7);
   static const lightText = Color(0xFF1D2B31);
-  static const lightTextMuted = Color(0xFF65747A);
+  static const lightTextMuted = Color(0xFF5B6A70);
 
   static const darkBackground = Color(0xFF141B20);
   static const darkSurface = Color(0xFF1D272E);
@@ -19,6 +19,8 @@ abstract final class AthaarColors {
   static const darkTextMuted = Color(0xFFB3C0C5);
 
   static const success = Color(0xFF397D63);
-  static const warning = Color(0xFF9A7130);
+  static const darkSuccess = Color(0xFF6CC4A1);
+  static const warning = Color(0xFF8A6324);
+  static const darkWarning = Color(0xFFE2B76B);
   static const error = Color(0xFFB64E4E);
 }
