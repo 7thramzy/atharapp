@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
 
 /// A single player shared by the Quran study feature for the lifetime of the
@@ -8,7 +10,48 @@ import 'package:just_audio/just_audio.dart';
 /// continue while the user navigates elsewhere in the app.
 final quranAudioPlayerProvider = Provider<AudioPlayer>((ref) {
   final player = AudioPlayer();
+  final subscriptions = <StreamSubscription<dynamic>>[];
+  var disposed = false;
+
+  // Stop playback on incoming calls/interruption and when headphones are
+  // unplugged. Do not auto-resume after an interruption: the user stays in
+  // control of resuming Quran playback.
+  final isMobile = !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+  if (isMobile) {
+    unawaited(() async {
+      try {
+        final session = await AudioSession.instance;
+        final noisySubscription = session.becomingNoisyEventStream.listen((_) {
+          unawaited(player.pause());
+        });
+        if (disposed) {
+          unawaited(noisySubscription.cancel());
+        } else {
+          subscriptions.add(noisySubscription);
+        }
+
+        final interruptionSubscription =
+            session.interruptionEventStream.listen((event) {
+          if (event.begin) unawaited(player.pause());
+        });
+        if (disposed) {
+          unawaited(interruptionSubscription.cancel());
+        } else {
+          subscriptions.add(interruptionSubscription);
+        }
+      } catch (_) {
+        // Audio focus integration must never prevent ordinary playback.
+      }
+    }());
+  }
+
   ref.onDispose(() {
+    disposed = true;
+    for (final subscription in subscriptions) {
+      unawaited(subscription.cancel());
+    }
     unawaited(player.dispose());
   });
   return player;
