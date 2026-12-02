@@ -68,6 +68,14 @@ It will:
 
 The service stores raw provider content files in app-private support storage; it does not create a second user-domain database. User settings, progress, notes and bookmarks remain in Drift and are not touched by pack deletion.
 
+## 4.1 Partial-download recovery invariants
+
+- The store places an incomplete compressed pack beside its target version directory as `.part`, with a `.part.meta` JSON sidecar.
+- Resume is allowed only when the sidecar's book ID, dump version, official download URI, compressed byte count and expected SHA-256 all match the requested descriptor.
+- A resumed HTTP 206 response must provide a numeric `Content-Range` starting at the existing byte count, ending at the final byte, and declaring the descriptor's exact total length. Unknown totals and mismatched ranges are rejected.
+- User cancellation aborts the in-flight request and keeps partial bytes plus the sidecar. A retry resumes that same descriptor. Deleting the pack also deletes both partial files.
+- A pack becomes visible as installed only after exact byte-count verification, SHA-256 validation, gzip/JSON/book/version/ayah-reference validation, and atomic installation of its payload and manifest.
+
 ## 4. Important implementation boundary
 
 This PR adds the isolated storage and validation foundation only. It does **not**:
