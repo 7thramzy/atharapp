@@ -15,6 +15,9 @@ dependencies:
   material_ui: ^1.11.1
   http: ^1.6.0
   just_audio: ^0.10.6
+  just_audio_background: ^0.0.1-beta.17
+  audio_service: ^0.18.19
+  audio_session: ^0.2.4
   record: ^6.2.0
   sherpa_onnx: ^2.0.3
   just_audio_windows: ^0.2.4
