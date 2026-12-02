@@ -218,9 +218,9 @@ String normalizeAdhkarSearchText(String value) {
   return value
       .toLowerCase()
       .replaceAll('ـ', '')
-      .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]'), '')
+      .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
       .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
-      .replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 }
 
