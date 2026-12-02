@@ -28,11 +28,12 @@ class AboutScreen extends StatelessWidget {
   ({String label, Color color, IconData icon}) _policyBadge(
     ContentDistributionClass distributionClass, {
     required bool dark,
+    required Color primaryColor,
   }) {
     final successColor = dark ? AthaarColors.darkSuccess : AthaarColors.success;
     final warningColor = dark ? AthaarColors.darkWarning : AthaarColors.warning;
     final blockedColor = dark ? const Color(0xFFFF8A80) : AthaarColors.error;
-    final onlineColor = dark ? AthaarColors.darkPetrol : AthaarColors.petrol;
+    final onlineColor = primaryColor;
 
     return switch (distributionClass) {
       ContentDistributionClass.bundledOffline => (
@@ -87,7 +88,11 @@ class AboutScreen extends StatelessWidget {
             for (final resource in kAthaarContentResources)
               _SourceCard(
                 policy: resource,
-                badge: _policyBadge(resource.distributionClass, dark: dark),
+                badge: _policyBadge(
+                  resource.distributionClass,
+                  dark: dark,
+                  primaryColor: theme.colorScheme.primary,
+                ),
                 isEnglish: isEnglish,
                 onOpen: () => _open(context, resource.sourceUrl),
               ),

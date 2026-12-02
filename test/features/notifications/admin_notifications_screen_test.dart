@@ -73,7 +73,7 @@ class _FakeAdminGateway implements AdminNotificationsGateway {
       'targetCount': 0,
       'acceptedByFcm': 0,
       'failedAtFcm': 0,
-      if (scheduledFor != null) 'scheduledFor': scheduledFor,
+      'scheduledFor': ?scheduledFor,
     });
   }
 

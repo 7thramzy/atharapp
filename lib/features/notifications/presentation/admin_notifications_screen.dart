@@ -690,7 +690,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
       dark ? AthaarColors.darkWarning : AthaarColors.warning,
     'failed' => dark ? const Color(0xFFFF8A80) : AthaarColors.error,
     'scheduled' || 'queued' || 'sending' =>
-      dark ? AthaarColors.darkPetrol : AthaarColors.petrol,
+      Theme.of(context).colorScheme.primary,
     _ => Theme.of(context).colorScheme.onSurfaceVariant,
   };
 
