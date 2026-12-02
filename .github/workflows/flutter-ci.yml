@@ -149,6 +149,9 @@ jobs:
       - name: Drift database tests
         run: flutter test test/core/database --reporter expanded --timeout 60s
 
+      - name: Adhkar offline library tests
+        run: flutter test test/adhkar --reporter expanded --timeout 90s
+
       - name: Notification authorization tests
         run: flutter test test/core/notifications --reporter expanded --timeout 60s
 
