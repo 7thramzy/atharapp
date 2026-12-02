@@ -693,8 +693,7 @@ void main() {
 
         final client = MockClient.streaming((request, _) async {
           expect(request, isA<http.AbortableRequest>());
-          final abortTrigger =
-              (request as http.AbortableRequest).abortTrigger!;
+          final abortTrigger = (request as http.AbortableRequest).abortTrigger!;
           unawaited(
             abortTrigger.then((_) {
               abortObserved = true;

@@ -28,7 +28,6 @@ class OfflineRecitationDownloadCancelled implements Exception {
   String toString() => 'The audio download was cancelled.';
 }
 
-
 /// Private, user-initiated AlQuran Cloud surah downloads.
 ///
 /// Files stay in the app support directory. They are never exported or

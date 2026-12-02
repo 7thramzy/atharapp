@@ -1246,7 +1246,11 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                             : _cancelOfflineDownload,
                         icon: const Icon(Icons.cancel_outlined),
                         label: Text(
-                          _studyText(context, 'إلغاء التنزيل', 'Cancel download'),
+                          _studyText(
+                            context,
+                            'إلغاء التنزيل',
+                            'Cancel download',
+                          ),
                         ),
                       ),
                     ),
