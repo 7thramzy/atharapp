@@ -41,8 +41,8 @@ The run produced GitHub Actions artifacts for Android debug APK, Android arm64 t
 ## Open integration work
 
 - **#50 adhkar catalogue:** OpenDua v0.0.4 category/content integration and tests are present on the branch. Entries remain unreviewed; independent scholarly/source review and a same-category matching regression are required before merge.
-- **#64 offline tafsir pack store:** branch was cleaned to remove unrelated Quran source/payload changes. It now contains only five tafsir-related files. The new Dart/Python test suites are not yet wired into CI (#65), and no real tafsir payload has been rights-cleared, downloaded, hashed or coverage-verified.
-- **#43 TajweedFormer:** still Draft. Exact-head CI, provider/key governance, rights review and physical-device evaluation remain open. It is not an approved production Tajweed judge.
+- **#72 offline tafsir pack store:** the rebased branch is based on the current `main` and adds a rights-gated private pack store plus Dart/Python validation for the official dump format and 6,236 Hafs coordinates. Exact-head CI run `46868542171` ended `action_required` with zero jobs, so no tests or builds ran. No real tafsir payload has been rights-cleared, downloaded, hashed or coverage-verified; the Dart/Python test commands still need to be enabled in CI (#65).
+- **#43 TajweedFormer:** still Draft and 22 commits behind current `main` at the latest comparison. Run `46863069240` on head `34f9019a` passed format/analyze/tests, Android, Windows and Web; the iOS Simulator job was cancelled, so the workflow was not fully green. Quran Lab key/signing/App Attest setup, scope cleanup, official reference semantics, rights review and physical-device evaluation remain open. It is not an approved production Tajweed judge.
 - **#13 and #24 audio/release work:** open and broad; review separately for ownership, rights, signing and exact-head CI.
 - **#14 adaptive icons:** open; exact-head CI and integration review remain outstanding.
 - **#27 and #57 planning/docs branches:** older overlapping roadmap work; #58 is the accepted complete-release plan. Reconcile unique documentation before merging either.
