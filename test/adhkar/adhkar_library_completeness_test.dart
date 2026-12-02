@@ -63,6 +63,20 @@ void main() {
       },
     );
 
+    test('Arabic search ignores tashkeel and matches category and source', () {
+      const item = <String, Object?>{
+        'text': 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ',
+        'category': 'أذكار الصباح',
+        'source': 'حصن المسلم — OpenDua v0.0.4',
+      };
+
+      expect(adhkarItemMatchesSearch(item, 'اصبحنا'), isTrue);
+      expect(adhkarItemMatchesSearch(item, 'اذكار الصباح'), isTrue);
+      expect(adhkarItemMatchesSearch(item, 'حصن المسلم'), isTrue);
+      expect(adhkarItemMatchesSearch(item, 'ذكر غير موجود'), isFalse);
+      expect(adhkarItemMatchesSearch(item, '   '), isTrue);
+    });
+
     test('contains no duplicate IDs or duplicate Arabic texts per category', () {
       final seenIds = <String>{};
       final seenTextsByCategory = <String, Set<String>>{};
@@ -107,6 +121,22 @@ void main() {
     });
 
     tearDown(() async => database.close());
+
+    test('records each repetition and exposes the target completion guard', () async {
+      await repository.ensureCuratedLibrarySeeded();
+      final entry = kCoreOpenDuaAdhkarEntries.first;
+
+      await repository.increment(entry.id);
+      await repository.increment(entry.id);
+
+      final item = (await repository.listAdhkar()).firstWhere(
+        (row) => row['id'] == entry.id,
+      );
+      expect(item['count'], 2);
+      expect(canIncrementAdhkar(count: 0, target: entry.target), isTrue);
+      expect(canIncrementAdhkar(count: entry.target, target: entry.target), isFalse);
+      expect(canIncrementAdhkar(count: 2, target: entry.target), isFalse);
+    });
 
     test(
       'seeds all 8 categories offline and preserves progress on re-seed',

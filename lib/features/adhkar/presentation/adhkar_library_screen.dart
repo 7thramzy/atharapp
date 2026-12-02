@@ -18,6 +18,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
   List<Map<String, Object?>> _categories = const [];
   String _selectedCategory = 'morning';
   bool _favoritesOnly = false;
+  String _searchQuery = '';
   bool _loading = true;
   String? _error;
   bool _seeded = false;
@@ -163,7 +164,10 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
       final categoryMatches =
           _selectedCategory == 'all' ||
           item['category_id'] == _selectedCategory;
-      return categoryMatches && (!_favoritesOnly || item['favorite'] == true);
+      final favoriteMatches = !_favoritesOnly || item['favorite'] == true;
+      return categoryMatches &&
+          favoriteMatches &&
+          adhkarItemMatchesSearch(item, _searchQuery);
     }).toList();
 
     return Scaffold(
@@ -231,6 +235,18 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
+                TextField(
+                  key: const ValueKey('adhkar-search-field'),
+                  textDirection: TextDirection.rtl,
+                  textAlign: TextAlign.right,
+                  onChanged: (value) => setState(() => _searchQuery = value),
+                  decoration: const InputDecoration(
+                    hintText: 'ابحث في الذكر أو الفئة أو المصدر',
+                    prefixIcon: Icon(Icons.search),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -263,7 +279,9 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                 if (visible.isEmpty)
                   const AthaarEmptyState(
                     title: 'لا توجد أذكار هنا بعد',
-                    message: 'جرّب قسمًا آخر أو ألغِ تصفية المفضلة.',
+                    message: _searchQuery.trim().isEmpty
+                        ? 'جرّب قسمًا آخر أو ألغِ تصفية المفضلة.'
+                        : 'لم نجد ذكرًا يطابق عبارة البحث.',
                     icon: Icons.spa_outlined,
                   ),
                 ...visible.map((item) {
@@ -340,9 +358,12 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                             children: [
                               Text('$count / $target'),
                               FilledButton.tonalIcon(
-                                onPressed: count >= target
-                                    ? null
-                                    : () => _increment(item['id'] as String),
+                                onPressed: canIncrementAdhkar(
+                                  count: count,
+                                  target: target,
+                                )
+                                    ? () => _increment(item['id'] as String)
+                                    : null,
                                 icon: const Icon(Icons.add),
                                 label: const Text('تسبيح'),
                               ),

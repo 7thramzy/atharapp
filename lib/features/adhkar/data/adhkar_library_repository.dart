@@ -211,3 +211,29 @@ class AdhkarLibraryRepository {
     sourceReference: sourceReference,
   );
 }
+
+
+/// Normalizes Arabic text for local Adhkar search without changing stored text.
+String normalizeAdhkarSearchText(String value) {
+  return value
+      .toLowerCase()
+      .replaceAll('ـ', '')
+      .replaceAll(RegExp(r'[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]'), '')
+      .replaceAll(RegExp(r'[أإآٱ]'), 'ا')
+      .replaceAll(RegExp(r'\\s+'), ' ')
+      .trim();
+}
+
+/// Matches a local Adhkar item by its Arabic text, category, or source.
+bool adhkarItemMatchesSearch(Map<String, Object?> item, String query) {
+  final normalizedQuery = normalizeAdhkarSearchText(query);
+  if (normalizedQuery.isEmpty) return true;
+  return ['text', 'category', 'source'].any((field) {
+    final value = normalizeAdhkarSearchText(item[field]?.toString() ?? '');
+    return value.contains(normalizedQuery);
+  });
+}
+
+/// Whether the counter should still be enabled for the current target.
+bool canIncrementAdhkar({required int count, required int target}) =>
+    target > 0 && count < target;
