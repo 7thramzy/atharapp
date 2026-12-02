@@ -19,6 +19,17 @@
 - Added user cancellation for a single-surah or full-Quran download using an abortable HTTP request. Cancellation retains the `.part` file and bitrate sidecar for a later retry; incomplete files are not listed as downloaded. Regression tests cover cancellation before request start and during a streamed response, including preservation of the resumable partial and bitrate metadata.
 - Added tests for legacy partial invalidation and resuming the exact saved bitrate.
 
+## Direct audio dependencies and licenses
+
+| Package | Locked version | License | Purpose |
+|---|---:|---|---|
+| `just_audio_background` | `0.0.1-beta.17` | MIT | Media notification, lock-screen and headset remote controls for the app-scoped player |
+| `audio_service` | `0.18.19` | MIT | Media session/service implementation used by the background integration |
+| `audio_session` | `0.2.4` | MIT | OS audio focus, interruptions and route events |
+| `http` | `1.6.0` | BSD-3-Clause | HTTPS recitation downloads and abortable HTTP requests |
+
+The exact locked versions are recorded in `pubspec.lock`. Preserve each package's upstream license/notice in the application's third-party notices before public distribution. These package code licenses do not grant any additional rights to recitation recordings.
+
 ## Preserved boundaries
 
 - Existing Sherpa-ONNX engine remains in place. No model or inference engine was replaced.
