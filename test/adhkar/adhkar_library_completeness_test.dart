@@ -122,21 +122,27 @@ void main() {
 
     tearDown(() async => database.close());
 
-    test('records each repetition and exposes the target completion guard', () async {
-      await repository.ensureCuratedLibrarySeeded();
-      final entry = kCoreOpenDuaAdhkarEntries.first;
+    test(
+      'records each repetition and exposes the target completion guard',
+      () async {
+        await repository.ensureCuratedLibrarySeeded();
+        final entry = kCoreOpenDuaAdhkarEntries.first;
 
-      await repository.increment(entry.id);
-      await repository.increment(entry.id);
+        await repository.increment(entry.id);
+        await repository.increment(entry.id);
 
-      final item = (await repository.listAdhkar()).firstWhere(
-        (row) => row['id'] == entry.id,
-      );
-      expect(item['count'], 2);
-      expect(canIncrementAdhkar(count: 0, target: entry.target), isTrue);
-      expect(canIncrementAdhkar(count: entry.target, target: entry.target), isFalse);
-      expect(canIncrementAdhkar(count: 2, target: entry.target), isFalse);
-    });
+        final item = (await repository.listAdhkar()).firstWhere(
+          (row) => row['id'] == entry.id,
+        );
+        expect(item['count'], 2);
+        expect(canIncrementAdhkar(count: 0, target: entry.target), isTrue);
+        expect(
+          canIncrementAdhkar(count: entry.target, target: entry.target),
+          isFalse,
+        );
+        expect(canIncrementAdhkar(count: 2, target: entry.target), isFalse);
+      },
+    );
 
     test(
       'seeds all 8 categories offline and preserves progress on re-seed',
@@ -260,7 +266,11 @@ void main() {
       await repository.ensureCuratedLibrarySeeded();
       await database.customStatement(
         'INSERT OR IGNORE INTO adhkar_categories(id, name_ar, name_en) VALUES(?, ?, ?)',
-        ['opendua-morning-and-evening', 'أذكار الصباح والمساء', 'morning-and-evening'],
+        [
+          'opendua-morning-and-evening',
+          'أذكار الصباح والمساء',
+          'morning-and-evening',
+        ],
       );
       final morningEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
         (entry) => entry.categoryId == 'morning',

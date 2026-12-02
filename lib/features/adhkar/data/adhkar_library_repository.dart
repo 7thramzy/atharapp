@@ -212,7 +212,6 @@ class AdhkarLibraryRepository {
   );
 }
 
-
 /// Normalizes Arabic text for local Adhkar search without changing stored text.
 String normalizeAdhkarSearchText(String value) {
   return value

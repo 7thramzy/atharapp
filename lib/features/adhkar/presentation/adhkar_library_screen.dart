@@ -358,10 +358,11 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                             children: [
                               Text('$count / $target'),
                               FilledButton.tonalIcon(
-                                onPressed: canIncrementAdhkar(
-                                  count: count,
-                                  target: target,
-                                )
+                                onPressed:
+                                    canIncrementAdhkar(
+                                      count: count,
+                                      target: target,
+                                    )
                                     ? () => _increment(item['id'] as String)
                                     : null,
                                 icon: const Icon(Icons.add),
