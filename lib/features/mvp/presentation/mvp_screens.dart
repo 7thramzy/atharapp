@@ -831,6 +831,7 @@ class PersonalImpactScreen extends ConsumerWidget {
           'bookmarks': _t(context, 'مواضع محفوظة', 'Bookmarks'),
           'notes': _t(context, 'ملاحظات خاصة', 'Private notes'),
           'sessions': _t(context, 'جلسات مراجعة', 'Revision sessions'),
+          'tasmi_sessions': _t(context, 'جلسات تسميع مسجلة', 'Tasmi practice sessions'),
           'adhkar_counts': _t(context, 'مرات الذكر المسجلة', 'Dhikr counts'),
           'stable_ayahs': _t(
             context,
@@ -871,9 +872,9 @@ class PersonalImpactScreen extends ConsumerWidget {
                     .activityPointsSummary();
                 await const AthaarShareCardService().share(
                   title: 'إنجازي في أثَر',
-                  subtitle: 'رحلة قراءة وحفظ ومراجعة',
+                  subtitle: 'رحلة قراءة وتسميع وحفظ ومراجعة',
                   body:
-                      'إجمالي النقاط: ${points['points'] ?? 0}\nنقاط القراءة: ${points['reading_points'] ?? 0} من ${points['reading_events'] ?? 0} مواضع\nنقاط الحفظ: ${points['memorization_points'] ?? 0} من ${points['memorization_events'] ?? 0} جلسات\nكل خطوة صغيرة تقرّبني من الاستمرار.',
+                      'إجمالي النقاط: ${points['points'] ?? 0}\nنقاط القراءة: ${points['reading_points'] ?? 0} من ${points['reading_events'] ?? 0} مواضع\nنقاط التسميع: ${points['tasmi_points'] ?? 0} من ${points['tasmi_events'] ?? 0} جلسات تدريبية\nنقاط الحفظ: ${points['memorization_points'] ?? 0} من ${points['memorization_events'] ?? 0} جلسات مراجعة\nكل خطوة صغيرة تقرّبني من الاستمرار.',
                   footer: 'النقاط للنشاط المسجل فقط · لا تمثل حكماً على جودة التلاوة',
                 );
               },

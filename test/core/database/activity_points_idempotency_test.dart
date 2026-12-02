@@ -51,6 +51,31 @@ void main() {
     expect(impact['sessions'], 2);
   });
 
+  test('tasmi practice awards one idempotent event per ayah range and local day', () async {
+    await store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 5);
+    await store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 5);
+
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 5);
+    expect(summary['events'], 1);
+    expect(summary['tasmi_points'], 5);
+    expect(summary['tasmi_events'], 1);
+
+    final impact = await store.personalImpactSummary();
+    expect(impact['tasmi_sessions'], 1);
+    expect(impact['sessions'], 0);
+  });
+
+  test('tasmi rejects an invalid range and does not award points', () async {
+    await expectLater(
+      store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 287),
+      throwsRangeError,
+    );
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 0);
+    expect(summary['tasmi_events'], 0);
+  });
+
   test('different memorization ranges and reading completion earn separate activity points', () async {
     await store.recordMemorizationSession(
       surah: 2,
