@@ -210,6 +210,7 @@ class AthaarShareCardService {
     String? subtitle,
     String? reciter,
     String? source,
+    String? translationSource,
     String footer = 'أثَر · رفقةٌ تعين على الخير',
     ShareCardTheme theme = ShareCardTheme.emerald,
   }) async {
