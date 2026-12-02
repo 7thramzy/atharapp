@@ -192,6 +192,7 @@ class OfflineRecitationStore {
     if (await target.exists() && await target.length() > 0) return target.path;
 
     final partial = File('${target.path}.part');
+    final partialMetadata = File('${target.path}.part.meta');
     Object? lastError;
 
     for (final bitrate in _bitrates) {
@@ -202,6 +203,21 @@ class OfflineRecitationStore {
 
       for (var attempt = 0; attempt < 2; attempt++) {
         try {
+          // A partial file is resumable only against the same bitrate URL.
+          // Old partials without metadata are discarded rather than risking
+          // concatenating bytes from two different MP3 encodings.
+          final savedBitrate = await partialMetadata.exists()
+              ? int.tryParse((await partialMetadata.readAsString()).trim())
+              : null;
+          if (await partial.exists() && savedBitrate != bitrate) {
+            await partial.delete();
+          }
+          if (await partialMetadata.exists() && savedBitrate != bitrate) {
+            await partialMetadata.delete();
+          }
+          if (!await partial.exists()) {
+            await partialMetadata.writeAsString('$bitrate', flush: true);
+          }
           final existingBytes = await partial.exists()
               ? await partial.length()
               : 0;
@@ -212,10 +228,14 @@ class OfflineRecitationStore {
             request.headers['Range'] = 'bytes=$existingBytes-';
           }
 
-          final response = await _client.send(request);
+          final response = await _client.send(request).timeout(
+            const Duration(seconds: 30),
+          );
 
           if (response.statusCode == 404) {
             await response.stream.drain<void>();
+            if (await partial.exists()) await partial.delete();
+            if (await partialMetadata.exists()) await partialMetadata.delete();
             break;
           }
           if (response.statusCode == 416 && existingBytes > 0) {
@@ -272,7 +292,9 @@ class OfflineRecitationStore {
             mode: isResumed ? FileMode.append : FileMode.write,
           );
           try {
-            await response.stream.pipe(sink);
+            await response.stream
+                .timeout(const Duration(seconds: 30))
+                .pipe(sink);
           } catch (_) {
             await sink.close();
             rethrow;
@@ -296,6 +318,7 @@ class OfflineRecitationStore {
 
           if (await target.exists()) await target.delete();
           final saved = await partial.rename(target.path);
+          if (await partialMetadata.exists()) await partialMetadata.delete();
           return saved.path;
         } catch (error) {
           lastError = error;
@@ -303,6 +326,7 @@ class OfflineRecitationStore {
               error is FileSystemException ||
               error is HttpException) {
             if (await partial.exists()) await partial.delete();
+            if (await partialMetadata.exists()) await partialMetadata.delete();
           }
           if (error is HttpException && error.message.contains('HTTP 404')) {
             break;
@@ -326,6 +350,8 @@ class OfflineRecitationStore {
     if (await file.exists()) await file.delete();
     final partial = File('${file.path}.part');
     if (await partial.exists()) await partial.delete();
+    final partialMetadata = File('${file.path}.part.meta');
+    if (await partialMetadata.exists()) await partialMetadata.delete();
   }
 
   Future<void> deleteAllForEdition(String edition) async {
