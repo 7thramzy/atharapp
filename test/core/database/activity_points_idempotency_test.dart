@@ -66,6 +66,21 @@ void main() {
     expect(impact['sessions'], 0);
   });
 
+  test('different tasmi ranges remain separate activity events', () async {
+    await store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 5);
+    await store.recordTasmiSession(surah: 2, startAyah: 6, endAyah: 10);
+
+    final summary = await store.activityPointsSummary();
+    expect(summary['points'], 10);
+    expect(summary['events'], 2);
+    expect(summary['tasmi_points'], 10);
+    expect(summary['tasmi_events'], 2);
+
+    final impact = await store.personalImpactSummary();
+    expect(impact['tasmi_sessions'], 2);
+    expect(impact['sessions'], 0);
+  });
+
   test('tasmi rejects an invalid range and does not award points', () async {
     await expectLater(
       store.recordTasmiSession(surah: 2, startAyah: 1, endAyah: 287),
