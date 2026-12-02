@@ -35,6 +35,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   late final OfflineRecitationStore _offlineStore;
   StreamSubscription<PlaybackEvent>? _playbackEventSubscription;
   Set<int> _downloadedSurahs = <int>{};
+  int _downloadedBytes = 0;
+  double? _currentDownloadProgress;
+  bool _downloadingWholeQuran = false;
   bool _offlineBusy = false;
   int _offlineProgress = 0;
   String? _offlineError;
@@ -287,8 +290,14 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       final downloaded = await _offlineStore.downloadedSurahs(
         reciter.identifier,
       );
+      final downloadedBytes = await _offlineStore.downloadedBytes(
+        reciter.identifier,
+      );
       if (!mounted) return;
-      setState(() => _downloadedSurahs = downloaded);
+      setState(() {
+        _downloadedSurahs = downloaded;
+        _downloadedBytes = downloadedBytes;
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() => _offlineError = error.toString());
@@ -301,18 +310,33 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     setState(() {
       _offlineBusy = true;
       _offlineProgress = 0;
+      _currentDownloadProgress = null;
+      _downloadingWholeQuran = false;
       _offlineError = null;
     });
     try {
       await _offlineStore.downloadSurah(
         edition: reciter.identifier,
         surah: widget.surahNumber,
+        onProgress: (receivedBytes, totalBytes) {
+          if (!mounted) return;
+          final progress = totalBytes == null || totalBytes <= 0
+              ? null
+              : (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble();
+          setState(() => _currentDownloadProgress = progress);
+        },
       );
       await _refreshOfflineSurahs();
     } catch (error) {
       if (mounted) setState(() => _offlineError = error.toString());
     } finally {
-      if (mounted) setState(() => _offlineBusy = false);
+      if (mounted) {
+        setState(() {
+          _offlineBusy = false;
+          _currentDownloadProgress = null;
+          _downloadingWholeQuran = false;
+        });
+      }
     }
   }
 
@@ -353,6 +377,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     setState(() {
       _offlineBusy = true;
       _offlineProgress = 0;
+      _currentDownloadProgress = null;
+      _downloadingWholeQuran = true;
       _offlineError = null;
     });
     final failures = <int>[];
@@ -371,9 +397,12 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       if (!mounted) return;
       setState(() => _offlineProgress = surah);
     }
+    await _refreshOfflineSurahs();
     if (!mounted) return;
     setState(() {
       _offlineBusy = false;
+      _downloadingWholeQuran = false;
+      _currentDownloadProgress = null;
       _offlineError = failures.isEmpty
           ? null
           : _studyText(
@@ -430,8 +459,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       edition: reciter.identifier,
       surah: widget.surahNumber,
     );
-    if (!mounted) return;
-    setState(() => _downloadedSurahs.remove(widget.surahNumber));
+    await _refreshOfflineSurahs();
   }
 
   Future<void> _deleteAllAudioDownloads() async {
@@ -465,8 +493,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     if (confirmed != true) return;
     await _audioPlayer.stop();
     await _offlineStore.deleteAllForEdition(reciter.identifier);
-    if (!mounted) return;
-    setState(() => _downloadedSurahs = <int>{});
+    await _refreshOfflineSurahs();
   }
 
   Future<void> _playAyah() async {
@@ -673,6 +700,19 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     };
     setState(() => _loopMode = next);
     await _audioPlayer.setLoopMode(next);
+  }
+
+  String _formatStorageUsage(int bytes) {
+    const kilobyte = 1024;
+    const megabyte = 1024 * 1024;
+    const gigabyte = 1024 * 1024 * 1024;
+    if (bytes >= gigabyte) {
+      return '${(bytes / gigabyte).toStringAsFixed(2)} GB';
+    }
+    if (bytes >= megabyte) {
+      return '${(bytes / megabyte).toStringAsFixed(1)} MB';
+    }
+    return '${(bytes / kilobyte).toStringAsFixed(1)} KB';
   }
 
   Future<void> _openSource(Uri uri) async {
@@ -1117,12 +1157,29 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                       'Downloaded surahs: ${_downloadedSurahs.length} / 114',
                     ),
                   ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _studyText(
+                      context,
+                      'المساحة المستخدمة: ${_formatStorageUsage(_downloadedBytes)}',
+                      'Storage used: ${_formatStorageUsage(_downloadedBytes)}',
+                    ),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   if (_offlineBusy) ...[
                     const SizedBox(height: 8),
-                    LinearProgressIndicator(value: _offlineProgress / 114),
+                    LinearProgressIndicator(
+                      value: _downloadingWholeQuran
+                          ? _offlineProgress / 114
+                          : _currentDownloadProgress,
+                    ),
                     const SizedBox(height: 4),
                     Text(
-                      '$_offlineProgress / 114',
+                      _downloadingWholeQuran
+                          ? '$_offlineProgress / 114'
+                          : _currentDownloadProgress == null
+                          ? _studyText(context, 'جارٍ تنزيل السورة', 'Downloading surah')
+                          : '${(_currentDownloadProgress! * 100).round()}%',
                       textAlign: TextAlign.center,
                     ),
                   ],
