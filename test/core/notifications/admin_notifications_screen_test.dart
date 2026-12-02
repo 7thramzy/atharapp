@@ -226,21 +226,35 @@ void main() {
       await tester.pumpWidget(wrap(gateway, clock: () => now));
       await tester.pumpAndSettle();
 
+      final listScrollable = find
+          .descendant(
+            of: find.byType(ListView),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+
       // Verify delivery breakdown & errorCode rendering after scrolling to cards.
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('campaign_card_camp-existing-completed')),
         200,
+        scrollable: listScrollable,
       );
       expect(find.textContaining('قبلها FCM: 11'), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('campaign_card_camp-existing-failed')),
         200,
+        scrollable: listScrollable,
       );
       expect(find.textContaining('ADMIN_DAILY_LIMIT_EXCEEDED'), findsOneWidget);
 
       // Verify status filter chips hide non-matching campaigns and reset cleanly.
       final draftChip = find.widgetWithText(ChoiceChip, 'مسودة');
-      await tester.scrollUntilVisible(draftChip, -200);
+      await tester.scrollUntilVisible(
+        draftChip,
+        -200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(draftChip);
       await tester.tap(draftChip);
       await tester.pumpAndSettle();
       expect(
@@ -250,28 +264,41 @@ void main() {
       final pastDraftCard = find.byKey(
         const ValueKey('campaign_card_camp-past-draft'),
       );
-      await tester.scrollUntilVisible(pastDraftCard, 200);
-      expect(pastDraftCard, findsOneWidget);
-
-      // Attempting to publish a draft whose scheduled time is in the past fails.
       final publishPastButton = find.descendant(
         of: pastDraftCard,
         matching: find.widgetWithText(FilledButton, 'نشر'),
       );
+      await tester.scrollUntilVisible(
+        publishPastButton,
+        200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(publishPastButton);
+      expect(pastDraftCard, findsOneWidget);
+
+      // Attempting to publish a draft whose scheduled time is in the past fails.
       await tester.tap(publishPastButton);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_error_card')),
         -250,
+        scrollable: listScrollable,
       );
       expect(find.byKey(const ValueKey('admin_error_card')), findsOneWidget);
       expect(
-        gateway.campaigns.firstWhere((c) => c['id'] == 'camp-past-draft')['status'],
+        gateway.campaigns.firstWhere(
+          (c) => c['id'] == 'camp-past-draft',
+        )['status'],
         'draft',
       );
 
       final allChip = find.widgetWithText(ChoiceChip, 'الكل');
-      await tester.scrollUntilVisible(allChip, 200);
+      await tester.scrollUntilVisible(
+        allChip,
+        200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(allChip);
       await tester.tap(allChip);
       await tester.pumpAndSettle();
 
@@ -279,6 +306,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_title_field')),
         -250,
+        scrollable: listScrollable,
       );
       await tester.enterText(
         find.byKey(const ValueKey('admin_title_field')),
@@ -291,6 +319,10 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_preview_toggle_button')),
         200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('admin_preview_toggle_button')),
       );
       await tester.tap(
         find.byKey(const ValueKey('admin_preview_toggle_button')),
@@ -300,6 +332,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_notification_preview_card')),
         200,
+        scrollable: listScrollable,
       );
       expect(
         find.byKey(const ValueKey('admin_notification_preview_card')),
@@ -312,6 +345,10 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('save_draft_button')),
         -150,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('save_draft_button')),
       );
       await tester.tap(find.byKey(const ValueKey('save_draft_button')));
       await tester.pumpAndSettle();
@@ -320,17 +357,22 @@ void main() {
       final newDraftCard = find.byKey(
         ValueKey('campaign_card_${gateway.campaigns.first['id']}'),
       );
-      await tester.scrollUntilVisible(newDraftCard, 200);
-      await tester.tap(
-        find.descendant(
-          of: newDraftCard,
-          matching: find.widgetWithText(OutlinedButton, 'تعديل'),
-        ),
+      final editNewDraftButton = find.descendant(
+        of: newDraftCard,
+        matching: find.widgetWithText(OutlinedButton, 'تعديل'),
       );
+      await tester.scrollUntilVisible(
+        editNewDraftButton,
+        200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(editNewDraftButton);
+      await tester.tap(editNewDraftButton);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_title_field')),
         -250,
+        scrollable: listScrollable,
       );
       await tester.enterText(
         find.byKey(const ValueKey('admin_title_field')),
@@ -339,6 +381,10 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('publish_campaign_button')),
         200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('publish_campaign_button')),
       );
       await tester.tap(find.byKey(const ValueKey('publish_campaign_button')));
       await tester.pumpAndSettle();
@@ -352,6 +398,7 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_title_field')),
         -250,
+        scrollable: listScrollable,
       );
       await tester.enterText(
         find.byKey(const ValueKey('admin_title_field')),
@@ -364,12 +411,20 @@ void main() {
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('admin_schedule_switch')),
         200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('admin_schedule_switch')),
       );
       await tester.tap(find.byKey(const ValueKey('admin_schedule_switch')));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('publish_campaign_button')),
         200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('publish_campaign_button')),
       );
       await tester.tap(find.byKey(const ValueKey('publish_campaign_button')));
       await tester.pumpAndSettle();
@@ -381,13 +436,17 @@ void main() {
       final scheduledCard = find.byKey(
         ValueKey('campaign_card_${gateway.campaigns.first['id']}'),
       );
-      await tester.scrollUntilVisible(scheduledCard, 200);
-      await tester.tap(
-        find.descendant(
-          of: scheduledCard,
-          matching: find.widgetWithText(OutlinedButton, 'إلغاء الحملة'),
-        ),
+      final cancelScheduledButton = find.descendant(
+        of: scheduledCard,
+        matching: find.widgetWithText(OutlinedButton, 'إلغاء الحملة'),
       );
+      await tester.scrollUntilVisible(
+        cancelScheduledButton,
+        200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(cancelScheduledButton);
+      await tester.tap(cancelScheduledButton);
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الحملة'));
       await tester.pumpAndSettle();
