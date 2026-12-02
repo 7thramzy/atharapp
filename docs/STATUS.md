@@ -1,67 +1,61 @@
 # Athaar project status
 
-**Last verified:** 2026-12-02  
-**Default branch:** `main`  
-**Reference main commit before this status refresh:** `77ebdfe0a042fa28f8784eb91e401d33cc68ea61`  
-**Current phase:** Integration, rights review, offline acceptance and platform QA. The owner selected a complete, maximum-offline first release; this is not yet a public-release candidate.
+**Last refreshed:** 2026-12-02  
+**Main commit at refresh:** `482d318599fa97f1ad537e40e70b002daadc860b`  
+**Phase:** feature integration, exact-head CI, content-rights review, and physical-device acceptance.  
+**Release status:** test builds only; not a public/store release candidate.
 
-## Product direction
+## Product and architecture
 
-Athaar is an independent Arabic-first Islamic learning and personal worship app. Its core combines Quran reading and study, adhkar, memorization, recitation support, private progress and optional sharing. The local app remains useful without an account or network. Mentorship, communities, initiatives and donations are later modules with separate safeguarding, legal, moderation and privacy gates.
+Athaar is an Arabic-first, offline-first Islamic reading and learning app. The local foundation uses Flutter 3.50, Riverpod, GoRouter, Material 3, and Drift/SQLite. Core Quran reading and personal data must remain usable without an account or network. Supabase/cloud sync remains deferred until the local data lifecycle and privacy model are stable.
 
-The detailed Arabic project proposal and progress report is in [PROJECT_PROPOSAL_AND_PROGRESS_AR.md](PROJECT_PROPOSAL_AND_PROGRESS_AR.md). The accepted first-release scope and acceptance matrix are in [offline-complete-first-release-plan.md](qa/offline-complete-first-release-plan.md) and [offline-first-acceptance-test-plan.md](qa/offline-first-acceptance-test-plan.md).
+The approved maximum-offline first-release plan is documented in `docs/OFFLINE_FIRST_RELEASE_PLAN.md`. The approved product audit and execution plan is in `docs/engineering/APPROVED_PRODUCT_AUDIT_AND_EXECUTION_PLAN.md`. UX and component-driven design guidance is in `docs/PRODUCT_UX_AND_ENGAGEMENT_ROADMAP_AR.md`.
 
-## Completed on main
+## Completed and merged on main
 
-- Flutter 3.50.0, Riverpod, GoRouter, Material 3, Arabic-first RTL, Drift/SQLite and local-first data architecture.
-- Reader, search, bookmarks, notes, last-read position and local personal activity foundations.
-- Tanzil Uthmani v1.1 acquisition/provenance in CI; the build validator reports 114 surahs and 6,236 ayahs and preserves the source notice.
-- Local app settings persistence and migration coverage.
-- Accessibility improvements for contrast, RTL, text scaling foundations and screen-reader semantics (#53).
-- Audio download integrity and playback lifecycle hardening (#51).
-- Offline reopen/settings persistence and deferred remote adhkar sync (#52).
-- Arabic share-card and idempotent activity-points regression tests (#55, #56).
-- Offline-first complete-release plan and acceptance test plan (#58).
-- Content rights/source reviews (#46, #60, #62).
-- Platform release-readiness audit documentation (#54).
-- Settings navigation labels updated to «الحفظ» and «الإعدادات» in commit `3c19c21`.
+- **CI foundation:** #79; generated Quran source assets are no longer allowed to leak into unrelated feature PRs, and tafsir validation jobs are wired into CI.
+- **Integration lifecycle:** #81; backup, reminders, content manifest, and admin notification lifecycle integration.
+- **Offline tafsir storage:** #83; rights-gated pack storage, validation, and regression tests.
+- **Sharing and tasmi points:** #77; Arabic ayah sharing and idempotent tasmi achievement points. Drift schema v4 preserves prior activity data and permits the tasmi event type.
+- **Offline adhkar library:** #82; curated local catalogue and regression tests.
+- **Background audio and offline resume:** #80; app-scoped Quran player, Android/iOS media-session setup, interruption/noisy-route handling, bitrate-safe resumable downloads, and user cancellation. Exact-head CI passed on #80 before merge; physical-device audio acceptance remains open.
+- **Arabic word-by-word rights review:** #85; confirms that no reviewed/licensed Arabic lexical-meaning dataset is approved yet. Keep the feature blocked until exact edition rights and alignment are verified.
+- **Offline-first release plan:** #86.
+- **Arabic UX and engagement roadmap:** #87.
 
-## CI evidence from merged feature PRs
+The following older PRs were closed as superseded after their relevant files/features were verified on main or ported to current-main PRs: #14, #27, #28, #45, #47, #57, #69, #71, #73, and #76. Their closure does not mean every broader product/release gate is complete.
 
-PR #51 and PR #52 passed Flutter analysis/tests, Android, Windows, Web and unsigned iOS Simulator builds before merge. The build workflows can produce test artifacts; this does not prove physical-device acceptance, production signing or store readiness.
+## Active integration work
 
-A Vercel preview build is being generated from the updated main branch. It must be checked as READY before the preview URL is shared as the current test build.
+| PR | Work | Current gate |
+|---|---|---|
+| #84 | Adaptive Android launcher icons | Rebased onto current main; icon generation, transparency/XML validation, and platform builds running |
+| #88 | Approved product audit/execution plan | Documentation and agent-reading-list update; CI running |
+| #89 | Complete QCF/Hafs 604-page mapping integrity test | CI running; physical visual QA remains separate |
+| #13 | Private local voice recording | Old branch is divergent; needs a current-main rebase and exact-head review before merge |
+| #24 | Legacy release-readiness bundle | Stale/diverged; its audio/icon/page-map scope is being superseded by #80, #84, and #89 plus current main release workflows. Do not merge the old branch as-is |
+| #43 | TajweedFormer V4 experiment | Blocked on owner-provisioned SDK credentials/signing and device evaluation. Not an approved production tasmi engine; do not claim Tajweed scoring |
 
-## Open integration work
+## Build and release evidence
 
-- **#49 app-wide text scaling:** rebased onto current main while preserving accessibility and navigation changes. Exact-head CI is running; do not merge until all required jobs pass.
-- **#50 adhkar catalogue:** OpenDua v0.0.4 category/content integration and tests are present on the branch. Entries remain unreviewed; independent scholarly/source review and a same-category matching regression are required before merge.
-- **#64 offline tafsir pack store:** branch was cleaned to remove unrelated Quran source/payload changes. It now contains only five tafsir-related files. The new Dart/Python test suites are not yet wired into CI (#65), and no real tafsir payload has been rights-cleared, downloaded, hashed or coverage-verified.
-- **#43 TajweedFormer:** still Draft. Test constructor parity and a fatal analyzer lint were corrected on the branch, but exact-head CI, provider/key governance, rights review and physical-device evaluation remain open. It is not an approved production Tajweed judge.
-- **#13 and #24 audio/release work:** open and broad; review separately for ownership, rights, signing and exact-head CI.
-- **#14 adaptive icons:** open; exact-head CI and integration review remain outstanding.
-- **#27 and #57 planning/docs branches:** older overlapping roadmap work; #58 is the accepted complete-release plan. Reconcile unique documentation before merging either.
-- **#28, #29, #30, #33 and #35 Quran/audio/memorization branches:** open, with overlapping feature ownership and generated Quran asset noise. Reconcile into focused changes and require exact-head CI.
-- **#45 and #47:** not merge-ready. #45 contains 33 paths across multiple features despite its rights-review title; #47 contains unrelated generated Quran source changes and still needs workflow review.
+- The test-release workflow now uses a unique tag per main commit, avoiding collisions with an existing release tag.
+- A universal Android test APK was built and verified from commit `7f2420f51959c0eaf8f6fc2ec0c9003afe23e429`; it is test/debug-signed, not a Play Store production build.
+- The test-release workflow now publishes an ARM64-only APK to avoid carrying unused ABIs. A fresh build for the post-#80 main commit `482d318599fa97f1ad537e40e70b002daadc860b` is pending CI at this refresh.
+- Flutter CI for the latest main changes is still running. Do not describe the current main head as fully green until the latest run completes, including iOS, Android, Windows, and Web.
+- Android and Windows production signing workflows are manual-only. Production signing requires owner-managed secrets/certificates; no secrets are committed. No production-signed package is claimed.
 
-## Systemic CI issue
+## Content and release blockers
 
-Issue #66 tracks the generic CI job committing canonical Quran source manifest/payload into unrelated agent branches. Canonical Quran data must be changed only by a dedicated, reviewed source-refresh workflow. Keep acquisition artifacts available for builds without injecting them into unrelated PR diffs.
+1. **Quran/Mushaf:** preserve Tanzil Uthmani v1.1 verbatim. QCF package code licensing does not automatically clear its embedded fonts/page assets; exact provenance or a rights-cleared replacement is still required. Automated page-map integrity and physical visual review are separate gates.
+2. **Adhkar:** the offline catalogue is integrated, but source entries marked unreviewed must remain visibly unreviewed until qualified independent scholarly review is complete.
+3. **Tafsir/translations/word meanings:** the offline pack store is implemented, but no unapproved corpus may be bundled. No verified Arabic word-by-word lexical dataset is approved; do not invent or AI-generate glosses.
+4. **Audio:** recitations remain subject to recording-level rights. No audio is bundled or re-hosted without explicit permission. Background playback requires physical-device validation.
+5. **Tasmi:** speech recognition output is not a Tajweed verdict. Any model requires a rights-cleared benchmark, reliable alignment, uncertainty handling, and human/device evaluation.
+6. **Privacy and user data:** complete public privacy disclosures and validate backup/export/restore/deletion on real devices.
+7. **Production release:** finish clean-install/upgrade/offline acceptance, Android/Windows/iOS signing, store metadata, support details, and owner approval.
 
-Issue #65 tracks adding the tafsir-specific Dart and Python tests to CI.
+## Definition of done
 
-## Release blockers
+A feature is complete only when it is merged into main, the exact relevant CI checks pass, content rights and provenance are documented where applicable, offline behavior is tested where promised, user data is preserved, and physical-device acceptance is recorded for audio, Quran rendering, notifications, and installation. CI alone is not proof of device-level correctness.
 
-1. Complete independent scholarly review of adhkar text/source references.
-2. Select and clear an exact offline tafsir edition; verify the real payload, SHA-256, schema and ayah coverage.
-3. Complete Quran/Mushaf RTL, basmala, page-boundary and visual QA on physical devices; clear QCF font/page asset redistribution rights or replace them.
-4. Complete physical Android/iOS audio tests: background, lock screen, Bluetooth, audio focus, interruption, force-stop, offline restart and downloaded playback.
-5. Validate the local Tasmi model on a representative, rights-cleared benchmark. Speech recognition is not a Tajweed verdict; do not advertise automated Tajweed scoring.
-6. Implement and test user-data backup/export/restore/deletion and local scheduled reminders.
-7. Complete public privacy policy, operator/support details, actual data-flow disclosures and legal review.
-8. Configure Android production signing and signed AAB, Apple signing/TestFlight archive, and Windows signing/distribution as selected.
-9. Complete clean-install/upgrade, accessibility, offline-first acceptance and store metadata checks.
-
-## Release rule
-
-Do not call Athaar complete, publish a public release, or hand off a test artifact as a production build until the relevant feature is merged, exact-head CI passes, content rights are documented, and physical-device acceptance is complete. The current preview is for product testing only, not a store release.
+**Overall status:** the app has a substantially integrated offline-first foundation and several core features merged. It is still in integration and release-readiness QA, not ready for a public store launch.
