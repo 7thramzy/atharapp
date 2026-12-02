@@ -9,6 +9,8 @@ import 'share_card_file_stub.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+enum ShareCardTheme { emerald, parchment, midnight }
+
 class AthaarShareCardService {
   const AthaarShareCardService();
 
@@ -16,45 +18,72 @@ class AthaarShareCardService {
     required String title,
     required String body,
     String? subtitle,
+    String? reciter,
+    String? source,
     String footer = 'أثَر · رفقةٌ تعين على الخير',
+    ShareCardTheme theme = ShareCardTheme.emerald,
   }) async {
     const width = 1080.0;
-    const bodyFontSize = 52.0;
+    final palette = _palette(theme);
+    final titlePainter = _textPainter(
+      title,
+      fontSize: 48,
+      color: palette.accent,
+      weight: FontWeight.w700,
+      maxWidth: 860,
+    );
+    final metadata = <String>[
+      if (subtitle != null && subtitle.trim().isNotEmpty) subtitle.trim(),
+      if (reciter != null && reciter.trim().isNotEmpty)
+        'القارئ: ' + reciter.trim(),
+      if (source != null && source.trim().isNotEmpty)
+        'المصدر: ' + source.trim(),
+    ].join('\n');
+    final metadataPainter = _textPainter(
+      metadata,
+      fontSize: 30,
+      color: palette.secondaryText,
+      maxWidth: 820,
+    );
+    final bodyPainter = _textPainter(
+      body,
+      fontSize: 52,
+      color: palette.primaryText,
+      maxWidth: 820,
+      lineHeight: 1.85,
+    );
+    final footerPainter = _textPainter(
+      footer,
+      fontSize: 27,
+      color: palette.accent,
+      maxWidth: 860,
+    );
 
-    // Measure the complete Arabic content first. The card height grows with
-    // the content so long Quranic verses are never silently cut off.
-    final bodyPainter = TextPainter(
-      text: const TextSpan(),
-      textDirection: TextDirection.rtl,
+    // Measure every text block before drawing. No maxLines/ellipsis is used:
+    // long ayat, diacritics, translation and tafsir remain present in the PNG.
+    const titleTop = 150.0;
+    const metadataGap = 28.0;
+    const bodyGap = 78.0;
+    final metadataTop = titleTop + titlePainter.height + metadataGap;
+    final bodyTop = metadataTop + metadataPainter.height + bodyGap;
+    final footerHeight = math.max(70.0, footerPainter.height + 28);
+    final height = math.max(
+      1350.0,
+      bodyTop + bodyPainter.height + footerHeight + 230,
     );
-    bodyPainter.text = TextSpan(
-      text: body,
-      style: const TextStyle(
-        fontFamily: 'serif',
-        fontSize: bodyFontSize,
-        height: 1.85,
-        color: Color(0xFFFFFDF6),
-        fontWeight: FontWeight.w500,
-      ),
-    );
-    bodyPainter.textDirection = TextDirection.rtl;
-    bodyPainter.textAlign = TextAlign.center;
-    bodyPainter.layout(maxWidth: 820);
-    final height = math.max(1350.0, 420 + bodyPainter.height + 310);
 
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, width, height));
-
     final background = Paint()
-      ..shader = const LinearGradient(
+      ..shader = LinearGradient(
         begin: Alignment.topRight,
         end: Alignment.bottomLeft,
-        colors: [Color(0xFF0D2928), Color(0xFF17483F), Color(0xFF0A2223)],
+        colors: palette.gradient,
       ).createShader(Rect.fromLTWH(0, 0, width, height));
     canvas.drawRect(Rect.fromLTWH(0, 0, width, height), background);
 
     final ornament = Paint()
-      ..color = const Color(0x33D7BD83)
+      ..color = palette.ornament
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     canvas.drawCircle(const Offset(920, 160), 150, ornament);
@@ -63,7 +92,7 @@ class AthaarShareCardService {
     canvas.drawCircle(Offset(160, height - 170), 220, ornament);
 
     final frame = Paint()
-      ..color = const Color(0x99D7BD83)
+      ..color = palette.frame
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
     canvas.drawRRect(
@@ -74,98 +103,142 @@ class AthaarShareCardService {
       frame,
     );
 
-    _drawText(
+    titlePainter.paint(
       canvas,
-      title,
-      const Rect.fromLTWH(110, 150, 860, 100),
-      fontSize: 48,
-      color: const Color(0xFFE5D2A2),
-      weight: FontWeight.w700,
+      Offset((width - titlePainter.width) / 2, titleTop),
     );
-    if (subtitle != null && subtitle.trim().isNotEmpty) {
-      _drawText(
+    if (metadata.isNotEmpty) {
+      metadataPainter.paint(
         canvas,
-        subtitle,
-        const Rect.fromLTWH(130, 270, 820, 90),
-        fontSize: 31,
-        color: const Color(0xFFC8D9D0),
+        Offset((width - metadataPainter.width) / 2, metadataTop),
       );
     }
-
-    bodyPainter.paint(canvas, Offset((width - bodyPainter.width) / 2, 400));
+    bodyPainter.paint(
+      canvas,
+      Offset((width - bodyPainter.width) / 2, bodyTop),
+    );
 
     final footerY = height - 160;
     final dividerPaint = Paint()
-      ..color = const Color(0x99D7BD83)
+      ..color = palette.frame
       ..strokeWidth = 2;
     canvas.drawLine(Offset(330, footerY), Offset(750, footerY), dividerPaint);
-    _drawText(
+    footerPainter.paint(
       canvas,
-      footer,
-      Rect.fromLTWH(110, height - 135, 860, 80),
-      fontSize: 27,
-      color: const Color(0xFFD7BD83),
+      Offset((width - footerPainter.width) / 2, footerY + 24),
     );
 
     final picture = recorder.endRecording();
-    final image = await picture.toImage(width.toInt(), height.ceil());
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    if (bytes == null) {
-      throw StateError('Could not encode share card image.');
+    try {
+      final image = await picture.toImage(width.toInt(), height.ceil());
+      try {
+        final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+        if (bytes == null) {
+          throw StateError('Could not encode share card image.');
+        }
+        final fileName =
+            'athaar-share-' + DateTime.now().microsecondsSinceEpoch.toString() + '.png';
+        return platform.createShareCardFile(
+          bytes.buffer.asUint8List(),
+          fileName,
+        );
+      } finally {
+        image.dispose();
+      }
+    } finally {
+      picture.dispose();
     }
-
-    final fileName =
-        'athaar-share-${DateTime.now().microsecondsSinceEpoch}.png';
-    return platform.createShareCardFile(bytes.buffer.asUint8List(), fileName);
   }
 
-  void _drawText(
-    Canvas canvas,
-    String text,
-    Rect rect, {
+  TextPainter _textPainter(
+    String text, {
     required double fontSize,
     required Color color,
+    required double maxWidth,
     FontWeight weight = FontWeight.w500,
+    double lineHeight = 1.5,
   }) {
-    final painter = TextPainter(
+    return TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
+          fontFamily: 'serif',
           fontSize: fontSize,
           color: color,
           fontWeight: weight,
-          height: 1.5,
+          height: lineHeight,
         ),
       ),
       textDirection: TextDirection.rtl,
       textAlign: TextAlign.center,
-      maxLines: 2,
-      ellipsis: '…',
-    )..layout(maxWidth: rect.width);
-    painter.paint(
-      canvas,
-      Offset(
-        rect.left + (rect.width - painter.width) / 2,
-        rect.top + (rect.height - painter.height) / 2,
-      ),
-    );
+    )..layout(maxWidth: maxWidth);
   }
+
+  _ShareCardPalette _palette(ShareCardTheme theme) => switch (theme) {
+    ShareCardTheme.emerald => const _ShareCardPalette(
+      gradient: [Color(0xFF0D2928), Color(0xFF17483F), Color(0xFF0A2223)],
+      primaryText: Color(0xFFFFFDF6),
+      secondaryText: Color(0xFFC8D9D0),
+      accent: Color(0xFFE5D2A2),
+      ornament: Color(0x33D7BD83),
+      frame: Color(0x99D7BD83),
+    ),
+    ShareCardTheme.parchment => const _ShareCardPalette(
+      gradient: [Color(0xFFF6EBD2), Color(0xFFE8D6B3), Color(0xFFD8C39A)],
+      primaryText: Color(0xFF302719),
+      secondaryText: Color(0xFF66543B),
+      accent: Color(0xFF75552A),
+      ornament: Color(0x3375552A),
+      frame: Color(0x9975552A),
+    ),
+    ShareCardTheme.midnight => const _ShareCardPalette(
+      gradient: [Color(0xFF111827), Color(0xFF252B45), Color(0xFF101522)],
+      primaryText: Color(0xFFF7F4EC),
+      secondaryText: Color(0xFFC8CBD8),
+      accent: Color(0xFFE8C98A),
+      ornament: Color(0x33E8C98A),
+      frame: Color(0x99E8C98A),
+    ),
+  };
 
   Future<void> share({
     required String title,
     required String body,
     String? subtitle,
+    String? reciter,
+    String? source,
     String footer = 'أثَر · رفقةٌ تعين على الخير',
+    ShareCardTheme theme = ShareCardTheme.emerald,
   }) async {
     final file = await render(
       title: title,
       body: body,
       subtitle: subtitle,
+      reciter: reciter,
+      source: source,
       footer: footer,
+      theme: theme,
     );
     await SharePlus.instance.share(
       ShareParams(title: title, files: [file], fileNameOverrides: [file.name]),
     );
   }
+}
+
+class _ShareCardPalette {
+  const _ShareCardPalette({
+    required this.gradient,
+    required this.primaryText,
+    required this.secondaryText,
+    required this.accent,
+    required this.ornament,
+    required this.frame,
+  });
+
+  final List<Color> gradient;
+  final Color primaryText;
+  final Color secondaryText;
+  final Color accent;
+  final Color ornament;
+  final Color frame;
 }
