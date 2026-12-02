@@ -1,7 +1,7 @@
 # Athaar project status
 
 **Last refreshed:** 2026-12-02  
-**Main commit at refresh:** `f648ae54da8c7f78b82b9c9289c7dffd163eaa86`  
+**Main commit at refresh:** `482d318599fa97f1ad537e40e70b002daadc860b`  
 **Phase:** feature integration, exact-head CI, content-rights review, and physical-device acceptance.  
 **Release status:** test builds only; not a public/store release candidate.
 
@@ -18,6 +18,7 @@ The approved maximum-offline first-release plan is documented in `docs/OFFLINE_F
 - **Offline tafsir storage:** #83; rights-gated pack storage, validation, and regression tests.
 - **Sharing and tasmi points:** #77; Arabic ayah sharing and idempotent tasmi achievement points. Drift schema v4 preserves prior activity data and permits the tasmi event type.
 - **Offline adhkar library:** #82; curated local catalogue and regression tests.
+- **Background audio and offline resume:** #80; app-scoped Quran player, Android/iOS media-session setup, interruption/noisy-route handling, bitrate-safe resumable downloads, and user cancellation. Exact-head CI passed on #80 before merge; physical-device audio acceptance remains open.
 - **Arabic word-by-word rights review:** #85; confirms that no reviewed/licensed Arabic lexical-meaning dataset is approved yet. Keep the feature blocked until exact edition rights and alignment are verified.
 - **Offline-first release plan:** #86.
 - **Arabic UX and engagement roadmap:** #87.
@@ -28,7 +29,6 @@ The following older PRs were closed as superseded after their relevant files/fea
 
 | PR | Work | Current gate |
 |---|---|---|
-| #80 | Background playback and offline download/resume hardening | Exact-head Flutter CI and Android/iOS/Windows builds running; physical-device media-session, interruption, Bluetooth, restart, and offline-playback matrix still required |
 | #84 | Adaptive Android launcher icons | Rebased onto current main; icon generation, transparency/XML validation, and platform builds running |
 | #88 | Approved product audit/execution plan | Documentation and agent-reading-list update; CI running |
 | #89 | Complete QCF/Hafs 604-page mapping integrity test | CI running; physical visual QA remains separate |
@@ -39,8 +39,8 @@ The following older PRs were closed as superseded after their relevant files/fea
 ## Build and release evidence
 
 - The test-release workflow now uses a unique tag per main commit, avoiding collisions with an existing release tag.
-- A universal Android test APK was built and verified from commit `7f2420f51959c0eaf8f6fc2ec0c9003afe23e429`; the release notes identify it as test/debug-signed, not Play Store production.
-- The test-release workflow has been updated to publish an ARM64-only APK for Android devices to reduce unnecessary ABI payload. That build is pending CI at this refresh.
+- A universal Android test APK was built and verified from commit `7f2420f51959c0eaf8f6fc2ec0c9003afe23e429`; it is test/debug-signed, not a Play Store production build.
+- The test-release workflow now publishes an ARM64-only APK to avoid carrying unused ABIs. A fresh build for the post-#80 main commit `482d318599fa97f1ad537e40e70b002daadc860b` is pending CI at this refresh.
 - Flutter CI for the latest main changes is still running. Do not describe the current main head as fully green until the latest run completes, including iOS, Android, Windows, and Web.
 - Android and Windows production signing workflows are manual-only. Production signing requires owner-managed secrets/certificates; no secrets are committed. No production-signed package is claimed.
 
