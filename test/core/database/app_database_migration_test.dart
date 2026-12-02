@@ -22,7 +22,7 @@ void main() {
       }
     });
 
-    test('migrates from schema v1 to v3 preserving settings, reading position, and metadata', () async {
+    test('migrates from schema v1 to v4 preserving settings, reading position, and metadata', () async {
       final database = AppDatabase.forTesting(
         NativeDatabase(
           databaseFile,
@@ -76,7 +76,7 @@ void main() {
         expect(position?.readingMode, 'hafs_mushaf');
 
         expect(await database.readMetadata('custom_key'), 'preserved');
-        expect(await database.readMetadata('schema_version'), '3');
+        expect(await database.readMetadata('schema_version'), '4');
 
         final tables = await database
             .customSelect("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -105,7 +105,7 @@ void main() {
       }
     });
 
-    test('migrates from schema v2 to v3 preserving bookmarks, adhkar, and memorization data', () async {
+    test('migrates from schema v2 to v4 preserving bookmarks, adhkar, and memorization data', () async {
       final database = AppDatabase.forTesting(
         NativeDatabase(
           databaseFile,
