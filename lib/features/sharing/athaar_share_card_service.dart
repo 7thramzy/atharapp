@@ -20,6 +20,7 @@ class AthaarShareCardService {
     String? subtitle,
     String? reciter,
     String? source,
+    String? translationSource,
     String footer = 'أثَر · رفقةٌ تعين على الخير',
     ShareCardTheme theme = ShareCardTheme.emerald,
   }) async {
@@ -37,7 +38,9 @@ class AthaarShareCardService {
       if (reciter != null && reciter.trim().isNotEmpty)
         'القارئ: ' + reciter.trim(),
       if (source != null && source.trim().isNotEmpty)
-        'المصدر: ' + source.trim(),
+        'مصدر النص: ' + source.trim(),
+      if (translationSource != null && translationSource.trim().isNotEmpty)
+        'مصدر الترجمة / التفسير: ' + translationSource.trim(),
     ].join('\n');
     final metadataPainter = _textPainter(
       metadata,
@@ -216,6 +219,7 @@ class AthaarShareCardService {
       subtitle: subtitle,
       reciter: reciter,
       source: source,
+      translationSource: translationSource,
       footer: footer,
       theme: theme,
     );
