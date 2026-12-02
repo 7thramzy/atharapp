@@ -85,7 +85,7 @@ jobs:
           SHA="$(cut -d ' ' -f1 apk-sha256.txt)"
           TAG="v0.2.1-test-${GITHUB_SHA::7}"
           gh release create "${TAG}" \
-            public-release/Athaar-0.2.1-android-test.apk \
+            public-release/Athaar-0.2.1-android-arm64-test.apk \
             public-release/SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
             --title "Athaar 0.2.1 — Android Device Test (${GITHUB_SHA::7})" \
