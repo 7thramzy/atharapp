@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:athaar/features/quran_study/data/offline_recitation_store_io.dart';
@@ -666,6 +667,82 @@ void main() {
         expect(requests, 0);
         expect(await partial.readAsBytes(), [1, 2, 3]);
         expect(await metadata.readAsString(), '64');
+        expect(
+          await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'cancelling an active request preserves the streamed partial for resume',
+      () async {
+        final editionDir = Directory(
+          '${sandbox.path}${Platform.pathSeparator}athaar_recitations'
+          '${Platform.pathSeparator}ar.husary',
+        );
+        await editionDir.create(recursive: true);
+        final partial = File(
+          '${editionDir.path}${Platform.pathSeparator}surah-001.mp3.part',
+        );
+        final metadata = File('${partial.path}.meta');
+        final streamController = StreamController<List<int>>();
+        final cancellation = OfflineRecitationDownloadCancellation();
+        final firstChunkReceived = Completer<void>();
+        var abortObserved = false;
+
+        final client = MockClient.streaming((request, _) async {
+          expect(request, isA<http.AbortableRequest>());
+          final abortTrigger =
+              (request as http.AbortableRequest).abortTrigger!;
+          unawaited(
+            abortTrigger.then((_) {
+              abortObserved = true;
+              if (!streamController.isClosed) {
+                streamController.addError(
+                  http.RequestAbortedException(request.url),
+                );
+                unawaited(streamController.close());
+              }
+            }),
+          );
+          return http.StreamedResponse(
+            streamController.stream,
+            200,
+            headers: const {'content-type': 'audio/mpeg'},
+          );
+        });
+        final store = OfflineRecitationStore(
+          client: client,
+          supportDirectory: () async => sandbox,
+        );
+        addTearDown(store.close);
+        addTearDown(streamController.close);
+
+        final download = store.downloadSurah(
+          edition: 'ar.husary',
+          surah: 1,
+          cancellation: cancellation,
+          onProgress: (received, _) {
+            if (received >= 3 && !firstChunkReceived.isCompleted) {
+              firstChunkReceived.complete();
+            }
+          },
+        );
+
+        await Future<void>.delayed(Duration.zero);
+        streamController.add([1, 2, 3]);
+        await firstChunkReceived.future.timeout(const Duration(seconds: 3));
+        cancellation.cancel();
+
+        await expectLater(
+          download,
+          throwsA(isA<OfflineRecitationDownloadCancelled>()),
+        );
+
+        expect(abortObserved, isTrue);
+        expect(await partial.readAsBytes(), [1, 2, 3]);
+        expect(await metadata.readAsString(), '128');
         expect(
           await store.isSurahDownloaded(edition: 'ar.husary', surah: 1),
           isFalse,
