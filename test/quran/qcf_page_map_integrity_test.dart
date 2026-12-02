@@ -7,10 +7,11 @@ import 'package:qcf_quran_plus/qcf_quran_plus.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('all 604 QCF pages cover the complete Hafs ayah sequence exactly once',
-      () async {
+  test('all 604 QCF pages cover the complete Hafs ayah sequence exactly once', () async {
     final source = jsonDecode(
-      await rootBundle.loadString('assets/content/quran/tanzil-uthmani-v1.1.json'),
+      await rootBundle.loadString(
+        'assets/content/quran/tanzil-uthmani-v1.1.json',
+      ),
     ) as Map<String, dynamic>;
     final surahs = (source['surahs'] as List).cast<Map<String, dynamic>>();
     final ayahs = (source['ayahs'] as List).cast<Map<String, dynamic>>();
@@ -36,16 +37,28 @@ void main() {
         final start = int.parse(section['start'].toString());
         final end = int.parse(section['end'].toString());
 
-        expect(surah, inInclusiveRange(1, 114),
-            reason: 'Page $page has invalid surah');
-        expect(start, greaterThanOrEqualTo(1),
-            reason: 'Page $page has invalid start');
-        expect(end, greaterThanOrEqualTo(start),
-            reason: 'Page $page has reversed range');
+        expect(
+          surah,
+          inInclusiveRange(1, 114),
+          reason: 'Page $page has invalid surah',
+        );
+        expect(
+          start,
+          greaterThanOrEqualTo(1),
+          reason: 'Page $page has invalid start',
+        );
+        expect(
+          end,
+          greaterThanOrEqualTo(start),
+          reason: 'Page $page has reversed range',
+        );
 
         for (var number = start; number <= end; number++) {
-          expect(visited, lessThan(ayahs.length),
-              reason: 'QCF page $page has more ayahs than the canonical text');
+          expect(
+            visited,
+            lessThan(ayahs.length),
+            reason: 'QCF page $page has more ayahs than the canonical text',
+          );
           final canonical = ayahs[visited];
           final expectedSurah = canonical['surahNumber'] as int;
           final expectedAyah = canonical['ayahNumber'] as int;
@@ -59,7 +72,8 @@ void main() {
           expect(
             number,
             expectedAyah,
-            reason: 'QCF ayah order diverges at index $visited: expected $expectedSurah:$expectedAyah, found $key',
+            reason:
+                'QCF ayah order diverges at index $visited: expected $expectedSurah:$expectedAyah, found $key',
           );
           expect(
             seen.add(key),
