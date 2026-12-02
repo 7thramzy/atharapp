@@ -62,3 +62,51 @@ The current `flutter-ci.yml` quality job runs `test/core/database` (covering the
 - Web share behavior depends on browser Web Share API support and fallback behavior; verify current supported browser matrix.
 - Windows share_plus behavior requires an actual Windows run; conditional XFile creation is present but does not prove native share-sheet support.
 - Review the new branch head with exact-head CI and perform platform visual/share acceptance before merge.
+
+
+## Critical database blocker — owner authorization required
+
+The current schema is version 3. `_createEngagementTables()` creates
+`activity_events.event_type` with a CHECK constraint that permits only
+`reading_completed` and `memorization_session_recorded`. The new
+`recordTasmiSession()` insert uses `tasmi_session_recorded`, so SQLite
+rejects the insert before `INSERT OR IGNORE` can provide idempotency. The
+screen catches that exception; consequently no tasmi event or points are
+stored. This is a schema mismatch, not a scoring calculation problem.
+
+**No database-owned file has been changed.** In particular,
+`lib/core/database/app_database.dart` and migration/schema files remain
+untouched pending Ramzy's explicit authorization to own this database path.
+
+### Proposed safe schema migration (pending authorization)
+
+- Bump the Drift schema version from 3 to 4.
+- In the v3-to-v4 upgrade, rebuild only `activity_events` into a replacement
+  table with the same columns, primary key and non-negative-points constraint,
+  expanding the event-type CHECK list to include `tasmi_session_recorded`.
+- Copy every existing row verbatim (including `event_id`, event type,
+  reference, points and timestamp), then replace the old table and rename the
+  replacement. Keep the operation transactional so a failed migration rolls
+  back without losing the original ledger.
+- Keep existing event IDs and scoring unchanged: each valid, distinct
+  surah/ayah range earns **5 points once per local day**; a second range is a
+  second 5-point event, producing **10 aggregate points**. Do not introduce a
+  10-point single-session award or change deduplication semantics.
+- Add a migration regression test that opens a real schema-v3 database
+  containing reading and memorization events, upgrades it, and verifies all
+  prior rows remain byte-for-byte equivalent while a tasmi event can be
+  inserted.
+
+### Current non-schema test coverage
+
+`activity_points_idempotency_test.dart` covers 5 points for one valid range,
+10 aggregate points for two different ranges, same-range same-day
+idempotency, separate session history, and invalid ranges (out-of-bounds
+ayah, invalid surah, zero start ayah, and reversed range). These tests exercise
+the production Drift schema; they are expected to remain blocked until the
+authorized v3-to-v4 migration is implemented.
+
+### Validation status
+
+The exact current PR #77 head has not yet been validated by a new CI run.
+Do not mark these tests green until they run against the migrated schema.
