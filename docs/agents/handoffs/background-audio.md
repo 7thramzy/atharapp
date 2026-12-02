@@ -16,6 +16,7 @@
 - Player provider pauses playback when the system reports an interruption or a headset route becomes noisy. It intentionally does not auto-resume after an interruption.
 - Resumable MP3 partials now keep a sibling `.part.meta` file identifying the bitrate URL. A retry prioritizes the recorded bitrate, legacy partials without metadata are discarded, and different bitrates cannot be concatenated.
 - Added 30-second timeouts for response headers and streamed chunks. A transient stream timeout retains the partial and bitrate metadata so the next user retry can resume.
+- Added user cancellation for a single-surah or full-Quran download using an abortable HTTP request. Cancellation retains the `.part` file and bitrate sidecar for a later retry; incomplete files are not listed as downloaded. Added a regression test confirming cancellation before request start makes no network request and preserves resumable state.
 - Added tests for legacy partial invalidation and resuming the exact saved bitrate.
 
 ## Preserved boundaries
@@ -28,7 +29,7 @@
 
 ## Validation status
 
-- New unit tests were added but have not been executed in this session.
+- New cancellation and provider-lifecycle tests are included; exact-head Flutter CI is pending and remains the source of truth for their execution.
 - Flutter format/analyze/tests and Android/iOS/Windows builds must be verified by GitHub Actions on this branch.
 - Background playback, lock-screen metadata/controls, phone-call interruptions, Bluetooth route changes, force-stop/restart, offline playback, and real MP3 decoding require the physical-device matrix in `docs/qa/audio-device-test-plan.md`.
 - Resumed HTTP `206` responses must report a numeric complete length and the requested open-ended range must reach the final byte; `Content-Range` totals of `*` or premature range endings are rejected and never exposed as completed offline audio.
