@@ -11,7 +11,7 @@
 - Added optional reciter and source metadata while retaining surah/ayah metadata supplied by the ayah share screen.
 - Text blocks are measured before rendering; the renderer does not truncate long ayah, translation or tafsir content with maxLines/ellipsis.
 - Preserved PNG/XFile export through the existing conditional IO/Web implementations and the existing share_plus flow.
-- Added optional reciter entry and card theme selection to the ayah share screen. The card identifies Tanzil Project / tanzil.net / Uthmani v1.1 separately from the user-supplied translation/tafsir source.
+- Added optional reciter entry, card theme selection and an in-app image preview before the user confirms sharing. The card identifies Tanzil Project / tanzil.net / Uthmani v1.1 separately from the user-supplied translation/tafsir source.
 - Updated the existing personal-impact integration and achievement share content to include tasmi points/events separately from reading and memorization; the tasmi UI labels the event as practice-only, not a correctness judgement.
 - Added rendering coverage for alternate themes and Arabic metadata, plus ledger coverage proving different tasmi ranges create separate events.
 
