@@ -55,7 +55,6 @@ void main() {
       },
     );
 
-
     test(
       'migrates schema v3 activity events without losing existing ledger rows',
       () async {
@@ -100,7 +99,8 @@ void main() {
         await database.customStatement('PRAGMA user_version = 3');
         final before = (await database
                 .customSelect(
-                  'SELECT event_id, event_type, reference, points, created_at FROM activity_events ORDER BY event_id',
+                  '''SELECT event_id, event_type, reference, points, created_at
+                     FROM activity_events ORDER BY event_id''',
                 )
                 .get())
             .map((row) => row.data)
@@ -145,7 +145,9 @@ void main() {
           },
         );
 
-        final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
+        final userVersion = await database
+            .customSelect('PRAGMA user_version')
+            .getSingle();
         expect(userVersion.read<int>('user_version'), 4);
       },
     );
