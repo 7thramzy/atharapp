@@ -24,18 +24,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Download official Quran dataset
-        run: |
-          set -euo pipefail
-          mkdir -p build/tanzil-acquisition assets/content/quran
-          curl --fail --location --retry 3 \
-            https://raw.githubusercontent.com/7thramzy/atharapp/main/assets/content/quran/tanzil-uthmani-v1.1.json \
-            --output assets/content/quran/tanzil-uthmani-v1.1.json
-
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.38.5"
+          flutter-version: "3.50.0"
           channel: stable
           cache: true
 
@@ -78,7 +70,6 @@ jobs:
           node-version: "22"
 
       - name: Deploy temporary Firebase Hosting preview
-        id: preview
         run: |
           npm install --global firebase-tools
           firebase hosting:channel:deploy athaar-ui-preview --expires 7d --project qrcode-4be6b --non-interactive
