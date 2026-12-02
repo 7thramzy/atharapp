@@ -185,7 +185,7 @@ void main() {
     );
 
     test(
-      'rejects byte count and SHA-256 mismatches without installation',
+      'keeps incomplete responses resumable and rejects SHA-256 mismatches',
       () async {
         final bytes = compressedPayload();
         final store = QuranpediaTafsirPackStore(
@@ -200,7 +200,7 @@ void main() {
           store.downloadAndInstall(
             descriptor(bytes, compressedBytes: bytes.length + 1),
           ),
-          throwsFormatException,
+          throwsA(isA<HttpException>()),
         );
         await expectLater(
           store.downloadAndInstall(
