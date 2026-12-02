@@ -134,7 +134,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
             AthaarActionTile(
               icon: Icons.notifications_none_rounded,
-              title: 'الإشعارات والتنبيهات',
+              title: 'الإشعارات والتذكيرات',
               subtitle: 'إدارة استقبال إعلانات الإدارة وربط التذكيرات',
               onTap: () => context.push('/notifications'),
             ),

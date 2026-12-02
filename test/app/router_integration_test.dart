@@ -124,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Navigate to Notifications & open Local Reminders from NotificationsScreen.
-    final notificationsTile = find.text('الإشعارات والتنبيهات');
+    final notificationsTile = find.text('الإشعارات والتذكيرات');
     await tester.scrollUntilVisible(notificationsTile, 200);
     await tester.tap(notificationsTile);
     await tester.pumpAndSettle();
