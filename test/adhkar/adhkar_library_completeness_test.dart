@@ -2,6 +2,7 @@ import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/adhkar/data/adhkar_library_repository.dart';
 import 'package:athaar/features/adhkar/data/adhkar_seed_catalog.dart';
+import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
