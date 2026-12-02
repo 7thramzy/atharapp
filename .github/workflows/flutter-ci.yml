@@ -147,6 +147,9 @@ jobs:
       - name: Drift database tests
         run: flutter test test/core/database --reporter expanded --timeout 60s
 
+      - name: Quran ayah sharing card tests
+        run: flutter test test/sharing --reporter expanded --timeout 60s
+
       - name: Notification authorization tests
         run: flutter test test/core/notifications --reporter expanded --timeout 60s
 
