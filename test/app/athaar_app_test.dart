@@ -118,7 +118,10 @@ void main() {
             theme: AthaarTheme.light,
             locale: const Locale('ar'),
             supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            localizationsDelegates: [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
             routerConfig: router,
           ),
         ),

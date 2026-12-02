@@ -78,7 +78,10 @@ void main() {
         locale: locale,
         theme: theme ?? AthaarTheme.light,
         supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
         builder: (context, child) {
           final media = MediaQuery.of(context);
           return MediaQuery(
