@@ -11,8 +11,8 @@
 - Added optional reciter and source metadata while retaining surah/ayah metadata supplied by the ayah share screen.
 - Text blocks are measured before rendering; the renderer does not truncate long ayah, translation or tafsir content with maxLines/ellipsis.
 - Preserved PNG/XFile export through the existing conditional IO/Web implementations and the existing share_plus flow.
-- Added optional reciter entry and card theme selection to the ayah share screen. The canonical Quran source is identified as Tanzil Uthmani v1.1; user-supplied translation/tafsir still requires a source label.
-- Added a separate reading / tasmi practice / memorization points breakdown to the personal impact screen, with a clear notice that tasmi is practice logging and not a correctness judgement.
+- Added optional reciter entry and card theme selection to the ayah share screen. The card identifies Tanzil Project / tanzil.net / Uthmani v1.1 separately from the user-supplied translation/tafsir source.
+- Updated the existing personal-impact integration and achievement share content to include tasmi points/events separately from reading and memorization; the tasmi UI labels the event as practice-only, not a correctness judgement.
 - Added rendering coverage for alternate themes and Arabic metadata, plus ledger coverage proving different tasmi ranges create separate events.
 
 ## Existing behavior retained from PR #77
@@ -30,7 +30,7 @@
 - `lib/features/quran_study/presentation/tasmi_screen.dart`
 - `lib/features/sharing/athaar_share_card_service.dart`
 - `lib/features/sharing/presentation/ayah_share_screen.dart`
-- `lib/features/mvp/presentation/mvp_screens.dart`
+- `lib/features/mvp/presentation/mvp_screens.dart` (existing PR #77 impact/share integration)
 - `test/core/database/activity_points_idempotency_test.dart`
 - `test/sharing/athaar_share_card_service_test.dart`
 - `docs/agents/handoffs/issue-77.md`
