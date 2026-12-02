@@ -159,6 +159,22 @@ jobs:
         run: python -m unittest discover -s tooling/audio_evaluation -p 'test_*.py' -v
       - name: Offline recitation storage tests
         run: flutter test test/quran_study --reporter expanded --timeout 90s
+      - name: Offline tafsir validator tests
+        shell: bash
+        run: |
+          if [ -f tooling/content/tafsir/test_validate_quranpedia_tafsir.py ]; then
+            python -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v
+          else
+            echo "Skipping tafsir validator tests: tooling/content/tafsir/test_validate_quranpedia_tafsir.py not present on branch."
+          fi
+      - name: Offline tafsir pack store tests
+        shell: bash
+        run: |
+          if compgen -G "test/features/tafsir/*_test.dart" > /dev/null; then
+            flutter test test/features/tafsir --reporter expanded --timeout 60s
+          else
+            echo "Skipping tafsir Flutter tests: test/features/tafsir not present on branch."
+          fi
 
   android-build:
     name: Android debug and test-release builds
@@ -418,7 +434,6 @@ jobs:
       - android-build
       - ios-build
       - windows-build
-      - acquire-quran-source
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -434,12 +449,6 @@ jobs:
         with:
           name: athaar-formatted-dart-source
           path: .athaar-ci-artifact
-
-      - name: Download official Quran source and generated import payload
-        uses: actions/download-artifact@v4
-        with:
-          name: athaar-tanzil-uthmani-v1.1-source
-          path: .athaar-quran-artifact
 
       - name: Commit formatted source, dependency lockfile and native projects
         env:
@@ -468,19 +477,13 @@ jobs:
             cp .athaar-ci-artifact/.metadata .metadata
           fi
 
-          mkdir -p assets/content/quran/source
-          cp .athaar-quran-artifact/quran-uthmani-v1.1.txt assets/content/quran/source/
-          cp .athaar-quran-artifact/quran-data.xml assets/content/quran/source/
-          cp .athaar-quran-artifact/source-manifest.json assets/content/quran/source/
-          cp .athaar-quran-artifact/tanzil-uthmani-v1.1.json assets/content/quran/
-
           rm -f android/local.properties
           rm -f ios/Flutter/Generated.xcconfig
           rm -f ios/Flutter/flutter_export_environment.sh
           rm -rf ios/Flutter/ephemeral
           rm -rf windows/flutter/ephemeral
 
-          git add pubspec.lock .metadata lib test android ios windows assets/content/quran
+          git add pubspec.lock .metadata lib test android ios windows
           if git diff --cached --quiet; then
             echo "No generated or formatted files need committing."
             exit 0
