@@ -192,10 +192,25 @@ void main() {
         await tester.ensureVisible(cardFinder);
         await tester.pumpAndSettle();
         expect(cardFinder, findsOneWidget);
+
+        final expectedBadge = switch (resource.distributionClass) {
+          ContentDistributionClass.bundledOffline => 'مضمّن دون إنترنت',
+          ContentDistributionClass.userDownloadedOffline =>
+            'تنزيل يطلبه المستخدم (متاح دون إنترنت بعد التنزيل)',
+          ContentDistributionClass.onlineWithLocalCache =>
+            'عبر الإنترنت مع حفظ مؤقت محدد',
+          ContentDistributionClass.blocked =>
+            'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
+        };
+        expect(
+          find.descendant(
+            of: cardFinder,
+            matching: find.text(expectedBadge),
+          ),
+          findsOneWidget,
+          reason: 'The About card for ${resource.id} must show its own policy badge.',
+        );
       }
-      expect(find.textContaining('مضمّن دون إنترنت'), findsWidgets);
-      expect(find.textContaining('تنزيل يطلبه المستخدم'), findsWidgets);
-      expect(find.textContaining('محجوب للتوزيع العام'), findsWidgets);
 
       // Verify core top-level routes resolve cleanly.
       router.go('/quran');
