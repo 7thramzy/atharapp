@@ -157,13 +157,15 @@ void main() {
       final remindersTile = find.text('التذكيرات المحلية للأذكار والورد');
       await tapFullyVisible(remindersTile);
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
-      await tester.pageBack();
+      expect(router.canPop(), isTrue);
+      router.pop();
       await tester.pumpAndSettle();
 
       final backupTile = find.text('النسخ الاحتياطي والاستعادة');
       await tapFullyVisible(backupTile);
       expect(find.byType(BackupRestoreScreen), findsOneWidget);
-      await tester.pageBack();
+      expect(router.canPop(), isTrue);
+      router.pop();
       await tester.pumpAndSettle();
 
       final notificationsTile = find.text('الإشعارات والتذكيرات');
@@ -174,9 +176,11 @@ void main() {
         find.byKey(const ValueKey('open_local_reminders_tile')),
       );
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
-      await tester.pageBack();
+      expect(router.canPop(), isTrue);
+      router.pop();
       await tester.pumpAndSettle();
-      await tester.pageBack();
+      expect(router.canPop(), isTrue);
+      router.pop();
       await tester.pumpAndSettle();
 
       final aboutTile = find.text('حول التطبيق والمصادر');
