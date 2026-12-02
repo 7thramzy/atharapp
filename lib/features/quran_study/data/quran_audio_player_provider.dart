@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 
 /// A single player shared by the Quran study feature for the lifetime of the
 /// root ProviderScope. Keeping it outside the screen state allows playback to
@@ -55,4 +56,15 @@ final quranAudioPlayerProvider = Provider<AudioPlayer>((ref) {
     unawaited(player.dispose());
   });
   return player;
+});
+
+
+/// One private recitation store for the lifetime of the root ProviderScope.
+///
+/// Keeping the HTTP client app-scoped means navigating away from the Quran
+/// study screen does not close an in-flight user-requested download.
+final offlineRecitationStoreProvider = Provider<OfflineRecitationStore>((ref) {
+  final store = OfflineRecitationStore();
+  ref.onDispose(store.close);
+  return store;
 });
