@@ -242,21 +242,21 @@ const List<ContentResourcePolicy> kAthaarContentResources =
         id: 'cairo-ui-font',
         titleAr: 'خط الواجهة — Cairo',
         titleEn: 'Cairo UI Font',
-        distributionClass: ContentDistributionClass.bundledOffline,
+        distributionClass: ContentDistributionClass.blocked,
         sourceName: 'Cairo Font Project (Gue3bara/Cairo)',
         authorOrRightsHolder: 'Mohamed Gaber / The Cairo Project Authors',
-        editionOrVersion: 'SIL OFL 1.1 release (exact TTF binary pending pin)',
+        editionOrVersion: 'SIL OFL 1.1 (font binaries not yet bundled in pubspec.yaml)',
         licenseIdentifier: 'SIL Open Font License 1.1 (OFL-1.1)',
         sourceUrl: 'https://github.com/Gue3bara/Cairo',
         attribution:
             'Cairo font by Mohamed Gaber / The Cairo Project Authors '
             '(https://github.com/Gue3bara/Cairo), licensed under SIL OFL 1.1.',
         limitations:
-            'Bundling with the app is permitted only when the complete SIL OFL '
-            '1.1 license text and copyright notices are included alongside the '
-            'font files. Must not be sold separately or used as a substitute '
-            'for a validated Quran Uthmani script font.',
-        offlineAvailableByDefault: true,
+            'Not yet bundled in the current app binary (pending exact TTF binary '
+            'pinning, SHA-256 verification, and SIL OFL 1.1 notice packaging). '
+            'Must not be sold separately or used as a substitute for a validated '
+            'Quran Uthmani script font.',
+        offlineAvailableByDefault: false,
         userDownloadSupported: false,
       ),
     ];

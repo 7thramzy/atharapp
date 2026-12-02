@@ -49,7 +49,7 @@ void main() {
           .where((r) => r.distributionClass == ContentDistributionClass.blocked)
           .toList();
 
-      expect(blocked, hasLength(2));
+      expect(blocked, hasLength(3));
       for (final resource in blocked) {
         expect(resource.isBlocked, isTrue);
         expect(resource.isAllowedForDistribution, isFalse);
@@ -140,10 +140,10 @@ void main() {
 
       final cairo = findAthaarContentResource('cairo-ui-font');
       expect(cairo, isNotNull);
-      expect(cairo!.distributionClass, ContentDistributionClass.bundledOffline);
+      expect(cairo!.distributionClass, ContentDistributionClass.blocked);
       expect(cairo.licenseIdentifier, contains('OFL'));
       expect(cairo.limitations, contains('OFL 1.1'));
-      expect(cairo.offlineAvailableByDefault, isTrue);
+      expect(cairo.offlineAvailableByDefault, isFalse);
     });
 
     test('findAthaarContentResource returns null for unknown IDs', () {
