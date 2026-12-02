@@ -194,7 +194,12 @@ void main() {
         ],
         'entries': List.generate(267, (index) {
           final entryNumber = index + 1;
-          final entryId = 'entry-${entryNumber.toString().padLeft(6, '0')}';
+          // Only the first row intentionally overlaps a curated OpenDua source.
+          // Synthetic fixture rows use a high ID range to avoid accidentally
+          // matching other real source keys during migration tests.
+          final sourceNumber = entryNumber == 1 ? 1 : 900000 + entryNumber - 1;
+          final paddedSourceNumber = sourceNumber.toString().padLeft(6, '0');
+          final entryId = 'entry-$paddedSourceNumber';
           if (entryNumber == 1) {
             return <String, dynamic>{
               'id': entryId,
@@ -236,7 +241,7 @@ void main() {
                     'items': [
                       {
                         'dua': {
-                          'id': 'dua-${entryNumber.toString().padLeft(6, '0')}',
+                          'id': 'dua-$paddedSourceNumber',
                           'arabic': 'ذكر رقم $entryNumber من أذكار الأسرة',
                         },
                         'times': 1,
@@ -252,6 +257,7 @@ void main() {
     }
 
     test('seed migration does not merge ambiguous text shared across core categories', () async {
+      await repository.ensureCuratedLibrarySeeded();
       final morningEntry = kCoreOpenDuaAdhkarEntries.firstWhere(
         (entry) => entry.categoryId == 'morning',
       );
@@ -343,7 +349,7 @@ void main() {
       final items = await repository.listAdhkar();
       expect(
         items.any(
-          (item) => item['id'] == 'opendua-entry-000002-standard-dua-000002',
+          (item) => item['id'] == 'opendua-entry-900001-standard-dua-900001',
         ),
         isTrue,
         reason: 'Ambiguous cross-category text must remain a separate item.',
