@@ -1,0 +1,250 @@
+import 'package:athaar/core/design_system/athaar_theme.dart';
+import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
+import 'package:athaar/l10n/generated/app_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _FakeAdminGateway implements AdminNotificationsGateway {
+  bool firebaseInitialized = true;
+  AdminSessionState? session;
+  bool allowSignInAsAdmin = true;
+  bool allowSignInAsManager = false;
+  int signOutCalls = 0;
+
+  final List<Map<String, dynamic>> campaigns = <Map<String, dynamic>>[];
+  final List<Map<String, dynamic>> recipients = <Map<String, dynamic>>[
+    {'uid': 'user-1', 'label': 'Ahmed (user-1)'},
+  ];
+  int _nextId = 1;
+
+  @override
+  Future<bool> initializeFirebase() async => firebaseInitialized;
+
+  @override
+  Future<AdminSessionState?> currentSession() async => session;
+
+  @override
+  Future<AdminSessionState> signIn({
+    required String email,
+    required String password,
+  }) async {
+    if (!allowSignInAsAdmin && !allowSignInAsManager) {
+      await signOut();
+      throw StateError('هذا الحساب لا يملك صلاحية إدارة الإشعارات.');
+    }
+    session = AdminSessionState(
+      uid: 'admin-uid-1',
+      canManage: true,
+      isAdmin: allowSignInAsAdmin,
+    );
+    return session!;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCalls++;
+    session = null;
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> loadCampaigns() async =>
+      List<Map<String, dynamic>>.from(campaigns);
+
+  @override
+  Future<List<Map<String, dynamic>>> loadRecipients() async =>
+      List<Map<String, dynamic>>.from(recipients);
+
+  @override
+  Future<void> createCampaign({
+    required String title,
+    required String body,
+    required Map<String, dynamic> audience,
+    required String status,
+    required String createdBy,
+    DateTime? scheduledFor,
+  }) async {
+    campaigns.insert(0, <String, dynamic>{
+      'id': 'camp-${_nextId++}',
+      'title': title,
+      'body': body,
+      'audience': audience,
+      'status': status,
+      'createdBy': createdBy,
+      'targetCount': 0,
+      'acceptedByFcm': 0,
+      'failedAtFcm': 0,
+      if (scheduledFor != null) 'scheduledFor': scheduledFor,
+    });
+  }
+
+  @override
+  Future<void> updateDraftCampaign({
+    required String id,
+    required String title,
+    required String body,
+    required Map<String, dynamic> audience,
+    required String status,
+    DateTime? scheduledFor,
+  }) async {
+    final idx = campaigns.indexWhere((c) => c['id'] == id);
+    if (idx == -1) return;
+    campaigns[idx] = <String, dynamic>{
+      ...campaigns[idx],
+      'title': title,
+      'body': body,
+      'audience': audience,
+      'status': status,
+      'scheduledFor': scheduledFor,
+    };
+  }
+
+  @override
+  Future<void> cancelCampaign(String id) async {
+    final idx = campaigns.indexWhere((c) => c['id'] == id);
+    if (idx == -1) return;
+    campaigns[idx] = <String, dynamic>{
+      ...campaigns[idx],
+      'status': 'cancelled',
+    };
+  }
+}
+
+void main() {
+  Widget wrap(_FakeAdminGateway gateway, {DateTime Function()? clock}) {
+    return MaterialApp(
+      theme: AthaarTheme.light,
+      locale: const Locale('ar'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: AdminNotificationsScreen(
+        gateway: gateway,
+        supportedOverride: true,
+        clock: clock,
+      ),
+    );
+  }
+
+  testWidgets('blocks regular non-admin accounts and keeps composer hidden', (
+    tester,
+  ) async {
+    final gateway = _FakeAdminGateway()
+      ..allowSignInAsAdmin = false
+      ..allowSignInAsManager = false;
+
+    await tester.pumpWidget(wrap(gateway));
+    await tester.pumpAndSettle();
+
+    expect(find.text('دخول فريق الإدارة'), findsOneWidget);
+    expect(find.byKey(const ValueKey('publish_campaign_button')), findsNothing);
+
+    await tester.enterText(
+      find.byKey(const ValueKey('admin_email_field')),
+      'regular@example.com',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('admin_password_field')),
+      'password123',
+    );
+    await tester.tap(find.byKey(const ValueKey('admin_login_button')));
+    await tester.pumpAndSettle();
+
+    expect(gateway.signOutCalls, greaterThanOrEqualTo(1));
+    expect(find.byKey(const ValueKey('admin_error_card')), findsOneWidget);
+    expect(
+      find.text('هذا الحساب لا يملك صلاحية إدارة الإشعارات.'),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('publish_campaign_button')), findsNothing);
+  });
+
+  testWidgets(
+    'supports live preview, draft creation, publishing, scheduling, and cancellation',
+    (tester) async {
+      final fixedNow = DateTime(2026, 12, 2, 12, 0);
+      final gateway = _FakeAdminGateway()
+        ..session = const AdminSessionState(
+          uid: 'admin-1',
+          canManage: true,
+          isAdmin: true,
+        )
+        ..campaigns.addAll([
+          {
+            'id': 'camp-existing-completed',
+            'title': 'إشعار مكتمل',
+            'body': 'وصلت الحملة',
+            'status': 'completed',
+            'targetCount': 12,
+            'acceptedByFcm': 11,
+            'failedAtFcm': 1,
+          },
+        ]);
+
+      await tester.pumpWidget(wrap(gateway, clock: () => fixedNow));
+      await tester.pumpAndSettle();
+
+      // Enter title & body and toggle preview.
+      await tester.enterText(
+        find.byKey(const ValueKey('admin_title_field')),
+        'تذكير صيام الإثنين',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('admin_body_field')),
+        'تقبل الله طاعتكم',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('admin_preview_toggle_button')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('admin_notification_preview_card')),
+        findsOneWidget,
+      );
+      expect(find.text('معاينة الإشعار · أثَر'), findsOneWidget);
+      expect(find.text('تذكير صيام الإثنين'), findsWidgets);
+
+      // Save as draft first.
+      await tester.tap(find.byKey(const ValueKey('save_draft_button')));
+      await tester.pumpAndSettle();
+      expect(gateway.campaigns.first['status'], 'draft');
+      expect(find.text('مسودة'), findsWidgets);
+
+      // Publish draft directly from campaign list.
+      final publishDraftButton = find.widgetWithText(FilledButton, 'نشر');
+      await tester.scrollUntilVisible(publishDraftButton, 200);
+      await tester.tap(publishDraftButton);
+      await tester.pumpAndSettle();
+      expect(gateway.campaigns.first['status'], 'queued');
+
+      // Schedule a new campaign (defaults to +1h in the future).
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('admin_title_field')),
+        -200,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('admin_title_field')),
+        'حملة مجدولة',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('admin_body_field')),
+        'نص مجدول للمستقبل',
+      );
+      await tester.tap(find.byKey(const ValueKey('admin_schedule_switch')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('publish_campaign_button')));
+      await tester.pumpAndSettle();
+
+      expect(gateway.campaigns.first['status'], 'scheduled');
+      expect(gateway.campaigns.first['scheduledFor'], isA<DateTime>());
+
+      // Cancel the scheduled campaign via confirmation dialog.
+      final cancelButton = find.widgetWithText(OutlinedButton, 'إلغاء الحملة').first;
+      await tester.scrollUntilVisible(cancelButton, 200);
+      await tester.tap(cancelButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الحملة'));
+      await tester.pumpAndSettle();
+      expect(gateway.campaigns.first['status'], 'cancelled');
+    },
+  );
+}

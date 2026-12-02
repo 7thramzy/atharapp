@@ -29,7 +29,15 @@ const MAX_DEVICES_PER_CAMPAIGN = 10000;
 async function claim(ref) {
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (!snap.exists || snap.get("status") !== "queued") return false;
+    if (!snap.exists) return false;
+    const status = snap.get("status");
+    const scheduledFor = snap.get("scheduledFor");
+    const isDueScheduled =
+      status === "scheduled" &&
+      scheduledFor &&
+      typeof scheduledFor.toMillis === "function" &&
+      scheduledFor.toMillis() <= Date.now();
+    if (status !== "queued" && !isDueScheduled) return false;
     tx.update(ref, { status: "sending", startedAt: FieldValue.serverTimestamp() });
     return true;
   });
@@ -91,7 +99,21 @@ const queued = await db.collection("notificationCampaigns")
   .limit(MAX_CAMPAIGNS_PER_RUN)
   .get();
 
-for (const doc of queued.docs) {
+const scheduled = await db.collection("notificationCampaigns")
+  .where("status", "==", "scheduled")
+  .orderBy("createdAt", "asc")
+  .limit(MAX_CAMPAIGNS_PER_RUN * 2)
+  .get();
+
+const nowMs = Date.now();
+const dueScheduled = scheduled.docs.filter((doc) => {
+  const ts = doc.get("scheduledFor");
+  return ts && typeof ts.toMillis === "function" && ts.toMillis() <= nowMs;
+});
+
+const pendingDocs = [...queued.docs, ...dueScheduled].slice(0, MAX_CAMPAIGNS_PER_RUN);
+
+for (const doc of pendingDocs) {
   if (!(await claim(doc.ref))) continue;
   try {
     const campaign = doc.data();

@@ -127,9 +127,22 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _showTextScaleDialog(context, ref),
             ),
             AthaarActionTile(
+              icon: Icons.alarm_rounded,
+              title: 'التذكيرات المحلية للأذكار والورد',
+              subtitle: 'تعمل دون إنترنت مع تحديد الوقت والأيام',
+              onTap: () => context.push('/reminders'),
+            ),
+            AthaarActionTile(
               icon: Icons.notifications_none_rounded,
-              title: 'الإشعارات والتذكيرات',
+              title: 'الإشعارات والتنبيهات',
+              subtitle: 'إدارة استقبال إعلانات الإدارة وربط التذكيرات',
               onTap: () => context.push('/notifications'),
+            ),
+            AthaarActionTile(
+              icon: Icons.backup_outlined,
+              title: 'النسخ الاحتياطي والاستعادة',
+              subtitle: 'تصدير واستعادة وتصفير بياناتك محلياً',
+              onTap: () => context.push('/settings/backup'),
             ),
             const _AdminNotificationsEntry(),
             AthaarActionTile(

@@ -1,14 +1,16 @@
-import 'package:athaar/features/home/presentation/home_screen.dart';
 import 'package:athaar/features/adhkar/presentation/adhkar_library_screen.dart';
-import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
-import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
-import 'package:athaar/features/sharing/presentation/ayah_share_screen.dart';
+import 'package:athaar/features/backup/presentation/backup_restore_screen.dart';
+import 'package:athaar/features/home/presentation/home_screen.dart';
 import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
-import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
+import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
+import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
 import 'package:athaar/features/quran/presentation/downloaded_quran_reader_screen.dart';
+import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
 import 'package:athaar/features/quran_study/presentation/quran_study_screen.dart';
-import 'package:athaar/features/settings/presentation/settings_screen.dart';
+import 'package:athaar/features/reminders/presentation/local_reminders_screen.dart';
 import 'package:athaar/features/settings/presentation/about_screen.dart';
+import 'package:athaar/features/settings/presentation/settings_screen.dart';
+import 'package:athaar/features/sharing/presentation/ayah_share_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -65,6 +67,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
+        path: '/reminders',
+        name: 'reminders',
+        builder: (context, state) => const LocalRemindersScreen(),
+      ),
+      GoRoute(
         path: '/admin/notifications',
         name: 'admin-notifications',
         builder: (context, state) => const AdminNotificationsScreen(),
@@ -101,6 +108,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         name: 'settings',
         builder: (context, state) => const SettingsScreen(),
+        routes: [
+          GoRoute(
+            path: 'backup',
+            name: 'settings-backup',
+            builder: (context, state) => const BackupRestoreScreen(),
+          ),
+        ],
       ),
     ],
   );

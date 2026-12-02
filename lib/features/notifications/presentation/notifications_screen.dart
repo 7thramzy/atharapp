@@ -5,8 +5,10 @@ import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/core/notifications/athaar_push_notifications.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:athaar/features/reminders/data/local_reminders_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
@@ -17,21 +19,40 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 }
 
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
-  TimeOfDay _morning = const TimeOfDay(hour: 7, minute: 0);
-  TimeOfDay _evening = const TimeOfDay(hour: 18, minute: 0);
-  bool _morningEnabled = false;
-  bool _eveningEnabled = false;
+  List<LocalReminderConfig> _reminders = const [];
+  bool _loading = true;
   bool _adminBroadcastsEnabled = false;
   bool _pushReady = false;
   bool _busy = false;
   bool _permissionDenied = false;
   String? _message;
+  bool _isError = false;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadPreferences());
+    unawaited(_loadAll());
     unawaited(_initializePush());
+  }
+
+  Future<void> _loadAll() async {
+    await Future.wait([_loadPreferences(), _loadLocalReminders()]);
+    if (mounted) {
+      setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadLocalReminders() async {
+    try {
+      final list = await ref
+          .read(localRemindersRepositoryProvider)
+          .loadReminders();
+      if (mounted) {
+        setState(() => _reminders = list);
+      }
+    } catch (_) {
+      // Keep empty list fallback if metadata is unavailable.
+    }
   }
 
   Future<void> _initializePush() async {
@@ -56,17 +77,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
       final value = jsonDecode(raw) as Map<String, dynamic>;
       setState(() {
-        _morningEnabled = value['morningEnabled'] == true;
-        _eveningEnabled = value['eveningEnabled'] == true;
         _adminBroadcastsEnabled = value['adminBroadcastsEnabled'] == true;
-        _morning = TimeOfDay(
-          hour: (value['morningHour'] as int?) ?? 7,
-          minute: (value['morningMinute'] as int?) ?? 0,
-        );
-        _evening = TimeOfDay(
-          hour: (value['eveningHour'] as int?) ?? 18,
-          minute: (value['eveningMinute'] as int?) ?? 0,
-        );
       });
       if (_adminBroadcastsEnabled &&
           _pushReady &&
@@ -78,94 +89,56 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  Future<void> _chooseTime(bool morning) async {
-    final selected = await showTimePicker(
-      context: context,
-      initialTime: morning ? _morning : _evening,
-    );
-    if (selected == null || !mounted) {
-      return;
-    }
-    setState(() {
-      if (morning) {
-        _morning = selected;
-      } else {
-        _evening = selected;
-      }
-    });
-  }
-
   Future<void> _openAppSettings() async {
     final opened = await AthaarNotifications.openAppSettings();
     if (!opened && mounted) {
       setState(() {
-        _message = 'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
+        _isError = true;
+        _message =
+            'تعذر فتح إعدادات الجهاز تلقائياً. افتح إعدادات النظام لتفعيل الإشعارات.';
       });
     }
   }
 
-  Future<void> _apply() async {
+  Future<void> _applyBroadcastSettings() async {
     setState(() {
       _busy = true;
       _permissionDenied = false;
       _message = null;
+      _isError = false;
     });
     try {
-      final anyEnabled = _morningEnabled || _eveningEnabled;
-      // The OS permission is requested once during first launch. This
-      // screen only checks the existing permission and never prompts again.
-      final granted = anyEnabled
-          ? await AthaarNotifications.hasPermission()
-          : true;
-      if (!granted) {
-        setState(() {
-          _permissionDenied = true;
-          _message =
-              'لم يتم منح إذن الإشعارات. يمكنك تفعيله من إعدادات الجهاز.';
-        });
-        return;
+      // Remove any legacy pre-repository daily reminder IDs (4101/4102) to
+      // avoid duplicate notifications alongside LocalRemindersRepository.
+      await AthaarNotifications.cancel(4101);
+      await AthaarNotifications.cancel(4102);
+
+      Map<String, dynamic> preferences = <String, dynamic>{};
+      final existingRaw = await ref
+          .read(appDatabaseProvider)
+          .readMetadata('notifications.preferences.v1');
+      if (existingRaw != null && existingRaw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(existingRaw);
+          if (decoded is Map) {
+            preferences = Map<String, dynamic>.from(decoded);
+          }
+        } catch (_) {}
       }
-      if (_morningEnabled) {
-        await AthaarNotifications.scheduleDaily(
-          id: 4101,
-          title: 'وِرد الصباح من أثَر',
-          body: 'حان وقت وردك الصباحي. ابدأ بما تيسر.',
-          hour: _morning.hour,
-          minute: _morning.minute,
-        );
-      } else {
-        await AthaarNotifications.cancel(4101);
-      }
-      if (_eveningEnabled) {
-        await AthaarNotifications.scheduleDaily(
-          id: 4102,
-          title: 'وِرد المساء من أثَر',
-          body: 'خصص دقائق لورد المساء.',
-          hour: _evening.hour,
-          minute: _evening.minute,
-        );
-      } else {
-        await AthaarNotifications.cancel(4102);
-      }
+      preferences['adminBroadcastsEnabled'] = _adminBroadcastsEnabled;
       await ref
           .read(appDatabaseProvider)
           .saveMetadata(
             key: 'notifications.preferences.v1',
-            value: jsonEncode({
-              'morningEnabled': _morningEnabled,
-              'eveningEnabled': _eveningEnabled,
-              'morningHour': _morning.hour,
-              'morningMinute': _morning.minute,
-              'eveningHour': _evening.hour,
-              'eveningMinute': _evening.minute,
-              'adminBroadcastsEnabled': _adminBroadcastsEnabled,
-            }),
+            value: jsonEncode(preferences),
           );
 
-      String resultMessage = 'تم تحديث تذكيرات هذا الجهاز.';
+      var resultMessage = 'تم حفظ تفضيلات استقبال إعلانات الإدارة.';
+      var resultError = false;
       if (_adminBroadcastsEnabled) {
         if (!_pushReady) {
-          resultMessage = 'تم حفظ التذكيرات المحلية، وخدمة الإعلانات غير مهيأة لهذا الإصدار بعد.';
+          resultMessage =
+              'تم حفظ التفضيل، وخدمة الإعلانات السحابية غير مهيأة لهذا الإصدار بعد.';
         } else {
           final status =
               await AthaarPushNotifications.setBroadcastEnabledDetailed(true);
@@ -173,9 +146,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             if (mounted) {
               setState(() => _permissionDenied = true);
             }
-            resultMessage = 'تم حفظ التذكيرات المحلية، لكن إذن استقبال الإعلانات غير ممنوح في إعدادات الجهاز.';
+            resultMessage =
+                'إذن استقبال الإشعارات غير ممنوح في إعدادات الجهاز.';
+            resultError = true;
           } else if (status == PushBroadcastUpdateStatus.unavailable) {
-            resultMessage = 'تم حفظ التذكيرات المحلية، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
+            resultMessage =
+                'تم حفظ التفضيل، وتعذّرت مزامنة إشعارات الإدارة حالياً لعدم توفر الاتصال.';
           }
         }
       } else if (_pushReady) {
@@ -183,11 +159,17 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
 
       if (mounted) {
-        setState(() => _message = resultMessage);
+        setState(() {
+          _message = resultMessage;
+          _isError = resultError;
+        });
       }
     } catch (error) {
       if (mounted) {
-        setState(() => _message = 'تعذر إعداد التذكيرات: $error');
+        setState(() {
+          _isError = true;
+          _message = 'تعذر تحديث إعدادات الإشعارات: $error';
+        });
       }
     } finally {
       if (mounted) {
@@ -196,123 +178,93 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  Widget _reminderTile({
-    required String title,
-    required String subtitle,
-    required bool enabled,
-    required TimeOfDay time,
-    required VoidCallback onToggle,
-    required VoidCallback onTime,
-  }) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
+  Future<void> _openLocalReminders() async {
+    await context.push('/reminders');
+    await _loadLocalReminders();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enabledCount = _reminders.where((item) => item.enabled).length;
+    final reminderSummary = _loading
+        ? 'جارٍ التحقق من التذكيرات المحلية...'
+        : enabledCount == 0
+        ? 'لا توجد تذكيرات مفعّلة بعد — اضغط لتحديد الأوقات والأيام'
+        : 'مفعّل حالياً: $enabledCount من ${_reminders.length} تذكيرات';
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('الإشعارات والتذكيرات')),
+      body: AthaarPageBody(
+        maxWidth: 760,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
           children: [
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                title,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(subtitle),
-              value: enabled,
-              onChanged: (_) => onToggle(),
+            const AthaarSectionHeader(
+              title: 'تذكيرات الأذكار والورد على هذا الجهاز',
+              subtitle:
+                  'تعمل محلياً دون إنترنت مع تحديد الوقت وأيام الأسبوع وإعادة الجدولة.',
             ),
-            if (enabled)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  onPressed: onTime,
-                  icon: const Icon(Icons.schedule_rounded),
-                  label: Text(time.format(context)),
-                ),
+            AthaarActionTile(
+              key: const ValueKey('open_local_reminders_tile'),
+              icon: Icons.alarm_rounded,
+              title: 'إدارة التذكيرات المحلية للأذكار والورد',
+              subtitle: reminderSummary,
+              onTap: _openLocalReminders,
+            ),
+            const SizedBox(height: 16),
+            const Divider(),
+            const SizedBox(height: 8),
+            const AthaarSectionHeader(
+              title: 'إشعارات إدارة أثَر',
+              subtitle: 'اختيارية ومنفصلة عن تذكيراتك الشخصية.',
+            ),
+            SwitchListTile(
+              key: const ValueKey('admin_broadcasts_switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text('استقبال إعلانات وتنبيهات الإدارة'),
+              subtitle: Text(
+                _pushReady
+                    ? 'اختياري ويمكن إيقافه في أي وقت. تصل الإعلانات عند توفر الإنترنت.'
+                    : 'بانتظار ربط إعدادات مشروع Firebase بهذا التطبيق.',
               ),
+              value: _adminBroadcastsEnabled,
+              onChanged: _busy || !_pushReady
+                  ? null
+                  : (value) => setState(() => _adminBroadcastsEnabled = value),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              key: const ValueKey('save_notifications_button'),
+              onPressed: _busy ? null : _applyBroadcastSettings,
+              icon: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: const Text('حفظ إعدادات الإشعارات'),
+            ),
+            if (_message != null) ...[
+              const SizedBox(height: 12),
+              AthaarMessageCard(message: _message!, isError: _isError),
+            ],
+            if (_permissionDenied) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _busy ? null : _openAppSettings,
+                icon: const Icon(Icons.settings_outlined),
+                label: const Text('فتح إعدادات الإشعارات'),
+              ),
+            ],
+            const SizedBox(height: 12),
+            const Text(
+              'تُرسل الإدارة الإشعارات عبر خادم أثَر الآمن إلى الأجهزة التي وافقت على الاستقبال. تُدار الصلاحيات وسجل الإرسال على الخادم، ولا يحتوي التطبيق على مفاتيح إرسال إدارية.',
+              style: TextStyle(fontSize: 12),
+            ),
           ],
         ),
       ),
     );
   }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('الإشعارات والتذكيرات')),
-    body: AthaarPageBody(
-      maxWidth: 760,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const AthaarSectionHeader(
-            title: 'تذكيرات على هذا الجهاز',
-            subtitle: 'تعمل محلياً دون إنترنت. اختر الأوقات المناسبة لك.',
-          ),
-          const SizedBox(height: 12),
-          _reminderTile(
-            title: 'ورد الصباح',
-            subtitle: 'تذكير يومي ببدء ورد الصباح',
-            enabled: _morningEnabled,
-            time: _morning,
-            onToggle: () => setState(() => _morningEnabled = !_morningEnabled),
-            onTime: () => _chooseTime(true),
-          ),
-          _reminderTile(
-            title: 'ورد المساء',
-            subtitle: 'تذكير يومي بورد المساء',
-            enabled: _eveningEnabled,
-            time: _evening,
-            onToggle: () => setState(() => _eveningEnabled = !_eveningEnabled),
-            onTime: () => _chooseTime(false),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _busy ? null : _apply,
-            icon: _busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.save_outlined),
-            label: const Text('حفظ التذكيرات'),
-          ),
-          if (_message != null) ...[
-            const SizedBox(height: 12),
-            Text(_message!, textAlign: TextAlign.center),
-          ],
-          if (_permissionDenied) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _openAppSettings,
-              icon: const Icon(Icons.settings_outlined),
-              label: const Text('فتح إعدادات الإشعارات'),
-            ),
-          ],
-          const SizedBox(height: 24),
-          const Divider(),
-          const SizedBox(height: 8),
-          const AthaarSectionHeader(
-            title: 'إشعارات إدارة أثَر',
-            subtitle: 'اختيارية ومنفصلة عن تذكيراتك الشخصية.',
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('استقبال إعلانات وتنبيهات الإدارة'),
-            subtitle: Text(
-              _pushReady
-                  ? 'اختياري ويمكن إيقافه في أي وقت. لا يشمل تذكيراتك المحلية.'
-                  : 'بانتظار ربط إعدادات مشروع Firebase بهذا التطبيق.',
-            ),
-            value: _adminBroadcastsEnabled,
-            onChanged: _busy || !_pushReady
-                ? null
-                : (value) => setState(() => _adminBroadcastsEnabled = value),
-          ),
-          const Text(
-            'تُرسل الإدارة الإشعارات عبر خادم أثَر الآمن إلى الأجهزة التي وافقت على الاستقبال. تُدار الصلاحيات وسجل الإرسال على الخادم، ولا يحتوي التطبيق على مفاتيح إرسال إدارية.',
-            style: TextStyle(fontSize: 12),
-          ),
-        ],
-      ),
-    ),
-  );
 }
