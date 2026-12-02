@@ -76,7 +76,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _audioPlayer = ref.read(quranAudioPlayerProvider);
-    _offlineStore = OfflineRecitationStore();
+    _offlineStore = ref.read(offlineRecitationStoreProvider);
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
       (_) {},
       onError: (Object error, StackTrace _) {
@@ -104,7 +104,6 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     unawaited(_playbackEventSubscription?.cancel());
-    _offlineStore.close();
     super.dispose();
   }
 
