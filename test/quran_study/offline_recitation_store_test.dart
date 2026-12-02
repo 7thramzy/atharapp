@@ -40,7 +40,12 @@ void main() {
         );
         addTearDown(store.close);
 
-        final path = await store.downloadSurah(edition: 'ar.husary', surah: 1);
+        final progress = <(int, int?)>[];
+        final path = await store.downloadSurah(
+          edition: 'ar.husary',
+          surah: 1,
+          onProgress: (received, total) => progress.add((received, total)),
+        );
         final file = File(path);
 
         expect(await file.exists(), isTrue);
@@ -54,6 +59,9 @@ void main() {
           isTrue,
         );
         expect(await store.downloadedSurahs('ar.husary'), {1});
+        expect(await store.downloadedBytes('ar.husary'), 5);
+        expect(progress.last.$1, 5);
+        expect(progress.last.$2, 5);
       },
     );
 
@@ -487,6 +495,8 @@ void main() {
       ).writeAsBytes([1, 2]);
 
       expect(await store.downloadedEditions(), ['ar.alafasy', 'ar.minshawi']);
+      expect(await store.downloadedBytes('ar.minshawi'), 3);
+      expect(await store.downloadedBytes('ar.husary'), 0);
     });
 
     test(
