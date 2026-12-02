@@ -17,7 +17,7 @@ class ReadingPositions extends Table {
   IntColumn get surahNumber => integer().withDefault(const Constant(1))();
   IntColumn get ayahNumber => integer().withDefault(const Constant(1))();
   TextColumn get readingMode => text().withDefault(const Constant('surah'))();
-  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -25,7 +25,7 @@ class ReadingPositions extends Table {
 class AppMetadata extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
-  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
   @override
   Set<Column> get primaryKey => {key};
 }
