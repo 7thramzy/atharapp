@@ -1,3 +1,28 @@
+import 'dart:async';
+
+/// Cooperative cancellation token shared with the native store API.
+class OfflineRecitationDownloadCancellation {
+  final Completer<void> _cancelled = Completer<void>();
+
+  bool get isCancelled => _cancelled.isCompleted;
+  Future<void> get whenCancelled => _cancelled.future;
+
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+
+  void throwIfCancelled() {
+    if (isCancelled) throw const OfflineRecitationDownloadCancelled();
+  }
+}
+
+class OfflineRecitationDownloadCancelled implements Exception {
+  const OfflineRecitationDownloadCancelled();
+
+  @override
+  String toString() => 'The audio download was cancelled.';
+}
+
 /// Web fallback. Offline downloads are available on Android, iOS and desktop.
 class OfflineRecitationStore {
   bool get isSupported => false;
@@ -27,6 +52,7 @@ class OfflineRecitationStore {
     required String edition,
     required int surah,
     void Function(int receivedBytes, int? totalBytes)? onProgress,
+    OfflineRecitationDownloadCancellation? cancellation,
   }) async {
     throw UnsupportedError(
       'Offline recitation downloads are not available on this platform.',
