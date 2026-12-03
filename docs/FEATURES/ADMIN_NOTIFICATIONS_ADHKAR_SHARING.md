@@ -4,12 +4,11 @@ Tracking issue: https://github.com/7thramzy/atharapp/issues/38
 
 ## Product scope
 
-### Admin notifications
-- A protected admin surface with server-side role checks; no admin credentials or provider secrets in the client.
-- Draft, preview, immediate send, scheduled send, audience selection, delivery log, and failure reporting.
-- Categories: daily wird reminders, morning/evening reminders, product announcements, and administrative notices.
-- User controls for optional reminders, quiet hours, and local-time scheduling.
-- Use a trusted server integration for push delivery (FCM/APNs); request OS permission in context and never assume it is granted.
+### Admin announcements — offline-only delivery
+- No account, device token, recipient list, server campaign store, or remote push service is part of the first release.
+- Administrators publish reviewed announcements as versioned app content in `assets/content/announcements/announcements-v1.json`.
+- The app displays bundled announcements locally after the user installs the corresponding app/content update.
+- User-created reminders remain local OS notifications, with permission requested only in context.
 
 ### Offline adhkar and daily wird
 - Categories: morning, evening, after salah, sleep/waking, home, mosque, food, wudu, travel, distress, and Quranic/Prophetic supplications.
@@ -19,11 +18,11 @@ Tracking issue: https://github.com/7thramzy/atharapp/issues/38
 - Never infer a hadith grading or attribution. Preserve variant morning/evening wording as separate reviewed forms.
 - Dataset selection must be license-first. Retain required notices and review text against primary hadith references. Do not bundle third-party translations, audio, or editorial arrangement without separate rights clearance.
 
-### Dataset integration — OpenDua v0.0.4 (integrated; scholarly review remains open)
+### Dataset integration — OpenDua v0.0.4 (candidate only; not bundled)
 - Candidate source: https://opendua.org/v0.0.4/catalogue.json; published catalogue contains 267 entries across 132 chapters and includes Arabic, editorial translation/transliteration, source references, ordered recitation steps, and audio metadata.
 - OpenDua's independently authored English, transliteration, editorial metadata, and dataset structure are published under CC BY 4.0. Its licence explicitly does not claim ownership of the underlying Quranic, hadith, or supplication text.
 - Required attribution to preserve with the dataset: "OpenDua dataset v0.0.4 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts."
-- Integrated on `main`: the app downloads the version-pinned catalogue on first successful online launch, validates the version and expected entry count, imports Arabic recitation blocks into Drift, and then serves them offline. Each variation/dua is stored as a separate record with its own repeat count. All chapters are retained, including chapter 81; instruction and narration blocks are not mislabeled as adhkar. Entries remain `unreviewed` and `source_verified=false` until independent scholarly review. The exact catalogue checksum is still a release gate; the versioned immutable URL and HTTPS are used for the current import.
+- The former first-online-launch download was removed for the offline-only release. The currently bundled seed contains only Ayat al-Kursi and the three Quls for morning/evening; it is explicitly not a complete Sunnah adhkar collection. OpenDua remains a candidate only: acquire and fingerprint the exact catalogue, extend the local schema to preserve variations and ordered blocks, complete qualified Arabic/source review, and approve redistribution before bundling it.
 - Audio is separately licensed CC BY 4.0 with reciter credit, but audio inclusion is a separate decision and is not required for the initial offline text library.
 - Sources: https://opendua.hdfund.org/downloads/ ; https://opendua.hdfund.org/licence/data/ ; https://opendua.hdfund.org/methodology/ .
 
