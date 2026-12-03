@@ -81,3 +81,9 @@ However, static inspection of startup, reopen lifecycle, network handling, and D
 1. Add a default HTTP timeout (e.g. `const Duration(seconds: 12)`) in `QuranStudyRepository` so stalled networks fail cleanly into the existing per-card error UI.
 2. Consider caching the last-fetched QuranEnc translation catalogue and AlQuran Cloud reciter list in `app_metadata` or a dedicated Drift table so `QuranStudyScreen` can list downloaded reciters even when offline.
 3. Run `flutter test test/core/database/ test/offline/` in CI (Linux/macOS/Windows with Flutter SDK installed), as the local Windows audit environment did not have the `flutter` CLI installed.
+
+---
+
+## Superseding decision — 2026-12-04
+
+The previous audit describes the former Firebase Auth/Firestore/FCM implementation. It is superseded for the first public release by decision D-019: Android and iOS together, no accounts or anonymous identities, no Firestore user data, no FCM registration, no cloud sync, and no cloud backup. Local reminders remain on-device. Reviewed admin announcements are bundled as versioned app content. This historical audit must not be used as evidence that remote push remains an approved feature.
