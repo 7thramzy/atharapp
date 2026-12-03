@@ -135,3 +135,9 @@ No secret values exist in the repository. The workflows require the following ex
 3. **Unverified binary downloads in CI:** `web-build` downloads `sqlite3.wasm` and `drift_worker.js` without SHA-256 verification (unlike `web-preview`), and `windows-build` / `windows-production-release.yml` download `vc_redist.x64.exe` from `aka.ms` without hash verification.
 4. **Version & tag drift:** `publish-public-test-release.yml` hardcodes `0.2.1` / `v0.2.1-test` (and `gh release create` fails if the tag exists), while `pubspec.yaml` is `0.3.0+3` and `flutter-ci.yml` / `windows-production-release.yml` hardcode `0.3.0`.
 5. **Production workflows assume pre-staged Quran assets:** `android-production-release.yml` and `windows-production-release.yml` do not run `acquire-quran-source` or copy `tanzil-uthmani-v1.1.json` if it is not already committed on `main`.
+
+---
+
+## Release scope update — 2026-12-04
+
+D-019 supersedes earlier Firebase Auth/Firestore/FCM first-release assumptions. The target is simultaneous Android/iOS distribution with local-only user data. A successful CI build does not certify offline behavior or production readiness. Verify the exact-head dependency lock, generated native plugin registrants, offline first launch, local database persistence, local reminders, and explicit user-initiated content downloads before release. Physical-device tests and production signing remain separate mandatory gates.
