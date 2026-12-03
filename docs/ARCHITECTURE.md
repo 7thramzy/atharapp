@@ -10,7 +10,7 @@ Athaar is an independent Flutter mobile application for Android and iOS. The fir
 - **State and dependency composition:** Riverpod only.
 - **Navigation:** GoRouter.
 - **Local persistence:** Drift + SQLite, with sequential schema migrations; it is the only source of truth for user-owned data.
-- **Accounts and user-data backend:** none in the first release. No Firebase Auth, Firestore user records, Supabase, cloud profiles, or remote sync.
+- **Accounts and user-data backend:** none for ordinary users. No user/anonymous Firebase Auth identities, Firestore user profiles, Supabase, cloud profiles, or remote sync. Firebase Auth is reserved for provisioned administrators; FCM topic subscription is optional broadcast transport only.
 - **Development:** GitHub Codespaces and repository Dev Container.
 - **CI:** GitHub Actions.
 - **Signed mobile artifacts:** Codemagic or equivalent cloud build service after signing credentials are configured securely.
