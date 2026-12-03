@@ -1,28 +1,40 @@
-# Athaar offline announcement publishing
+# Athaar — administrator push notifications
 
 ## Delivery model
 
-The first public release targets Android and iOS together and intentionally has no user accounts, device registrations, cloud recipient database, or remote push delivery. A device that is offline cannot receive a newly authored remote message. The app therefore displays reviewed administrator announcements that are bundled with a versioned app/content update.
+Athaar keeps all personal reading, memorization, adhkar, notes, and progress data in Drift/SQLite on the user's device. Ordinary users do not create accounts and are never signed in anonymously.
 
-## Publish an announcement
+Live administrator broadcasts are restored through Firebase Cloud Messaging (FCM) topic delivery:
+- Users explicitly enable or disable administrator announcements in Notifications & Reminders settings.
+- Opted-in Android/iOS installations subscribe to the shared `athaar_admin_broadcasts` FCM topic.
+- No end-user Firebase Auth identity, Firestore profile, recipient directory, or per-device token record is created by Athaar.
+- Admins authenticate separately with provisioned Firebase Email/Password accounts and server-assigned custom claims.
+- The admin console creates campaigns in Firestore; a GitHub Actions worker sends queued or scheduled campaigns to the FCM topic.
+- FCM acceptance is not proof that every device received or read the notification. Devices offline at send time may not display it.
 
-1. Review the announcement text, source, audience, and publication date.
-2. Add an entry to `assets/content/announcements/announcements-v1.json`:
-   - `id`: stable unique identifier;
-   - `title`: short Arabic title;
-   - `body`: approved announcement body;
-   - `publishedAt`: ISO-8601 date.
-3. Keep `schemaVersion` at 1 unless the parser changes; increment `contentVersion` for each content publication.
-4. Run the announcement repository tests and the complete Flutter CI workflow.
-5. Include the updated asset in the next reviewed release. The announcement appears after the user installs that app/content update.
+## Admin workflow
 
-## Local reminders
+1. Provision a dedicated Firebase Auth account for each administrator; do not expose public registration.
+2. Assign the `admin` or `notification_manager` custom claim from a trusted operator environment using `functions/scripts/set-admin-claims.mjs`.
+3. Open Settings → إدارة إشعارات أثَر and sign in with the provisioned admin account.
+4. Create, preview, save, schedule, publish, cancel, and review campaigns.
+5. The worker polls every five minutes and processes up to five campaigns per run. Scheduling is best-effort and can be delayed.
 
-- Users create and manage their own adhkar/wird reminders in the app.
-- Reminder schedules and notification permissions are device-local.
-- Denying OS notification permission must not block reading or any other core feature.
-- No reminder history, device token, reading progress, or personal activity is uploaded.
+The current first-release UI sends broadcasts to all opted-in installations only. It does not offer individual-user targeting because Athaar does not maintain user identities or a recipient list.
 
-## Explicitly retired
+## User controls and local reminders
 
-The Firebase Auth/Firestore/FCM administration panel, anonymous sign-in, device-token registration, Firestore campaign collections, dispatch worker, and scheduled remote dispatcher were removed from the mobile release architecture by D-019. Do not reintroduce them without a new explicit product decision and privacy review.
+- Push announcements are optional and can be disabled at any time from notification settings.
+- Local adhkar/wird reminders remain independently scheduled on-device and work without internet.
+- Denying push permission must not block reading or other core features.
+- Push delivery requires internet and the Firebase/APNs platform configuration. It is not available while a device is offline.
+- FCM handles technical delivery tokens and topic membership. Athaar does not use them as an app account or link them to personal reading activity.
+
+## Security and operations
+
+- Firestore rules allow campaign reads/writes only to accounts with server-assigned admin roles.
+- No Firebase Admin SDK private key, FCM server key, or APNs private key is shipped in Flutter or committed to the repository.
+- GitHub Actions authenticates to Google Cloud through Workload Identity Federation using short-lived credentials.
+- The worker accepts only the `all_opted_in` audience and sends to the fixed FCM topic.
+- Keep notification text free of personal or sensitive user data.
+- Test opt-in/out, foreground display, background/terminated delivery, Android 13+ permission handling, and iOS APNs on physical devices.
