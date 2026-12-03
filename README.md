@@ -14,7 +14,7 @@
 | Local database | Drift + SQLite |
 | UI | Material 3, Athaar design tokens |
 | Languages | Arabic first, English next |
-| User data | Local-only Drift + SQLite; no accounts, cloud database, or sync |
+| User data | Local-only Drift + SQLite; no end-user accounts, cloud database, or sync. Optional FCM admin broadcasts use a shared topic |
 | Development | GitHub Codespaces |
 | CI | GitHub Actions |
 | Store builds | Codemagic or equivalent cloud build service (later) |
