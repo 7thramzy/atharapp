@@ -1,0 +1,94 @@
+name: TajweedFormer keyed build validation
+
+on:
+  push:
+    branches:
+      - agent/audio/43-tajweedformer-clean-port
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tajweedformer-keyed-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.0"
+
+jobs:
+  android-keyed-build:
+    name: Android ARM64 build with protected Quran Lab key
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Bootstrap Android project
+        run: bash tooling/bootstrap_mobile_platforms.sh
+
+      - name: Resolve dependencies and generate Drift code
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Format, analyze and test
+        run: |
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --fatal-infos
+          flutter test test/quran_study --reporter expanded --timeout 90s
+
+      - name: Build Android ARM64 with Quran Lab key
+        env:
+          QURANLAB_KEY: ${{ secrets.QURANLAB_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${QURANLAB_KEY:-}" ]]; then
+            echo "QURANLAB_KEY is not configured in repository Actions secrets." >&2
+            exit 1
+          fi
+          flutter build apk --debug --target-platform android-arm64 --dart-define="QURANLAB_KEY=${QURANLAB_KEY}"
+
+  ios-simulator-keyed-build:
+    name: iOS simulator build with Quran Lab key
+    runs-on: macos-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Bootstrap iOS project
+        run: bash tooling/bootstrap_mobile_platforms.sh
+
+      - name: Resolve dependencies and generate Drift code
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build iOS Simulator with Quran Lab key
+        env:
+          QURANLAB_KEY: ${{ secrets.QURANLAB_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${QURANLAB_KEY:-}" ]]; then
+            echo "QURANLAB_KEY is not configured in repository Actions secrets." >&2
+            exit 1
+          fi
+          flutter build ios --debug --no-codesign --dart-define="QURANLAB_KEY=${QURANLAB_KEY}"

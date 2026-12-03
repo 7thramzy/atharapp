@@ -1,19 +1,24 @@
-typedef TasmiDownloadProgress = void Function(int received, int? total);
+typedef TasmiDownloadProgress = void Function(int received, int total);
 
 class TasmiEngine {
-  Future<void> ensureModel({TasmiDownloadProgress? onProgress}) async {
-    throw UnsupportedError('التسميع التلقائي المحلي غير متاح على الويب.');
-  }
+  TasmiEngine({String? key});
+
+  bool get isConfigured => false;
+  bool get isReady => false;
 
   Future<void> initialize({TasmiDownloadProgress? onProgress}) async {
     throw UnsupportedError(
-      'التسميع التلقائي المحلي متاح على الأجهزة المدعومة فقط.',
+      'محرك TajweedFormer متاح في إصداري Android وiOS المدعومين فقط.',
     );
   }
 
-  Future<String> transcribeWav(String wavPath) async {
-    throw UnsupportedError('التسميع التلقائي المحلي غير متاح على الويب.');
+  Future<Stream<String>> listen() async {
+    throw UnsupportedError('التسميع غير متاح على هذه المنصة.');
   }
 
-  void close() {}
+  Future<String> finish() async => '';
+
+  Future<void> cancel() async {}
+
+  Future<void> close() async {}
 }
