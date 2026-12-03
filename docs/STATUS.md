@@ -1,15 +1,23 @@
 # Athaar project status
 
-**Last refreshed:** 2026-12-02  
+**Last refreshed:** 2026-12-04  
 **Main commit at refresh:** `482d318599fa97f1ad537e40e70b002daadc860b`  
 **Phase:** feature integration, exact-head CI, content-rights review, and physical-device acceptance.  
 **Release status:** test builds only; not a public/store release candidate.
 
 ## Product and architecture
 
-Athaar is an Arabic-first, offline-first Islamic reading and learning app. The local foundation uses Flutter 3.50, Riverpod, GoRouter, Material 3, and Drift/SQLite. Core Quran reading and personal data must remain usable without an account or network. Supabase/cloud sync remains deferred until the local data lifecycle and privacy model are stable.
+Athaar is an Arabic-first, offline-first Islamic reading and learning app. The local foundation uses Flutter 3.50, Riverpod, GoRouter, Material 3, and Drift/SQLite. The owner has now selected a stricter first-release scope: Android and iOS together, no user accounts, no cloud user-data storage, no cloud backup, and no cross-device sync. Drift/SQLite remains the sole source of truth. Optional reference downloads may be user-initiated and cached locally, but core workflows must function without a network.
 
 The approved maximum-offline first-release plan is documented in `docs/OFFLINE_FIRST_RELEASE_PLAN.md`. The approved product audit and execution plan is in `docs/engineering/APPROVED_PRODUCT_AUDIT_AND_EXECUTION_PLAN.md`. UX and component-driven design guidance is in `docs/PRODUCT_UX_AND_ENGAGEMENT_ROADMAP_AR.md`.
+
+## Newly approved release constraints (implementation in progress)
+
+- Android and iOS launch together; neither platform is deferred.
+- No accounts (including anonymous identities), remote user profiles, cloud data store, sync, or cloud backup.
+- Local reminders stay on-device. Admin announcements for the first release must be included in reviewed, versioned content/app updates; remote push delivery is out of scope under the no-account/offline data decision.
+- Existing Firebase Auth/Firestore/FCM app wiring is now a migration target. It is not considered compliant until removed or isolated from the mobile app and verified by tests.
+- Optional online reference/audio downloads must be user-initiated, clearly disclosed, cached locally, and never upload personal activity.
 
 ## Completed and merged on main
 
