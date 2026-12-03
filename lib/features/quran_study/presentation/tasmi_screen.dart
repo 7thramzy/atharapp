@@ -238,203 +238,105 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    '${widget.surahName} · ${widget.surahNumber}',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _tasmiText(
-                      context,
-                      'حدّد الآيات التي ستسمّعها من حفظك.',
-                      'Choose the ayahs you will recite from memory.',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    initialValue: _startAyah,
-                    decoration: InputDecoration(
-                      labelText: _tasmiText(context, 'من الآية', 'From ayah'),
-                    ),
-                    items: List.generate(
-                      count,
-                      (index) => DropdownMenuItem(
-                        value: index + 1,
-                        child: Text('${index + 1}'),
-                      ),
-                    ),
-                    onChanged: !canSelect
-                        ? null
-                        : (value) => setState(() {
-                            _startAyah = value;
-                            if (value != null &&
-                                (_endAyah == null || _endAyah! < value)) {
-                              _endAyah = value;
-                            }
-                          }),
-                  ),
-                  const SizedBox(height: 10),
-                  DropdownButtonFormField<int>(
-                    initialValue: _endAyah,
-                    decoration: InputDecoration(
-                      labelText: _tasmiText(context, 'إلى الآية', 'To ayah'),
-                    ),
-                    items: List.generate(count - (_startAyah ?? 1) + 1, (
-                      index,
-                    ) {
-                      final value = (_startAyah ?? 1) + index;
-                      return DropdownMenuItem(
-                        value: value,
-                        child: Text('$value'),
-                      );
-                    }),
-                    onChanged: !canSelect
-                        ? null
-                        : (value) => setState(() => _endAyah = value),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        setState(() => _showTargetText = !_showTargetText),
-                    icon: Icon(
-                      _showTargetText ? Icons.visibility_off : Icons.visibility,
-                    ),
-                    label: Text(
-                      _showTargetText
-                          ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
-                          : _tasmiText(
-                              context,
-                              'إظهار النص للمراجعة',
-                              'Reveal passage for review',
-                            ),
-                    ),
-                  ),
-                  if (_showTargetText)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     Text(
-                      _expectedText,
-                      textDirection: TextDirection.rtl,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(height: 2),
-                    )
-                  else
+                      '${widget.surahName} · ${widget.surahNumber}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       _tasmiText(
                         context,
-                        'النص مخفي حتى تتمكن من التسميع من حفظك.',
-                        'The passage is hidden so you can recite from memory.',
+                        'حدّد الآيات التي ستسمّعها من حفظك.',
+                        'Choose the ayahs you will recite from memory.',
                       ),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
                     ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _tasmiText(
-                      context,
-                      'محرك TajweedFormer V4',
-                      'TajweedFormer V4 engine',
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<int>(
+                      initialValue: _startAyah,
+                      decoration: InputDecoration(
+                        labelText: _tasmiText(context, 'من الآية', 'From ayah'),
+                      ),
+                      items: List.generate(
+                        count,
+                        (index) => DropdownMenuItem(
+                          value: index + 1,
+                          child: Text('${index + 1}'),
+                        ),
+                      ),
+                      onChanged: !canSelect
+                          ? null
+                          : (value) => setState(() {
+                              _startAyah = value;
+                              if (value != null &&
+                                  (_endAyah == null || _endAyah! < value)) {
+                                _endAyah = value;
+                              }
+                            }),
                     ),
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    !_engine.isConfigured
-                        ? _tasmiText(
-                            context,
-                            'يلزم إعداد مفتاح Quran Lab في إعدادات البناء لتفعيل المحرك.',
-                            'Configure the Quran Lab app key in build settings to enable the engine.',
-                          )
-                        : _ready
-                        ? _tasmiText(
-                            context,
-                            'تم تجهيز النموذج. يعمل على الجهاز دون اتصال بعد التنزيل الأول، وقد يحتاج الاتصال لتجديد الترخيص.',
-                            'Model ready. It runs on-device offline after the first download; a connection may be needed to refresh its lease.',
-                          )
-                        : _tasmiText(
-                            context,
-                            'التنزيل الأول يحتاج اتصالاً بالإنترنت: نحو 56.5 ميغابايت (قرابة 73.8 ميغابايت على الجهاز).',
-                            'First download requires internet: about 56.5 MB (around 73.8 MB on disk).',
-                          ),
-                  ),
-                  if (_preparing) ...[
                     const SizedBox(height: 10),
-                    LinearProgressIndicator(value: _downloadProgress),
-                  ],
-                  if (_engine.isConfigured) ...[
-                    const SizedBox(height: 10),
+                    DropdownButtonFormField<int>(
+                      initialValue: _endAyah,
+                      decoration: InputDecoration(
+                        labelText: _tasmiText(context, 'إلى الآية', 'To ayah'),
+                      ),
+                      items: List.generate(count - (_startAyah ?? 1) + 1, (
+                        index,
+                      ) {
+                        final value = (_startAyah ?? 1) + index;
+                        return DropdownMenuItem(
+                          value: value,
+                          child: Text('$value'),
+                        );
+                      }),
+                      onChanged: !canSelect
+                          ? null
+                          : (value) => setState(() => _endAyah = value),
+                    ),
+                    const SizedBox(height: 12),
                     OutlinedButton.icon(
-                      onPressed: _preparing || _ready ? null : _prepareEngine,
-                      icon: const Icon(Icons.download_for_offline_outlined),
+                      onPressed: () =>
+                          setState(() => _showTargetText = !_showTargetText),
+                      icon: Icon(
+                        _showTargetText ? Icons.visibility_off : Icons.visibility,
+                      ),
                       label: Text(
-                        _preparing
-                            ? _tasmiText(
-                                context,
-                                'جارٍ تجهيز المحرك…',
-                                'Preparing engine…',
-                              )
-                            : _ready
-                            ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
+                        _showTargetText
+                            ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
                             : _tasmiText(
                                 context,
-                                'تنزيل وتجهيز المحرك',
-                                'Download and prepare engine',
+                                'إظهار النص للمراجعة',
+                                'Reveal passage for review',
                               ),
                       ),
                     ),
+                    if (_showTargetText)
+                      Text(
+                        _expectedText,
+                        textDirection: TextDirection.rtl,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(height: 2),
+                      )
+                    else
+                      Text(
+                        _tasmiText(
+                          context,
+                          'النص مخفي حتى تتمكن من التسميع من حفظك.',
+                          'The passage is hidden so you can recite from memory.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: !_ready || _recognizing || _startAyah == null
-                ? null
-                : (_recording ? _finishRecitation : _startRecitation),
-            icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
-            label: Text(
-              _recording
-                  ? _tasmiText(context, 'إيقاف التسميع', 'Stop recitation')
-                  : _recognizing
-                  ? _tasmiText(
-                      context,
-                      'جارٍ إنهاء الجلسة…',
-                      'Finishing session…',
-                    )
-                  : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
-            ),
-          ),
-          if (_recording) ...[
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _cancelRecitation,
-              icon: const Icon(Icons.close),
-              label: Text(
-                _tasmiText(context, 'إلغاء الجلسة', 'Cancel session'),
-              ),
-            ),
-          ],
-          if (_recognizing) ...[
-            const SizedBox(height: 12),
-            const LinearProgressIndicator(),
-          ],
-          if (_heardText.isNotEmpty) ...[
             const SizedBox(height: 12),
             Card(
               child: Padding(
@@ -445,43 +347,141 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     Text(
                       _tasmiText(
                         context,
-                        'الرموز الصوتية التي تعرّف عليها المحرك',
-                        'Sound tokens recognized by the engine',
+                        'محرك TajweedFormer V4',
+                        'TajweedFormer V4 engine',
                       ),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 8),
-                    SelectableText(
-                      _heardText,
-                      textDirection: TextDirection.ltr,
-                      textAlign: TextAlign.left,
-                      style: Theme.of(context).textTheme.bodyLarge
-                          ?.copyWith(height: 1.8),
+                    const SizedBox(height: 6),
+                    Text(
+                      !_engine.isConfigured
+                          ? _tasmiText(
+                              context,
+                              'يلزم إعداد مفتاح Quran Lab في إعدادات البناء لتفعيل المحرك.',
+                              'Configure the Quran Lab app key in build settings to enable the engine.',
+                            )
+                          : _ready
+                          ? _tasmiText(
+                              context,
+                              'تم تجهيز النموذج. يعمل على الجهاز دون اتصال بعد التنزيل الأول، وقد يحتاج الاتصال لتجديد الترخيص.',
+                              'Model ready. It runs on-device offline after the first download; a connection may be needed to refresh its lease.',
+                            )
+                          : _tasmiText(
+                              context,
+                              'التنزيل الأول يحتاج اتصالاً بالإنترنت: نحو 56.5 ميغابايت (قرابة 73.8 ميغابايت على الجهاز).',
+                              'First download requires internet: about 56.5 MB (around 73.8 MB on disk).',
+                            ),
                     ),
+                    if (_preparing) ...[
+                      const SizedBox(height: 10),
+                      LinearProgressIndicator(value: _downloadProgress),
+                    ],
+                    if (_engine.isConfigured) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _preparing || _ready ? null : _prepareEngine,
+                        icon: const Icon(Icons.download_for_offline_outlined),
+                        label: Text(
+                          _preparing
+                              ? _tasmiText(
+                                  context,
+                                  'جارٍ تجهيز المحرك…',
+                                  'Preparing engine…',
+                                )
+                              : _ready
+                              ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
+                              : _tasmiText(
+                                  context,
+                                  'تنزيل وتجهيز المحرك',
+                                  'Download and prepare engine',
+                                ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
             ),
-          ],
-          if (_error != null) ...[
             const SizedBox(height: 12),
-            Card(
-              color: Theme.of(context).colorScheme.errorContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(_error!),
+            FilledButton.icon(
+              onPressed: !_ready || _recognizing || _startAyah == null
+                  ? null
+                  : (_recording ? _finishRecitation : _startRecitation),
+              icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
+              label: Text(
+                _recording
+                    ? _tasmiText(context, 'إيقاف التسميع', 'Stop recitation')
+                    : _recognizing
+                    ? _tasmiText(
+                        context,
+                        'جارٍ إنهاء الجلسة…',
+                        'Finishing session…',
+                      )
+                    : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
               ),
             ),
-          ],
-          const SizedBox(height: 12),
-          Text(
-            _tasmiText(
-              context,
-              'يعرض أثَر الرموز الصوتية كما أعادها المحرك؛ وهي ليست كتابة المصحف ولا نصاً مضبوطاً للآية. لا يصدر التطبيق حكماً على صحة التلاوة أو التجويد ولا يقارن هذه الرموز بالآية في هذا الإصدار. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. يعالج الصوت على الجهاز، ولا يُشارك إلا إذا وافقت صراحةً في نافذة Quran Lab. تُرسل إحصاءات استخدام وأخطاء مجهولة إلى Quran Lab.',
-              'Athaar displays only the sound tokens returned by the engine; they are not Mushaf text or a normalized ayah transcript. The app does not judge recitation or tajweed and does not compare these tokens with the ayah in this release. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed on-device and is shared only if you explicitly consent in Quran Lab’s sheet. Anonymous usage and error telemetry is sent to Quran Lab.',
+            if (_recording) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _cancelRecitation,
+                icon: const Icon(Icons.close),
+                label: Text(
+                  _tasmiText(context, 'إلغاء الجلسة', 'Cancel session'),
+                ),
+              ),
+            ],
+            if (_recognizing) ...[
+              const SizedBox(height: 12),
+              const LinearProgressIndicator(),
+            ],
+            if (_heardText.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _tasmiText(
+                          context,
+                          'الرموز الصوتية التي تعرّف عليها المحرك',
+                          'Sound tokens recognized by the engine',
+                        ),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      SelectableText(
+                        _heardText,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(height: 1.8),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Card(
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(_error!),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Text(
+              _tasmiText(
+                context,
+                'يعرض أثَر الرموز الصوتية كما أعادها المحرك؛ وهي ليست كتابة المصحف ولا نصاً مضبوطاً للآية. لا يصدر التطبيق حكماً على صحة التلاوة أو التجويد ولا يقارن هذه الرموز بالآية في هذا الإصدار. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. يعالج الصوت على الجهاز، ولا يُشارك إلا إذا وافقت صراحةً في نافذة Quran Lab. تُرسل إحصاءات استخدام وأخطاء مجهولة إلى Quran Lab.',
+                'Athaar displays only the sound tokens returned by the engine; they are not Mushaf text or a normalized ayah transcript. The app does not judge recitation or tajweed and does not compare these tokens with the ayah in this release. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed on-device and is shared only if you explicitly consent in Quran Lab’s sheet. Anonymous usage and error telemetry is sent to Quran Lab.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
             ),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
           ],
         ),
       ),
