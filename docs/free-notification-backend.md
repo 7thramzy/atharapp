@@ -2,8 +2,8 @@
 
 ## البنية
 
-- Firebase Authentication: هوية مجهولة بعد موافقة المستخدم، وحسابات بريد/كلمة مرور للإدارة.
-- Cloud Firestore: تفضيلات المستخدمين، رموز الأجهزة، وطابور حملات الإشعارات.
+- Firebase Authentication: حسابات بريد/كلمة مرور مخصصة للإدارة فقط؛ لا توجد هوية أو حساب للمستخدم العادي.
+- Cloud Firestore: طابور حملات الإشعارات فقط؛ لا تُخزّن فيه تفضيلات المستخدمين أو رموز أجهزتهم.
 - Firebase Cloud Messaging: نقل الإشعارات.
 - GitHub Actions: عامل إرسال يعمل كل خمس دقائق، مع تشغيل يدوي عند الحاجة.
 - Google Workload Identity Federation: مصادقة قصيرة العمر من GitHub إلى Google Cloud دون تنزيل مفتاح خدمة.
@@ -64,7 +64,7 @@ Settings → Secrets and variables → Actions → New repository secret.
 ## إعداد Firebase
 
 1. اترك المشروع qrcode-4be6b على Spark.
-2. فعّل Authentication: Anonymous وEmail/Password.
+2. فعّل Authentication: Email/Password لحسابات الإدارة فقط. لا تفعّل Anonymous.
 3. استخدم قاعدة Firestore الحالية (default)، ولا تنشئ قاعدة ثانية.
 4. انشر firestore.rules وfirestore.indexes.json من بيئة موثوقة عبر Firebase CLI بعد مراجعتها.
 5. جهّز APNs في إعدادات Firebase قبل اختبار إشعارات iOS.
@@ -72,17 +72,17 @@ Settings → Secrets and variables → Actions → New repository secret.
 
 ## طريقة العمل
 
-- بعد موافقة المستخدم، يسجّل التطبيق دخولاً مجهولاً ويخزن تفضيله ورمز FCM في Firestore تحت UID الخاص به.
-- لوحة الإدارة تتحقق من custom claims، ثم تضيف حملة إلى notificationCampaigns.
+- عند موافقة المستخدم على استقبال الإعلانات، يشترك التطبيق في موضوع FCM `athaar_admin_broadcasts` دون تسجيل دخول أو إنشاء UID.
+- لوحة الإدارة تتحقق من custom claims لحساب إداري منفصل، ثم تضيف حملة بث إلى notificationCampaigns.
 - لا يستطيع العميل تعديل حملة بعد إنشائها.
 - عامل GitHub Actions يلتقط الحملات queued ويرسلها إلى FCM باستخدام صلاحيات Google IAM قصيرة العمر.
-- يرسل العامل دفعات حتى 500 جهاز، ويوقف الحملة إذا تجاوز الجمهور 10,000 جهاز، ويحذف الرموز التي يثبت FCM أنها غير صالحة.
+- يرسل العامل رسالة واحدة إلى موضوع FCM؛ لا يحتفظ التطبيق بقائمة مستلمين ولا يطابق رموزاً بأشخاص.
 - حالة FCM accepted تعني أن FCM قبل طلب الإرسال فقط، ولا تثبت وصول الإشعار أو قراءته.
 - الجدولة كل خمس دقائق تقريبية وقد تتأخر؛ استخدم تشغيل Workflow يدوياً للحملات العاجلة بعد تسجيلها.
 
 ## الأمان والقيود
 
-- قواعد Firestore تمنع قراءة رموز الأجهزة من العملاء، وتقيّد إنشاء الحملات بحسابات تحمل أدوار الإدارة.
+- قواعد Firestore تقيّد قراءة وإنشاء الحملات بحسابات تحمل أدوار الإدارة؛ لا توجد مجموعات رموز أجهزة أو ملفات مستخدمين.
 - لا توجد مفاتيح Admin SDK أو FCM داخل Flutter أو GitHub.
 - صلاحيات حساب العامل محصورة في Firestore وFCM.
 - لا ترسل بيانات شخصية أو حساسة داخل نصوص الإشعارات.
