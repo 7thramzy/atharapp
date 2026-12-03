@@ -13,7 +13,7 @@ enum PushBroadcastUpdateStatus {
   unavailable,
 }
 
-/// FCM topic subscription for anonymous app installations.
+/// FCM topic subscription for unauthenticated app installations.
 /// No Firebase Auth identity, Firestore user profile, or device-token record
 /// is created for ordinary app users.
 class AthaarPushNotifications {
