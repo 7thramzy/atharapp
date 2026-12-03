@@ -9,21 +9,21 @@ Athaar is an independent Flutter mobile application for Android and iOS. The fir
 - **Presentation:** Flutter + Material 3, Arabic-first RTL, responsive mobile layout.
 - **State and dependency composition:** Riverpod only.
 - **Navigation:** GoRouter.
-- **Local persistence:** Drift + SQLite, with sequential schema migrations.
-- **Backend:** deliberately deferred. No Supabase or Laravel dependency in the foundation/MVP.
+- **Local persistence:** Drift + SQLite, with sequential schema migrations; it is the only source of truth for user-owned data.
+- **Accounts and user-data backend:** none in the first release. No Firebase Auth, Firestore user records, Supabase, cloud profiles, or remote sync.
 - **Development:** GitHub Codespaces and repository Dev Container.
 - **CI:** GitHub Actions.
 - **Signed mobile artifacts:** Codemagic or equivalent cloud build service after signing credentials are configured securely.
 
 ## Offline-first principles
 
-1. Core reading and personal progress are available with no account and no network connection.
+1. Core reading and personal progress are available after a fresh install with no account and no network connection.
 2. Screens read through repositories backed by Drift.
 3. Quran reference content is immutable and versioned separately from user-owned records.
 4. User-owned data uses stable UUIDs and explicit transactions.
 5. Local reminders are scheduled on-device.
 6. Core functionality must not depend on Firebase/Supabase or a remote API.
-7. Future sync is introduced only after the local data model and privacy design are stable.
+7. Cross-device sync is excluded from the first release; any future change requires a new explicit product decision and migration plan.
 8. Payments, if introduced later, always require server confirmation; an offline action must never appear as a successful donation.
 
 ## Source/data architecture
@@ -76,9 +76,9 @@ Do not create empty feature folders for the entire product vision in the first c
 - Add migrations and migration tests for every schema change.
 - Do not add duplicate data persistence through SharedPreferences for domain data. SharedPreferences may hold non-critical platform preferences only if the domain model explicitly permits it.
 
-## Future sync boundary
+## No-account / no-sync boundary
 
-The first MVP does not connect to a backend. Later sync must define:
+The first public release does not connect user-owned data to a backend. There is no account, anonymous identity, cloud backup, remote user profile, or cross-device sync. Local backup/export and restore are user-initiated file operations. Any future proposal to add sync must first receive a new explicit product decision and must define:
 
 - Stable identity and ownership for every synchronized record.
 - Outbox/idempotency contract.
