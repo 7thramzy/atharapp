@@ -4,7 +4,6 @@ import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/notifications/athaar_notifications.dart';
 import 'package:athaar/features/notifications/data/bundled_announcements_repository.dart';
 import 'package:athaar/features/reminders/data/local_reminders_repository.dart';
-import 'package:athaar/core/database/database_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
