@@ -5,7 +5,7 @@ Tracking issue: https://github.com/7thramzy/atharapp/issues/38
 ## Product scope
 
 ### Admin announcements — offline-only delivery
-- No account, device token, recipient list, server campaign store, or remote push service is part of the first release.
+- No ordinary-user account, per-device Firestore token record, or recipient list. Optional FCM topic broadcasts and an admin-only campaign store are part of the release.
 - Administrators publish reviewed announcements as versioned app content in `assets/content/announcements/announcements-v1.json`.
 - The app displays bundled announcements locally after the user installs the corresponding app/content update.
 - User-created reminders remain local OS notifications, with permission requested only in context.
@@ -46,7 +46,7 @@ Tracking issue: https://github.com/7thramzy/atharapp/issues/38
 2. Keep the OpenDua v0.0.4 integration version-pinned; add a verified SHA-256, review Arabic and references against primary sources, and preserve the CC BY 4.0 attribution.
 3. Complete local-first adhkar search/favorites/progress, and verify the first online import plus subsequent offline use on physical devices.
 4. Implement share-card rendering and export for ayah/translation/tafsir and achievement variants.
-5. Implement secure admin notification backend and user notification preferences; add client UI only after a trusted server path exists.
+5. Implement secure admin-only campaign management and opt-in FCM topic subscription; never create anonymous end-user identities.
 6. Add points ledger and event deduplication; keep scoring rules transparent and versioned.
 7. Run unit, integration, RTL/visual regression, offline, permission, and device tests.
 
