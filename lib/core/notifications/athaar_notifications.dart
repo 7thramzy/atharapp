@@ -192,6 +192,38 @@ class AthaarNotifications {
         TargetPlatform.macOS,
       ].contains(defaultTargetPlatform);
 
+  /// Displays a foreground administrator broadcast using its own channel.
+  static Future<void> showAdminBroadcast({
+    required String title,
+    required String body,
+  }) async {
+    if (kIsWeb ||
+        ![
+          TargetPlatform.android,
+          TargetPlatform.iOS,
+        ].contains(defaultTargetPlatform)) {
+      return;
+    }
+    await initialize();
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'athaar_announcements',
+        'إعلانات وتنبيهات أثَر',
+        channelDescription: 'الإعلانات والتنبيهات المرسلة من إدارة أثَر',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: DarwinNotificationDetails(),
+    );
+    final id = DateTime.now().microsecondsSinceEpoch.remainder(0x7fffffff);
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: details,
+    );
+  }
+
   static Future<void> scheduleDaily({
     required int id,
     required String title,
