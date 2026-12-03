@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -211,7 +212,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
           ),
         ),
-        body: const Center(child: CircularProgressIndicator()),
+        body: const AthaarLoadingState(),
       );
     }
 
@@ -223,9 +224,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+      body: AthaarPageBody(
+        maxWidth: 760,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -470,7 +473,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             ),
             style: Theme.of(context).textTheme.bodySmall,
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
