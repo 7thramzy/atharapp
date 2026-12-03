@@ -177,7 +177,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         throw StateError('لم يتم التقاط تلاوة واضحة؛ لم تُسجّل الجلسة كنشاط.');
       }
 
-      // Keep session history/points even though SDK tokens are not Quran text.
+      // Preserve session history; SDK sound tokens are not Quran text.
       if (_startAyah != null && _endAyah != null) {
         await ref
             .read(athaarFeatureStoreProvider)
