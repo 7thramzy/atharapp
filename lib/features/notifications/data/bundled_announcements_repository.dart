@@ -40,8 +40,7 @@ class BundledAnnouncementsRepository {
     Future<String> Function(String path)? loadAsset,
   }) : _loadAsset = loadAsset ?? rootBundle.loadString;
 
-  static const assetPath =
-      'assets/content/announcements/announcements-v1.json';
+  static const assetPath = 'assets/content/announcements/announcements-v1.json';
 
   final Future<String> Function(String path) _loadAsset;
 
@@ -59,9 +58,7 @@ class BundledAnnouncementsRepository {
           if (entry is! Map) {
             throw const FormatException('Invalid announcement entry.');
           }
-          return AdminAnnouncement.fromJson(
-            Map<String, dynamic>.from(entry),
-          );
+          return AdminAnnouncement.fromJson(Map<String, dynamic>.from(entry));
         })
         .toList(growable: false);
     final ids = announcements.map((item) => item.id).toSet();

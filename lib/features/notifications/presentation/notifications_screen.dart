@@ -84,8 +84,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final reminderSummary = _loading
         ? 'جارٍ تحميل التذكيرات...'
         : enabledCount == 0
-            ? 'لا توجد تذكيرات مفعّلة بعد — حدّد الأوقات والأيام'
-            : 'مفعّل حالياً: $enabledCount من ${_reminders.length} تذكيرات';
+        ? 'لا توجد تذكيرات مفعّلة بعد — حدّد الأوقات والأيام'
+        : 'مفعّل حالياً: $enabledCount من ${_reminders.length} تذكيرات';
 
     return Scaffold(
       appBar: AppBar(title: const Text('الإشعارات والتذكيرات')),
@@ -115,7 +115,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
               title: const Text('إذن إشعارات الجهاز'),
               subtitle: Text(
-                _permissionGranted ? 'مسموح' : 'يُطلب الإذن عند تفعيل التذكيرات',
+                _permissionGranted
+                    ? 'مسموح'
+                    : 'يُطلب الإذن عند تفعيل التذكيرات',
               ),
               trailing: FilledButton.tonal(
                 onPressed: _busy || _permissionGranted
@@ -131,8 +133,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             const Divider(height: 28),
             const AthaarSectionHeader(
               title: 'إعلانات أثَر',
-              subtitle:
-                  'تُراجع الإعلانات وتُضمّن في تحديثات محتوى التطبيق؛ لا يوجد تتبع للأجهزة أو بث سحابي.',
+              subtitle: 'تُراجع الإعلانات وتُضمّن في تحديثات محتوى التطبيق؛ لا يوجد تتبع للأجهزة أو بث سحابي.',
             ),
             if (_loading)
               const Center(child: CircularProgressIndicator())
