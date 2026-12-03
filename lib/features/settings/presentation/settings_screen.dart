@@ -141,6 +141,12 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => context.push('/settings/backup'),
             ),
             AthaarActionTile(
+              icon: Icons.admin_panel_settings_outlined,
+              title: 'إدارة إشعارات أثَر',
+              subtitle: 'دخول مخصص لفريق الإدارة لإرسال التنبيهات',
+              onTap: () => context.push('/admin/notifications'),
+            ),
+            AthaarActionTile(
               icon: Icons.verified_user_outlined,
               title: 'الخصوصية والأمان',
               onTap: () => _showInfo(
