@@ -49,9 +49,9 @@ The mobile app currently supports broadcast-only campaigns. No individual-user t
 
 The admin notification entry is hidden in Settings unless the current signed-in, non-anonymous Firebase user has the admin or notification_manager custom claim. The admin route also validates claims after login. The client-side role check only controls the interface. Firestore rules enforce roles on every campaign read/create.
 
-## First-launch permission and delivery
+## Permission and delivery
 
-On the first app launch, Athaar requests OS notification permission after the initial screen is rendered. If permission is granted and the user enables admin announcements in notification settings, the app subscribes to the shared FCM topic `athaar_admin_broadcasts`. It does not create an Auth identity or write a token or user record to Firestore. If permission is denied, no token is registered; the app records that the first-launch prompt was handled and does not repeatedly prompt on later launches. Users can opt in or out from the Athaar notification settings screen. Opt-out unsubscribes the installation from the FCM topic. Local morning/evening reminders remain separately controlled by the user.
+The app does not request push permission automatically at startup. Users opt in from Settings → Notifications & Reminders. Enabling asks the operating system for permission and subscribes the installation to the shared FCM topic `athaar_admin_broadcasts`. It does not create an Auth identity or write a token or user record to Firestore. Users can opt out from the same screen; the app unsubscribes the installation from the topic. Local morning/evening reminders remain separately controlled by the user.
 
 The worker sends one topic message per campaign. FCM acceptance does not prove delivery or reading on each device; offline devices may miss the broadcast.
 
