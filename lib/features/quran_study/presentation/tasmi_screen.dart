@@ -179,11 +179,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
       // Keep session history/points even though SDK tokens are not Quran text.
       if (_startAyah != null && _endAyah != null) {
-        await ref.read(athaarFeatureStoreProvider).recordTasmiSession(
-          surah: widget.surahNumber,
-          startAyah: _startAyah!,
-          endAyah: _endAyah!,
-        );
+        await ref
+            .read(athaarFeatureStoreProvider)
+            .recordTasmiSession(
+              surah: widget.surahNumber,
+              startAyah: _startAyah!,
+              endAyah: _endAyah!,
+            );
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -303,7 +305,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       onPressed: () =>
                           setState(() => _showTargetText = !_showTargetText),
                       icon: Icon(
-                        _showTargetText ? Icons.visibility_off : Icons.visibility,
+                        _showTargetText
+                  ? Icons.visibility_off
+                  : Icons.visibility,
                       ),
                       label: Text(
                         _showTargetText
@@ -389,7 +393,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                                   'Preparing engine…',
                                 )
                               : _ready
-                              ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
+                              ? _tasmiText(
+                                context,
+                                'المحرك جاهز',
+                                'Engine ready',
+                              )
                               : _tasmiText(
                                   context,
                                   'تنزيل وتجهيز المحرك',
