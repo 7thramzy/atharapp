@@ -64,6 +64,14 @@ class AthaarNotifications {
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >();
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'athaar_reminders',
+        'تذكيرات أثَر',
+        description: 'تذكيرات القراءة والأذكار التي يحددها المستخدم',
+        importance: Importance.defaultImportance,
+      ),
+    );
     _initialized = true;
   }
 
