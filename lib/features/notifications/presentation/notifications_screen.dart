@@ -35,13 +35,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       final results = await Future.wait([
         ref.read(localRemindersRepositoryProvider).loadReminders(),
         BundledAnnouncementsRepository().load(),
-        AthaarNotifications.hasPermission(),
       ]);
       if (!mounted) return;
       setState(() {
         _reminders = results[0] as List<LocalReminderConfig>;
         _announcements = results[1] as List<AdminAnnouncement>;
-        _permissionGranted = results[2] as bool;
       });
     } catch (_) {
       if (mounted) {
@@ -117,13 +115,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               ),
               title: const Text('إذن إشعارات الجهاز'),
               subtitle: Text(
-                _permissionGranted ? 'مسموح' : 'لم يتم تفعيل الإذن',
+                _permissionGranted ? 'مسموح' : 'يُطلب الإذن عند تفعيل التذكيرات',
               ),
               trailing: FilledButton.tonal(
                 onPressed: _busy || _permissionGranted
                     ? null
                     : _requestPermission,
-                child: Text(_busy ? 'جارٍ الطلب...' : 'تفعيل'),
+                child: Text(_busy ? 'جارٍ الطلب...' : 'طلب الإذن'),
               ),
             ),
             if (_message != null) ...[
