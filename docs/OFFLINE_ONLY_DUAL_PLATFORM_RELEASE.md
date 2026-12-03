@@ -15,16 +15,16 @@
 
 ## Notifications consequence
 
-A device that is fully offline cannot receive a new remote administrator push. The first release therefore uses:
+A device that is fully offline cannot receive a new remote administrator push. Online, opted-in devices can receive admin broadcasts through FCM topic subscription without creating user accounts. The release therefore uses:
 
 1. OS-scheduled local reminders created by the user.
 2. Reviewed admin announcements shipped in versioned app/content updates and displayed from local storage.
 
-Remote push, FCM device-token registration, and a server-side recipient database are excluded from the first-release mobile data architecture. Do not show a switch that promises live admin broadcasts if the client cannot receive them.
+FCM topic broadcast is allowed as an optional network-dependent feature. Per-user token registration, anonymous Firebase identities, and server-side recipient databases remain excluded. Show an opt-in control and explain that broadcasts require internet.
 
 ## Migration work required
 
-- Remove Firebase Auth, Firestore, FCM initialization and device registration from the mobile app.
+- Keep FCM initialization and topic subscription for explicitly opted-in admin broadcasts; do not initialize Firebase Auth for ordinary users or create Firestore recipient/device records.
 - Remove anonymous sign-in and any remote user-data writes.
 - Retire the mobile admin-push route from the normal app navigation; keep operational tooling only if it has a separate, documented purpose that does not imply delivery to offline clients.
 - Preserve local notification scheduling and test Android/iOS permission flows.
