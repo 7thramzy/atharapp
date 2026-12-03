@@ -36,6 +36,7 @@ The following older PRs were closed as superseded after their relevant files/fea
 ## Active integration work
 
 | PR | Work | Current gate |
+| #93 | Enforce offline-only Android/iOS launch | Firebase account/push code removed; exact-head CI, generated lock/native files, and device acceptance pending |
 |---|---|---|
 | #84 | Adaptive Android launcher icons | Rebased onto current main; icon generation, transparency/XML validation, and platform builds running |
 | #88 | Approved product audit/execution plan | Documentation and agent-reading-list update; CI running |
@@ -50,12 +51,12 @@ The following older PRs were closed as superseded after their relevant files/fea
 - A universal Android test APK was built and verified from commit `7f2420f51959c0eaf8f6fc2ec0c9003afe23e429`; it is test/debug-signed, not a Play Store production build.
 - The test-release workflow now publishes an ARM64-only APK to avoid carrying unused ABIs. A fresh build for the post-#80 main commit `482d318599fa97f1ad537e40e70b002daadc860b` is pending CI at this refresh.
 - Flutter CI for the latest main changes is still running. Do not describe the current main head as fully green until the latest run completes, including iOS, Android, Windows, and Web.
-- Android and Windows production signing workflows are manual-only. Production signing requires owner-managed secrets/certificates; no secrets are committed. No production-signed package is claimed.
+- Android and Windows production signing workflows are manual-only. Production signing requires owner-managed secrets/certificates; no secrets are committed. An iOS App Store/TestFlight signing workflow and Apple certificates/profiles are not configured. No production-signed package is claimed.
 
 ## Content and release blockers
 
 1. **Quran/Mushaf:** preserve Tanzil Uthmani v1.1 verbatim. QCF package code licensing does not automatically clear its embedded fonts/page assets; exact provenance or a rights-cleared replacement is still required. Automated page-map integrity and physical visual review are separate gates.
-2. **Adhkar:** the offline catalogue is integrated, but source entries marked unreviewed must remain visibly unreviewed until qualified independent scholarly review is complete.
+2. **Adhkar:** the bundled seed currently contains only Ayat al-Kursi and the three Quls for morning/evening; it is not a complete Sunnah adhkar collection. OpenDua v0.0.4 is a candidate, not bundled; schema extension, checksum acquisition, qualified Arabic/source review, and redistribution approval remain release gates.
 3. **Tafsir/translations/word meanings:** the offline pack store is implemented, but no unapproved corpus may be bundled. No verified Arabic word-by-word lexical dataset is approved; do not invent or AI-generate glosses.
 4. **Audio:** recitations remain subject to recording-level rights. No audio is bundled or re-hosted without explicit permission. Background playback requires physical-device validation.
 5. **Tasmi:** speech recognition output is not a Tajweed verdict. Any model requires a rights-cleared benchmark, reliable alignment, uncertainty handling, and human/device evaluation.
