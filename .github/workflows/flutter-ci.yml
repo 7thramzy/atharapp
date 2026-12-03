@@ -32,6 +32,26 @@ env:
   ATHAAR_VERSION: "0.3.0"
 
 jobs:
+  notification-worker:
+    name: Validate FCM notification dispatcher
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install worker dependencies
+        working-directory: worker/notifications
+        run: npm install --omit=dev --no-audit --no-fund
+      - name: Check worker syntax and scheduling tests
+        working-directory: worker/notifications
+        run: |
+          node --check dispatch.mjs
+          node --test campaign_schedule.test.mjs
+
   acquire-quran-source:
     name: Acquire official Tanzil Uthmani v1.1 source
     runs-on: ubuntu-latest
