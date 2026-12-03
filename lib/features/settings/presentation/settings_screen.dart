@@ -140,7 +140,6 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: 'تصدير واستعادة وتصفير بياناتك محلياً',
               onTap: () => context.push('/settings/backup'),
             ),
-            const _AdminNotificationsEntry(),
             AthaarActionTile(
               icon: Icons.verified_user_outlined,
               title: 'الخصوصية والأمان',
