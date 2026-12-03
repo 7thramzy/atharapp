@@ -47,7 +47,7 @@ Roles:
 
 The mobile app currently supports broadcast-only campaigns. No individual-user targeting or recipient directory exists.
 
-The admin notification entry is hidden in Settings unless the current signed-in, non-anonymous Firebase user has the admin or notification_manager custom claim. The admin route also validates claims after login. The client-side role check only controls the interface. Firestore rules enforce roles on every campaign read/create.
+The admin notification entry opens a protected sign-in screen. Only a separately provisioned Firebase administrator with the admin or notification_manager custom claim can view or manage campaigns; ordinary users cannot send broadcasts. The admin route revalidates claims after login. The client-side role check only controls the interface. Firestore rules enforce roles on every campaign read/create.
 
 ## Permission and delivery
 
