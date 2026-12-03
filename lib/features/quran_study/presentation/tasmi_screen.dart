@@ -306,8 +306,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                           setState(() => _showTargetText = !_showTargetText),
                       icon: Icon(
                         _showTargetText
-                  ? Icons.visibility_off
-                  : Icons.visibility,
+                            ? Icons.visibility_off
+                            : Icons.visibility,
                       ),
                       label: Text(
                         _showTargetText
@@ -394,10 +394,10 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                                 )
                               : _ready
                               ? _tasmiText(
-                                context,
-                                'المحرك جاهز',
-                                'Engine ready',
-                              )
+                                  context,
+                                  'المحرك جاهز',
+                                  'Engine ready',
+                                )
                               : _tasmiText(
                                   context,
                                   'تنزيل وتجهيز المحرك',
