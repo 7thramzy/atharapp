@@ -172,6 +172,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       final finalText = await _engine.finish();
       if (mounted) setState(() => _heardText = finalText);
 
+      // Empty/silence-only takes must not award activity points.
+      if (finalText.trim().isEmpty) {
+        throw StateError('لم يتم التقاط تلاوة واضحة؛ لم تُسجّل الجلسة كنشاط.');
+      }
+
       // Keep session history/points even though SDK tokens are not Quran text.
       if (_startAyah != null && _endAyah != null) {
         await ref.read(athaarFeatureStoreProvider).recordTasmiSession(
@@ -183,6 +188,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
+      await _recognitionSubscription?.cancel();
+      _recognitionSubscription = null;
       if (mounted) setState(() => _recognizing = false);
     }
   }
@@ -195,6 +202,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     });
     try {
       await _engine.cancel();
+      await _recognitionSubscription?.cancel();
+      _recognitionSubscription = null;
       if (mounted) setState(() => _heardText = '');
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
