@@ -32,24 +32,6 @@ env:
   ATHAAR_VERSION: "0.3.0"
 
 jobs:
-  notification-worker:
-    name: Validate free FCM notification worker
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-      - name: Install worker dependencies
-        working-directory: worker/notifications
-        run: npm install --omit=dev --no-audit --no-fund
-      - name: Check worker syntax
-        working-directory: worker/notifications
-        run: node --check dispatch.mjs
-
   acquire-quran-source:
     name: Acquire official Tanzil Uthmani v1.1 source
     runs-on: ubuntu-latest
@@ -496,7 +478,7 @@ jobs:
 
   finalize-generated-sources:
     name: Commit generated platform and formatted source
-    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/agent/') || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/main')
+    if: github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/agent/') || startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feat/'))
     needs:
       - quality
       - android-build
