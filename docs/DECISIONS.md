@@ -161,7 +161,7 @@ No real financial transaction before legal operating status, payment-provider el
 **Status: ACCEPTED — 2026-12-04; supersedes any earlier proposal for accounts or cloud sync in the first release**
 
 - The first public release targets Android and iOS together. Neither platform is a follow-on release.
-- Athaar does not provide user accounts, anonymous Firebase identities, sign-in, cloud profiles, remote user-data storage, or cross-device synchronization in the first release.
+- Athaar does not provide user accounts, anonymous Firebase identities, sign-in, cloud profiles, remote user-data storage, or cross-device synchronization for ordinary users in the first release. Separately provisioned administrators may sign in to the protected campaign console.
 - Drift + SQLite is the sole source of truth for user-owned data: bookmarks, notes, reading position, adhkar counters, memorization progress, settings, local reminders, and achievements.
 - User data remains on the device. Backup/export and restore are user-initiated local file operations; no automatic cloud backup is permitted.
 - Core reading, adhkar, saved progress, reminders, and sharing must work after a fresh install with the device offline. No network request may block startup or a core local workflow.
