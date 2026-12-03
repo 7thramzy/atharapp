@@ -72,6 +72,14 @@ class AthaarNotifications {
         importance: Importance.defaultImportance,
       ),
     );
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'athaar_announcements',
+        'إعلانات وتنبيهات أثَر',
+        description: 'الإعلانات والتنبيهات المرسلة من إدارة أثَر',
+        importance: Importance.high,
+      ),
+    );
     _initialized = true;
   }
 
