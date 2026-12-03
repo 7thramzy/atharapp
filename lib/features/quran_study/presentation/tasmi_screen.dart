@@ -3,11 +3,8 @@ import 'dart:async';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
-import 'package:athaar/features/quran_study/data/tasmi_matcher.dart';
-import 'package:athaar/features/quran_study/data/tasmi_recording_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:record/record.dart';
 
 String _tasmiText(BuildContext context, String ar, String en) =>
     Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
@@ -30,7 +27,7 @@ class TasmiScreen extends ConsumerStatefulWidget {
 
 class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   final TasmiEngine _engine = TasmiEngine();
-  final AudioRecorder _recorder = AudioRecorder();
+  StreamSubscription<String>? _recognitionSubscription;
   List<Map<String, Object?>> _ayahs = const [];
   int? _startAyah;
   int? _endAyah;
@@ -42,9 +39,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   bool _showTargetText = false;
   double? _downloadProgress;
   String? _error;
-  String? _recordingPath;
-  String? _transcript;
-  TasmiComparison? _comparison;
+  String _heardText = '';
 
   @override
   void initState() {
@@ -54,20 +49,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   @override
   void dispose() {
-    final path = _recordingPath;
-    unawaited(_disposeRecorder(path));
-    _engine.close();
+    unawaited(_recognitionSubscription?.cancel());
+    unawaited(_engine.close());
     super.dispose();
-  }
-
-  Future<void> _disposeRecorder(String? path) async {
-    if (_recording) {
-      try {
-        await _recorder.stop();
-      } catch (_) {}
-    }
-    if (path != null) await _deleteRecording(path);
-    await _recorder.dispose();
   }
 
   Future<void> _loadAyahs() async {
@@ -104,15 +88,15 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     if (_startAyah == null || _endAyah == null) return '';
     return _ayahs
         .where((row) {
-          final n = row['number'] as int;
-          return n >= _startAyah! && n <= _endAyah!;
+          final number = row['number'] as int;
+          return number >= _startAyah! && number <= _endAyah!;
         })
         .map((row) => row['text'] as String)
         .join(' ');
   }
 
   Future<void> _prepareEngine() async {
-    if (_preparing || _ready) return;
+    if (_preparing || _ready || !_engine.isConfigured) return;
     setState(() {
       _preparing = true;
       _error = null;
@@ -121,7 +105,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     try {
       await _engine.initialize(
         onProgress: (received, total) {
-          if (!mounted || total == null || total <= 0) return;
+          if (!mounted || total <= 0) return;
           setState(() => _downloadProgress = received / total);
         },
       );
@@ -133,170 +117,93 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
-  Future<void> _startRecording() async {
+  Future<void> _startRecitation() async {
     if (!_ready || _recording || _recognizing) return;
+    setState(() {
+      _recording = true;
+      _heardText = '';
+      _error = null;
+      _showTargetText = false;
+    });
+
     try {
-      if (!await _recorder.hasPermission()) {
-        throw StateError('يجب السماح باستخدام الميكروفون لبدء التسميع.');
-      }
-      final path = await createTasmiRecordingPath();
-      if (!await _recorder.isEncoderSupported(AudioEncoder.wav)) {
-        throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
-      }
-      await _recorder.start(
-        const RecordConfig(
-          encoder: AudioEncoder.wav,
-          sampleRate: 16000,
-          numChannels: 1,
-          autoGain: false,
-          echoCancel: false,
-          noiseSuppress: false,
-        ),
-        path: path,
-      );
+      final stream = await _engine.listen();
       if (!mounted) {
-        await _recorder.stop();
-        await _deleteRecording(path);
+        await _engine.cancel();
         return;
       }
-      setState(() {
-        _recordingPath = path;
-        _recording = true;
-        _transcript = null;
-        _comparison = null;
-        _showTargetText = false;
-        _error = null;
-      });
+      _recognitionSubscription = stream.listen(
+        (text) {
+          if (mounted) setState(() => _heardText = text);
+        },
+        onError: (Object error) {
+          if (mounted) {
+            setState(() {
+              _recording = false;
+              _error = error.toString();
+            });
+          }
+          unawaited(_engine.cancel());
+        },
+        onDone: () {
+          if (mounted && _recording) {
+            unawaited(_finishRecitation());
+          }
+        },
+      );
     } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
+      if (mounted) {
+        setState(() {
+          _recording = false;
+          _error = error.toString();
+        });
+      }
     }
   }
 
-  Future<void> _stopAndAnalyze() async {
-    final path = _recordingPath;
-    if (!_recording || path == null) return;
+  Future<void> _finishRecitation() async {
+    if (!_recording || _recognizing) return;
     setState(() {
       _recording = false;
       _recognizing = true;
       _error = null;
     });
     try {
-      await _recorder.stop();
-      final text = await _engine.transcribeWav(path);
-      final comparison = TasmiMatcher.compare(
-        expectedText: _expectedText,
-        recognizedText: text,
-      );
-      if (mounted) {
-        setState(() {
-          _transcript = text;
-          _comparison = comparison;
-          _showTargetText = false;
-          _recordingPath = null;
-        });
+      final finalText = await _engine.finish();
+      if (mounted) setState(() => _heardText = finalText);
+
+      // Empty/silence-only takes must not award activity points.
+      if (finalText.trim().isEmpty) {
+        throw StateError('لم يتم التقاط تلاوة واضحة؛ لم تُسجّل الجلسة كنشاط.');
       }
-      try {
-        await ref
-            .read(athaarFeatureStoreProvider)
-            .recordTasmiSession(
-              surah: widget.surahNumber,
-              startAyah: _startAyah!,
-              endAyah: _endAyah!,
-            );
-      } catch (error) {
-        if (mounted) {
-          setState(() => _error = 'تعذر تسجيل نشاط جلسة التسميع: $error');
-        }
-      }
+
+      // Do not award tasmi points or mark memorization from sound tokens.
+      // The SDK does not currently provide a verified Hafs transcript/alignment.
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
     } finally {
-      await _deleteRecording(path);
+      await _recognitionSubscription?.cancel();
+      _recognitionSubscription = null;
       if (mounted) setState(() => _recognizing = false);
     }
   }
 
-  Future<void> _deleteRecording(String path) => deleteTasmiRecording(path);
-
-  Color _color(TasmiWordMatchKind kind) => switch (kind) {
-    TasmiWordMatchKind.matched => Colors.green.shade700,
-    TasmiWordMatchKind.substituted => Colors.orange.shade800,
-    TasmiWordMatchKind.missing => Theme.of(context).colorScheme.error,
-    TasmiWordMatchKind.extra => Colors.blue.shade700,
-  };
-
-  Widget _comparisonCard() {
-    final result = _comparison;
-    if (result == null) return const SizedBox.shrink();
-    final uncertain =
-        result.similarity < 0.60 || result.recognizedWordCount < 3;
-    final matched = result.words
-        .where((w) => w.kind == TasmiWordMatchKind.matched)
-        .length;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              _tasmiText(
-                context,
-                'المطابقة النصية التقديرية',
-                'Estimated text match',
-              ),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              _tasmiText(
-                context,
-                'تُسجل الجلسة كنشاط تدريبي فقط؛ لا تمثل حكماً على صحة التلاوة.',
-                'This records a practice session only; it is not a correctness verdict.',
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              uncertain
-                  ? _tasmiText(
-                      context,
-                      'غير متأكد — أعد التسجيل.',
-                      'Uncertain — please record again.',
-                    )
-                  : '${(result.similarity * 100).round()}%',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            Text(
-              _tasmiText(
-                context,
-                'متطابق: $matched · استبدال: ${result.substitutions} · سقط: ${result.omissions} · زائد: ${result.additions}',
-                'Matched: $matched · Substitutions: ${result.substitutions} · Omissions: ${result.omissions} · Extra: ${result.additions}',
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              textDirection: TextDirection.rtl,
-              spacing: 5,
-              runSpacing: 6,
-              children: result.words.map((word) {
-                final label = switch (word.kind) {
-                  TasmiWordMatchKind.matched => word.expected,
-                  TasmiWordMatchKind.substituted =>
-                    '${word.expected} ← ${word.recognized}',
-                  TasmiWordMatchKind.missing => '${word.expected} · سقطت',
-                  TasmiWordMatchKind.extra => '${word.recognized} · زائدة',
-                };
-                return Chip(
-                  label: Text(label),
-                  backgroundColor: _color(word.kind).withValues(alpha: 0.10),
-                );
-              }).toList(),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _cancelRecitation() async {
+    if (!_recording) return;
+    setState(() {
+      _recording = false;
+      _recognizing = true;
+    });
+    try {
+      await _engine.cancel();
+      await _recognitionSubscription?.cancel();
+      _recognitionSubscription = null;
+      if (mounted) setState(() => _heardText = '');
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _recognizing = false);
+    }
   }
 
   @override
@@ -311,7 +218,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         body: const AthaarLoadingState(),
       );
     }
+
     final count = _ayahs.length;
+    final canSelect = !_recording && !_recognizing;
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -349,20 +258,19 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       ),
                       items: List.generate(
                         count,
-                        (i) => DropdownMenuItem(
-                          value: i + 1,
-                          child: Text('${i + 1}'),
+                        (index) => DropdownMenuItem(
+                          value: index + 1,
+                          child: Text('${index + 1}'),
                         ),
                       ),
-                      onChanged: _recording || _recognizing
+                      onChanged: !canSelect
                           ? null
-                          : (v) => setState(() {
-                              _startAyah = v;
-                              if (v != null &&
-                                  (_endAyah == null || _endAyah! < v)) {
-                                _endAyah = v;
+                          : (value) => setState(() {
+                              _startAyah = value;
+                              if (value != null &&
+                                  (_endAyah == null || _endAyah! < value)) {
+                                _endAyah = value;
                               }
-                              _comparison = null;
                             }),
                     ),
                     const SizedBox(height: 10),
@@ -371,24 +279,26 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       decoration: InputDecoration(
                         labelText: _tasmiText(context, 'إلى الآية', 'To ayah'),
                       ),
-                      items: List.generate(
-                        count - (_startAyah ?? 1) + 1,
-                        (i) => DropdownMenuItem(
-                          value: (_startAyah ?? 1) + i,
-                          child: Text('${(_startAyah ?? 1) + i}'),
-                        ),
-                      ),
-                      onChanged: _recording || _recognizing
+                      items: List.generate(count - (_startAyah ?? 1) + 1, (
+                        index,
+                      ) {
+                        final value = (_startAyah ?? 1) + index;
+                        return DropdownMenuItem(
+                          value: value,
+                          child: Text('$value'),
+                        );
+                      }),
+                      onChanged: !canSelect
                           ? null
-                          : (v) => setState(() {
-                              _endAyah = v;
-                              _comparison = null;
-                            }),
+                          : (value) => setState(() => _endAyah = value),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
-                      onPressed: () =>
-                          setState(() => _showTargetText = !_showTargetText),
+                      onPressed: !canSelect
+                          ? null
+                          : () => setState(
+                              () => _showTargetText = !_showTargetText,
+                            ),
                       icon: Icon(
                         _showTargetText
                             ? Icons.visibility_off
@@ -436,80 +346,98 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     Text(
                       _tasmiText(
                         context,
-                        'محرك التعرف المحلي',
-                        'On-device recognition engine',
+                        'محرك TajweedFormer V4',
+                        'TajweedFormer V4 engine',
                       ),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _ready
+                      !_engine.isConfigured
                           ? _tasmiText(
                               context,
-                              'المحرك جاهز ويعمل دون إنترنت.',
-                              'Engine ready; works offline.',
+                              'يلزم إعداد مفتاح Quran Lab في إعدادات البناء لتفعيل المحرك.',
+                              'Configure the Quran Lab app key in build settings to enable the engine.',
+                            )
+                          : _ready
+                          ? _tasmiText(
+                              context,
+                              'تم تجهيز النموذج. يعمل على الجهاز دون اتصال بعد التنزيل الأول، وقد يحتاج الاتصال لتجديد الترخيص.',
+                              'Model ready. It runs on-device offline after the first download; a connection may be needed to refresh its lease.',
                             )
                           : _tasmiText(
                               context,
-                              'تنزيل أولي لنموذج التعرف (نحو 36 ميغابايت).',
-                              'Initial model download (about 36 MB).',
+                              'التنزيل الأول يحتاج اتصالاً بالإنترنت: نحو 56.5 ميغابايت (قرابة 73.8 ميغابايت على الجهاز).',
+                              'First download requires internet: about 56.5 MB (around 73.8 MB on disk).',
                             ),
                     ),
                     if (_preparing) ...[
                       const SizedBox(height: 10),
                       LinearProgressIndicator(value: _downloadProgress),
                     ],
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _preparing || _ready ? null : _prepareEngine,
-                      icon: const Icon(Icons.download_for_offline_outlined),
-                      label: Text(
-                        _preparing
-                            ? _tasmiText(
-                                context,
-                                'جارٍ تجهيز المحرك…',
-                                'Preparing engine…',
-                              )
-                            : _ready
-                            ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
-                            : _tasmiText(
-                                context,
-                                'تنزيل وتجهيز المحرك',
-                                'Download and prepare engine',
-                              ),
+                    if (_engine.isConfigured) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _preparing || _ready ? null : _prepareEngine,
+                        icon: const Icon(Icons.download_for_offline_outlined),
+                        label: Text(
+                          _preparing
+                              ? _tasmiText(
+                                  context,
+                                  'جارٍ تجهيز المحرك…',
+                                  'Preparing engine…',
+                                )
+                              : _ready
+                              ? _tasmiText(
+                                  context,
+                                  'المحرك جاهز',
+                                  'Engine ready',
+                                )
+                              : _tasmiText(
+                                  context,
+                                  'تنزيل وتجهيز المحرك',
+                                  'Download and prepare engine',
+                                ),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: !_ready || _recognizing
+              onPressed: !_ready || _recognizing || _startAyah == null
                   ? null
-                  : (_recording ? _stopAndAnalyze : _startRecording),
+                  : (_recording ? _finishRecitation : _startRecitation),
               icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
               label: Text(
                 _recording
-                    ? _tasmiText(
-                        context,
-                        'إنهاء التسميع ومراجعته',
-                        'Stop and review',
-                      )
+                    ? _tasmiText(context, 'إيقاف التسميع', 'Stop recitation')
                     : _recognizing
                     ? _tasmiText(
                         context,
-                        'جارٍ تحليل التلاوة…',
-                        'Analyzing recitation…',
+                        'جارٍ إنهاء الجلسة…',
+                        'Finishing session…',
                       )
                     : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
               ),
             ),
+            if (_recording) ...[
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _cancelRecitation,
+                icon: const Icon(Icons.close),
+                label: Text(
+                  _tasmiText(context, 'إلغاء الجلسة', 'Cancel session'),
+                ),
+              ),
+            ],
             if (_recognizing) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(),
             ],
-            if (_transcript != null) ...[
+            if (_heardText.isNotEmpty) ...[
               const SizedBox(height: 12),
               Card(
                 child: Padding(
@@ -520,16 +448,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       Text(
                         _tasmiText(
                           context,
-                          'النص الذي تعرّف عليه المحرك',
-                          'Recognized transcript',
+                          'الرموز الصوتية التي تعرّف عليها المحرك',
+                          'Sound tokens recognized by the engine',
                         ),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
                       SelectableText(
-                        _transcript!,
-                        textDirection: TextDirection.rtl,
-                        textAlign: TextAlign.right,
+                        _heardText,
+                        textDirection: TextDirection.ltr,
+                        textAlign: TextAlign.left,
                         style: Theme.of(context).textTheme.bodyLarge
                             ?.copyWith(height: 1.8),
                       ),
@@ -537,7 +465,6 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                   ),
                 ),
               ),
-              _comparisonCard(),
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),
@@ -553,8 +480,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             Text(
               _tasmiText(
                 context,
-                'هذه مطابقة نصية تقريبية فقط، وليست تقييماً للتجويد أو المخارج أو حكماً على صحة التلاوة. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. التسجيل يعالج محلياً ويحذف بعد التحليل.',
-                'This is approximate text matching only, not a tajweed, pronunciation, or religious correctness assessment. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed locally and deleted after analysis.',
+                'يعرض أثَر الرموز الصوتية كما أعادها المحرك؛ وهي ليست كتابة المصحف ولا نصاً مضبوطاً للآية. لا يصدر التطبيق حكماً على صحة التلاوة أو التجويد ولا يقارن هذه الرموز بالآية في هذا الإصدار؛ لذلك لا تُحتسب نقاط ولا يُحدّث تقدم الحفظ بناءً عليها. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. يعالج الصوت على الجهاز، ولا يُشارك إلا إذا وافقت صراحةً في نافذة Quran Lab. تُرسل إحصاءات استخدام وأخطاء مجهولة إلى Quran Lab.',
+                'Athaar displays only the sound tokens returned by the engine; they are not Mushaf text or a normalized ayah transcript. The app does not judge recitation or tajweed and does not compare these tokens with the ayah in this release; therefore no points are awarded and memorization progress is not updated from them. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed on-device and is shared only if you explicitly consent in Quran Lab’s sheet. Anonymous usage and error telemetry is sent to Quran Lab.',
               ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
