@@ -29,6 +29,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Read app version
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_VERSION="$(awk '/^version:/ {gsub(/\047/, "", $2); sub(/\+.*/, "", $2); print $2; exit}' pubspec.yaml)"
+          test -n "$APP_VERSION"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "Publishing test build for Athaar $APP_VERSION"
+
       - name: Acquire official Quran source
         run: |
           python tooling/content/quran/download_source.py
@@ -75,7 +84,7 @@ jobs:
       - name: Prepare public release assets
         run: |
           mkdir -p public-release
-          cp build/app/outputs/flutter-apk/app-release.apk public-release/Athaar-0.2.1-android-arm64-test.apk
+          cp build/app/outputs/flutter-apk/app-release.apk public-release/Athaar-${APP_VERSION}-android-arm64-test.apk
           cp apk-sha256.txt public-release/SHA256SUMS.txt
 
       - name: Publish verified GitHub prerelease
@@ -83,11 +92,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SHA="$(cut -d ' ' -f1 apk-sha256.txt)"
-          TAG="v0.2.1-test-${GITHUB_SHA::7}"
+          TAG="v${APP_VERSION}-test-${GITHUB_SHA::7}"
           gh release create "${TAG}" \
-            public-release/Athaar-0.2.1-android-arm64-test.apk \
+            public-release/Athaar-${APP_VERSION}-android-arm64-test.apk \
             public-release/SHA256SUMS.txt \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "Athaar 0.2.1 — Android Device Test (${GITHUB_SHA::7})" \
+            --title "Athaar ${APP_VERSION} — Android Device Test (${GITHUB_SHA::7})" \
             --prerelease \
-            --notes "Fresh ARM64 Flutter release APK built from commit ${GITHUB_SHA}. Targets ARM64 Android devices. APK structure, zip alignment, package ID and Android signing were checked in CI. Test/debug signing only; not for Google Play production. SHA-256: ${SHA}"
+            --notes "Athaar ${APP_VERSION} ARM64 Flutter release APK built from commit ${GITHUB_SHA}. Targets ARM64 Android devices. APK structure, zip alignment, package ID and Android signing were checked in CI. Test/debug signing only; not for Google Play production. SHA-256: ${SHA}"
