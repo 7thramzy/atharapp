@@ -16,7 +16,7 @@ The approved maximum-offline first-release plan is documented in `docs/OFFLINE_F
 - Android and iOS launch together; neither platform is deferred.
 - No accounts (including anonymous identities), remote user profiles, cloud data store, sync, or cloud backup.
 - Local reminders stay on-device. Admin announcements for the first release must be included in reviewed, versioned content/app updates; remote push delivery is out of scope under the no-account/offline data decision.
-- Firebase Auth/Firestore/FCM app wiring, mobile admin campaign UI, remote dispatcher, and Firebase app configuration have been removed on PR #93; exact-head CI and dependency-lock regeneration are pending.
+- PR #93 now restores FCM topic broadcasts, the admin campaign console, Firestore campaign rules, and the scheduled GitHub Actions dispatcher without anonymous end-user identities; exact-head CI and device validation are pending.
 - Optional online reference/audio downloads must be user-initiated, clearly disclosed, cached locally, and never upload personal activity.
 
 ## Completed and merged on main
