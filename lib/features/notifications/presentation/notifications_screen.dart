@@ -59,10 +59,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final ready = await AthaarPushNotifications.initialize();
     if (mounted) {
       setState(() => _pushReady = ready);
-      if (ready &&
-          _adminBroadcastsEnabled &&
-          !AthaarPushNotifications.isBroadcastEnabled) {
+      if (ready && _adminBroadcastsEnabled) {
         unawaited(AthaarPushNotifications.registerIfPermissionGranted());
+      } else if (ready) {
+        // Reconcile a previously saved opt-out after an offline session.
+        unawaited(AthaarPushNotifications.setBroadcastEnabledDetailed(false));
       }
     }
   }
