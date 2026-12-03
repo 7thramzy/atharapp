@@ -6,7 +6,7 @@
 
 ## Product contract
 
-- No sign-up, sign-in, anonymous account, profile, cloud database for personal data, cross-device sync, or cloud backup.
+- No sign-up or sign-in for ordinary users, no anonymous account, no user profile, no cloud database for personal data, no cross-device sync, or cloud backup. Provisioned administrators authenticate separately.
 - Drift + SQLite owns all user data and progress.
 - Core Quran reading, local adhkar, bookmarks, notes, memorization history, points, settings, local reminders, and share-card generation work without network access.
 - Local export/backup and restore are explicit user actions using files selected by the user.
@@ -26,7 +26,7 @@ FCM topic broadcast is allowed as an optional network-dependent feature. Per-use
 
 - Keep FCM initialization and topic subscription for explicitly opted-in admin broadcasts; do not initialize Firebase Auth for ordinary users or create Firestore recipient/device records.
 - Remove anonymous sign-in and any remote user-data writes.
-- Retire the mobile admin-push route from the normal app navigation; keep operational tooling only if it has a separate, documented purpose that does not imply delivery to offline clients.
+- Restore the admin-push route for provisioned administrators and keep broadcast-only targeting; never expose the admin console as an authorized sender to ordinary users.
 - Preserve local notification scheduling and test Android/iOS permission flows.
 - Remove stale notification preferences safely during migration without deleting unrelated Drift data.
 - Audit all HTTP use: startup and core screens must not wait on the network; downloads must be explicit and cancellable.
@@ -52,4 +52,4 @@ FCM topic broadcast is allowed as an optional network-dependent feature. Per-use
 
 ## Current limitations
 
-This decision is an approved target, not a claim that the repository already complies. The current code still contains Firebase Auth/Firestore/FCM mobile integrations and several optional online content providers. These must be migrated and tested on a dedicated branch before the first public release.
+This document records the offline-first user-data boundary. Optional FCM topic broadcasts remain network-dependent and separate from personal data. Validate the restored push path on physical Android and iOS devices before release.
