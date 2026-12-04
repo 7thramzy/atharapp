@@ -71,8 +71,8 @@ class AthaarPushNotifications {
   static Future<bool> hasNotificationPermission() async {
     if (!_ready && !await initialize()) return false;
     try {
-      final settings =
-          await FirebaseMessaging.instance.getNotificationSettings();
+      final settings = await FirebaseMessaging.instance
+          .getNotificationSettings();
       return settings.authorizationStatus == AuthorizationStatus.authorized ||
           settings.authorizationStatus == AuthorizationStatus.provisional;
     } catch (_) {
