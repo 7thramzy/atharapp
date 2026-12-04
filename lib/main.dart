@@ -86,7 +86,29 @@ Future<void> main() async {
   // an opt-in FCM topic; user accounts and activity uploads remain disabled.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_rescheduleLocalReminders(database, initialLocale.languageCode));
+    unawaited(_syncAdminBroadcastPreference(database));
   });
+}
+
+Future<void> _syncAdminBroadcastPreference(AppDatabase database) async {
+  try {
+    final raw = await database.readMetadata('notifications.preferences.v1');
+    var enabled = false;
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      enabled = decoded is Map && decoded['adminBroadcastsEnabled'] == true;
+    }
+
+    // Reconcile a saved opt-in/opt-out after every launch. This is best-effort
+    // and never blocks offline reading or the first frame.
+    if (enabled) {
+      await AthaarPushNotifications.registerIfPermissionGranted();
+    } else {
+      await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+    }
+  } catch (error) {
+    debugPrint('Administrator broadcast preference sync skipped: $error');
+  }
 }
 
 Future<void> _rescheduleLocalReminders(
