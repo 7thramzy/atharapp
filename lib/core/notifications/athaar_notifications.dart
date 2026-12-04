@@ -72,6 +72,17 @@ class AthaarNotifications {
         importance: Importance.defaultImportance,
       ),
     );
+    // FCM uses this channel for background/terminated-state broadcasts too.
+    // Create it during normal app initialization, not only after a foreground
+    // message arrives, so Android can always display admin announcements.
+    await android?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        'athaar_announcements',
+        'إعلانات وتنبيهات أثَر',
+        description: 'الإعلانات والتنبيهات المرسلة من إدارة أثَر',
+        importance: Importance.high,
+      ),
+    );
     _initialized = true;
   }
 
