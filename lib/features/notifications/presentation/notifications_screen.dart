@@ -153,7 +153,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           }
         }
       } else if (_pushReady) {
-        await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+        final status =
+            await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+        if (status == PushBroadcastUpdateStatus.unavailable) {
+          resultMessage =
+              'تم حفظ الإيقاف محلياً؛ سيُستكمل إلغاء اشتراك FCM عند توفر الاتصال.';
+        }
       }
 
       if (mounted) {
