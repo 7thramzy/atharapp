@@ -44,6 +44,8 @@ class AthaarPushNotifications {
         // Push reception remains available if local foreground display fails.
       }
       final messaging = FirebaseMessaging.instance;
+      // Do not create an FCM registration token until the user opts in.
+      await messaging.setAutoInitEnabled(false);
       await messaging.setForegroundNotificationPresentationOptions(
         alert: false,
         badge: false,
@@ -80,8 +82,10 @@ class AthaarPushNotifications {
 
   static Future<bool> requestPermissionAndEnableBroadcast() async {
     if (!_ready && !await initialize()) return false;
+    final messaging = FirebaseMessaging.instance;
     try {
-      final settings = await FirebaseMessaging.instance.requestPermission(
+      await messaging.setAutoInitEnabled(true);
+      final settings = await messaging.requestPermission(
         alert: true,
         badge: true,
         sound: true,
@@ -89,12 +93,21 @@ class AthaarPushNotifications {
       );
       if (settings.authorizationStatus != AuthorizationStatus.authorized &&
           settings.authorizationStatus != AuthorizationStatus.provisional) {
+        await messaging.deleteToken();
+        await messaging.setAutoInitEnabled(false);
         return false;
       }
-      await FirebaseMessaging.instance.subscribeToTopic(_broadcastTopic);
+      await messaging.subscribeToTopic(_broadcastTopic);
       _enabled = true;
       return true;
     } catch (_) {
+      // A failed opt-in must not leave automatic FCM registration enabled.
+      try {
+        await messaging.deleteToken();
+      } catch (_) {}
+      try {
+        await messaging.setAutoInitEnabled(false);
+      } catch (_) {}
       return false;
     }
   }
@@ -102,11 +115,19 @@ class AthaarPushNotifications {
   static Future<bool> registerIfPermissionGranted() async {
     if (!_ready && !await initialize()) return false;
     if (!await hasNotificationPermission()) return false;
+    final messaging = FirebaseMessaging.instance;
     try {
-      await FirebaseMessaging.instance.subscribeToTopic(_broadcastTopic);
+      await messaging.setAutoInitEnabled(true);
+      await messaging.subscribeToTopic(_broadcastTopic);
       _enabled = true;
       return true;
     } catch (_) {
+      try {
+        await messaging.deleteToken();
+      } catch (_) {}
+      try {
+        await messaging.setAutoInitEnabled(false);
+      } catch (_) {}
       return false;
     }
   }
@@ -119,16 +140,27 @@ class AthaarPushNotifications {
     }
     try {
       if (enabled) {
-        if (!await hasNotificationPermission()) {
-          return PushBroadcastUpdateStatus.permissionDenied;
-        }
-        final subscribed = await registerIfPermissionGranted();
-        return subscribed
-            ? PushBroadcastUpdateStatus.enabled
-            : PushBroadcastUpdateStatus.unavailable;
+        // This path is reached only after the user explicitly enables the
+        // switch and taps Save; startup initialization never prompts.
+        final subscribed = await requestPermissionAndEnableBroadcast();
+        if (subscribed) return PushBroadcastUpdateStatus.enabled;
+        return await hasNotificationPermission()
+            ? PushBroadcastUpdateStatus.unavailable
+            : PushBroadcastUpdateStatus.permissionDenied;
       }
-      await FirebaseMessaging.instance.unsubscribeFromTopic(_broadcastTopic);
-      _enabled = false;
+      final messaging = FirebaseMessaging.instance;
+      try {
+        await messaging.unsubscribeFromTopic(_broadcastTopic);
+      } finally {
+        // Deleting the registration token completes opt-out even if topic
+        // unsubscription cannot reach FCM at this moment.
+        try {
+          await messaging.deleteToken();
+        } finally {
+          await messaging.setAutoInitEnabled(false);
+          _enabled = false;
+        }
+      }
       return PushBroadcastUpdateStatus.disabled;
     } catch (_) {
       return PushBroadcastUpdateStatus.unavailable;

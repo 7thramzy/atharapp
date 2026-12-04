@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/core/database/app_database.dart';
+import 'package:athaar/core/firebase/athaar_firebase.dart';
+import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
@@ -18,6 +20,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Optional administrator broadcasts: initialize Firebase/FCM on mobile,
+  // without requesting permission or creating an account for ordinary users.
+  // The shared-topic subscription remains controlled by the user's local opt-in.
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      if (await AthaarFirebase.initialize()) {
+        await AthaarPushNotifications.initialize();
+      }
+    } catch (error) {
+      debugPrint('Administrator push initialization skipped: $error');
+    }
+  }
 
   // Android/iOS background playback uses one app-scoped just_audio player.
   // Desktop and Web retain their existing foreground playback implementation.
@@ -65,11 +82,33 @@ Future<void> main() async {
     ),
   );
 
-  // Restore locally scheduled reminders after the first frame. No remote
-  // account, push registration, catalogue sync, or user-data upload occurs.
+  // Restore local reminders after the first frame. Push reception uses only
+  // an opt-in FCM topic; user accounts and activity uploads remain disabled.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_rescheduleLocalReminders(database, initialLocale.languageCode));
+    unawaited(_syncAdminBroadcastPreference(database));
   });
+}
+
+Future<void> _syncAdminBroadcastPreference(AppDatabase database) async {
+  try {
+    final raw = await database.readMetadata('notifications.preferences.v1');
+    var enabled = false;
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      enabled = decoded is Map && decoded['adminBroadcastsEnabled'] == true;
+    }
+
+    // Reconcile a saved opt-in/opt-out after every launch. This is best-effort
+    // and never blocks offline reading or the first frame.
+    if (enabled) {
+      await AthaarPushNotifications.registerIfPermissionGranted();
+    } else {
+      await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+    }
+  } catch (error) {
+    debugPrint('Administrator broadcast preference sync skipped: $error');
+  }
 }
 
 Future<void> _rescheduleLocalReminders(
