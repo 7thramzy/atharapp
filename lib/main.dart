@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/core/database/app_database.dart';
+import 'package:athaar/core/firebase/athaar_firebase.dart';
+import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
@@ -18,6 +20,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Remote administrator broadcasts are optional and never block offline use.
+  // Firebase is initialized without creating an end-user account; FCM topic
+  // subscription is controlled separately by the user's local opt-in setting.
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      if (await AthaarFirebase.initialize()) {
+        await AthaarPushNotifications.initialize();
+      }
+    } catch (error) {
+      debugPrint('Administrator push initialization skipped: $error');
+    }
+  }
 
   // Android/iOS background playback uses one app-scoped just_audio player.
   // Desktop and Web retain their existing foreground playback implementation.
@@ -65,8 +82,8 @@ Future<void> main() async {
     ),
   );
 
-  // Restore locally scheduled reminders after the first frame. No remote
-  // account, push registration, catalogue sync, or user-data upload occurs.
+  // Restore locally scheduled reminders after the first frame. Push uses an
+  // opt-in FCM topic only; no user account, activity sync, or reading-data upload.
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(_rescheduleLocalReminders(database, initialLocale.languageCode));
   });
