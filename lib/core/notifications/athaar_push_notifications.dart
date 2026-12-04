@@ -119,13 +119,13 @@ class AthaarPushNotifications {
     }
     try {
       if (enabled) {
-        if (!await hasNotificationPermission()) {
-          return PushBroadcastUpdateStatus.permissionDenied;
-        }
-        final subscribed = await registerIfPermissionGranted();
-        return subscribed
-            ? PushBroadcastUpdateStatus.enabled
-            : PushBroadcastUpdateStatus.unavailable;
+        // This path is reached only after the user explicitly enables the
+        // switch and taps Save; startup initialization never prompts.
+        final subscribed = await requestPermissionAndEnableBroadcast();
+        if (subscribed) return PushBroadcastUpdateStatus.enabled;
+        return await hasNotificationPermission()
+            ? PushBroadcastUpdateStatus.unavailable
+            : PushBroadcastUpdateStatus.permissionDenied;
       }
       await FirebaseMessaging.instance.unsubscribeFromTopic(_broadcastTopic);
       _enabled = false;
