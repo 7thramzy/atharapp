@@ -1,12 +1,8 @@
-import 'dart:async';
-
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/design_system/athaar_colors.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/design_system/text_scale_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
-import 'package:athaar/core/notifications/notification_admin_access.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -135,7 +131,7 @@ class SettingsScreen extends ConsumerWidget {
             AthaarActionTile(
               icon: Icons.notifications_none_rounded,
               title: 'الإشعارات والتذكيرات',
-              subtitle: 'إدارة استقبال إعلانات الإدارة وربط التذكيرات',
+              subtitle: 'تذكيرات محلية وإعلانات الإدارة المباشرة الاختيارية',
               onTap: () => context.push('/notifications'),
             ),
             AthaarActionTile(
@@ -144,14 +140,19 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: 'تصدير واستعادة وتصفير بياناتك محلياً',
               onTap: () => context.push('/settings/backup'),
             ),
-            const _AdminNotificationsEntry(),
+            AthaarActionTile(
+              icon: Icons.admin_panel_settings_outlined,
+              title: 'إدارة إشعارات أثَر',
+              subtitle: 'دخول مخصص لفريق الإدارة لإرسال التنبيهات',
+              onTap: () => context.push('/admin/notifications'),
+            ),
             AthaarActionTile(
               icon: Icons.verified_user_outlined,
               title: 'الخصوصية والأمان',
               onTap: () => _showInfo(
                 context,
                 'معلومات البيانات',
-                'الملاحظات والإشارات والتقدم الشخصي تُحفظ محلياً ولا تُرسل إلى خوادم أثَر. عند فتح شاشة الدراسة، يجلب التطبيق تلقائياً التفسير وقائمة الترجمات والترجمة الافتراضية وقائمة القرّاء من jsDelivr وQuranEnc وAlQuran Cloud. عند تشغيل التلاوة أو تنزيل السورة، يتصل بخوادم الصوت لجلب التسجيل. قد تستقبل هذه الخدمات عنوان IP وبيانات الطلب ورقم السورة والآية أو إصدار القارئ المطلوب. لا تتضمن هذه الطلبات ملاحظاتك أو تقدم الحفظ. ملفات التلاوة المنزلة تحفظ في مساحة التطبيق الخاصة ويمكن حذفها من شاشة الصوت. لا يوجد حالياً حساب أو مزامنة سحابية. سياسة الخصوصية النهائية لم تُنشر بعد.',
+                'لا يتطلب أثَر للمستخدم العادي حساباً أو تسجيل دخول أو مزامنة سحابية. تُحفظ الملاحظات والإشارات والتقدم الشخصي في قاعدة بيانات محلية على جهازك. لا يرسل التطبيق نشاط القراءة أو الحفظ أو الأذكار إلى خوادم. عند تفعيل إشعارات الإدارة المباشرة اختيارياً، يستخدم Firebase Cloud Messaging معرّفاً تقنياً للتطبيق واشتراكاً في قناة بث مشتركة لإيصال الرسائل؛ لا يرتبط ذلك بحساب أو بنشاط القراءة والتقدم، ويمكن إيقافه من إعدادات الإشعارات. بعض مصادر التفسير والترجمات والتلاوات قد تتطلب اتصالاً عند طلب فتحها أو تشغيلها أو تنزيلها؛ وقد تستقبل تلك الخدمات عنوان IP وبيانات المورد المطلوب. تحفظ التنزيلات المسموح بها في مساحة التطبيق الخاصة ويمكن حذفها من الجهاز. النسخ الاحتياطي والاستعادة يتمان باختيارك لملف محلي. سياسة الخصوصية النهائية لم تُنشر بعد.',
               ),
             ),
             AthaarActionTile(
@@ -281,51 +282,4 @@ class SettingsScreen extends ConsumerWidget {
       ],
     ),
   );
-}
-
-/// The admin destination is not rendered for regular or anonymous app users.
-class _AdminNotificationsEntry extends StatefulWidget {
-  const _AdminNotificationsEntry();
-
-  @override
-  State<_AdminNotificationsEntry> createState() =>
-      _AdminNotificationsEntryState();
-}
-
-class _AdminNotificationsEntryState extends State<_AdminNotificationsEntry> {
-  bool _allowed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_checkAccess());
-  }
-
-  Future<void> _checkAccess() async {
-    try {
-      final user = FirebaseAuth.instance.currentUser;
-      if (user == null || user.isAnonymous) {
-        return;
-      }
-      final token = await user.getIdTokenResult(true);
-      final allowed = canManageNotificationUi(token.claims);
-      if (mounted) {
-        setState(() => _allowed = allowed);
-      }
-    } catch (_) {
-      // Fail closed: do not render an admin-only destination.
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_allowed) {
-      return const SizedBox.shrink();
-    }
-    return AthaarActionTile(
-      icon: Icons.admin_panel_settings_outlined,
-      title: 'إدارة إشعارات أثَر',
-      onTap: () => context.push('/admin/notifications'),
-    );
-  }
 }

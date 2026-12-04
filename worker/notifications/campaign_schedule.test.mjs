@@ -49,11 +49,8 @@ test("dispatches scheduled campaigns only when scheduledFor <= nowMs", () => {
 
 test("validates supported audience objects", () => {
   assert.equal(isValidAudienceForDispatch({ type: "all_opted_in" }), true);
-  assert.equal(
-    isValidAudienceForDispatch({ type: "user", uid: "user-123" }),
-    true,
-  );
-  assert.equal(isValidAudienceForDispatch({ type: "user", uid: "" }), false);
+  assert.equal(isValidAudienceForDispatch({ type: "user", uid: "user-123" }), false);
+  assert.equal(isValidAudienceForDispatch({ type: "all_opted_in", extra: true }), true);
   assert.equal(isValidAudienceForDispatch({ type: "public" }), false);
   assert.equal(isValidAudienceForDispatch(null), false);
 });

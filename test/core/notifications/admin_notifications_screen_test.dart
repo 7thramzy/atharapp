@@ -189,7 +189,7 @@ void main() {
         ..session = const AdminSessionState(
           uid: 'admin-1',
           canManage: true,
-          isAdmin: true,
+          isAdmin: false,
         )
         ..campaigns.addAll([
           {

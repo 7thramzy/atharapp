@@ -67,8 +67,9 @@ class FirebaseAdminNotificationsGateway implements AdminNotificationsGateway {
   Future<AdminSessionState> _fetchRoles(User user) async {
     final token = await user.getIdTokenResult(true);
     final claims = token.claims;
-    final roles = claims?['roles'];
-    final isAdmin = roles is List && roles.contains('admin');
+    // Individual-device targeting is intentionally disabled. Campaigns only
+    // address the shared opt-in FCM topic, without a user/device directory.
+    const isAdmin = false;
     return AdminSessionState(
       uid: user.uid,
       canManage: canManageNotificationUi(claims),

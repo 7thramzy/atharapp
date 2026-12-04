@@ -14,12 +14,12 @@
 | Local database | Drift + SQLite |
 | UI | Material 3, Athaar design tokens |
 | Languages | Arabic first, English next |
-| Backend | Firebase Spark + Firestore + FCM; GitHub Actions OIDC dispatcher (no billing account) |
+| User data | Local-only Drift + SQLite; no end-user accounts, cloud database, or sync. Optional FCM admin broadcasts use a shared topic |
 | Development | GitHub Codespaces |
 | CI | GitHub Actions |
 | Store builds | Codemagic or equivalent cloud build service (later) |
 
-Drift is the only persistence layer in the initial implementation. Supabase remains a future option and will be evaluated after the local MVP.
+Drift is the only persistence layer for user-owned data. No backend is part of the first public release.
 
 ## Current implementation
 
@@ -34,7 +34,6 @@ M1 is merged to main. M2/M3 now include the offline Quran reader foundation (wai
 - [Content sources and licenses](docs/CONTENT_SOURCES.md)
 - [Security and governance](docs/SECURITY.md)
 - [Roadmap](docs/ROADMAP.md)
-- [Free notification backend setup](docs/free-notification-backend.md)
 - [Agent workflow](docs/AGENT_WORKFLOW.md)
 - [Parallel work board](docs/agents/WORK_BOARD.md)
 - [Project status](docs/STATUS.md)

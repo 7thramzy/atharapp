@@ -59,10 +59,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final ready = await AthaarPushNotifications.initialize();
     if (mounted) {
       setState(() => _pushReady = ready);
-      if (ready &&
-          _adminBroadcastsEnabled &&
-          !AthaarPushNotifications.isBroadcastEnabled) {
+      if (ready && _adminBroadcastsEnabled) {
         unawaited(AthaarPushNotifications.registerIfPermissionGranted());
+      } else if (ready) {
+        // Reconcile a previously saved opt-out after an offline session.
+        unawaited(AthaarPushNotifications.setBroadcastEnabledDetailed(false));
       }
     }
   }
@@ -152,7 +153,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           }
         }
       } else if (_pushReady) {
-        await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+        final status =
+            await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+        if (status == PushBroadcastUpdateStatus.unavailable) {
+          resultMessage = 'تم حفظ الإيقاف محلياً؛ سيُستكمل إلغاء اشتراك FCM عند توفر الاتصال.';
+        }
       }
 
       if (mounted) {
@@ -255,7 +260,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             ],
             const SizedBox(height: 12),
             const Text(
-              'تُرسل الإدارة الإشعارات عبر خادم أثَر الآمن إلى الأجهزة التي وافقت على الاستقبال. تُدار الصلاحيات وسجل الإرسال على الخادم، ولا يحتوي التطبيق على مفاتيح إرسال إدارية.',
+              'تستخدم الإعلانات المباشرة خدمة Firebase Cloud Messaging ومعرّفاً تقنياً للتطبيق واشتراكاً في قناة بث مشتركة بعد موافقتك. لا ينشئ أثَر حساباً للمستخدم ولا يربط ذلك بنشاط القراءة أو بيانات التقدم. يمكنك إيقاف الاستقبال في أي وقت.',
               style: TextStyle(fontSize: 12),
             ),
           ],

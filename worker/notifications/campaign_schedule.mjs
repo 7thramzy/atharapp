@@ -21,15 +21,5 @@ export function isCampaignDueForDispatch(campaign, nowMs = Date.now()) {
 }
 
 export function isValidAudienceForDispatch(audience) {
-  if (!audience || typeof audience !== "object") return false;
-  if (audience.type === "all_opted_in") return true;
-  if (
-    audience.type === "user" &&
-    typeof audience.uid === "string" &&
-    audience.uid.trim().length > 0 &&
-    audience.uid.length <= 128
-  ) {
-    return true;
-  }
-  return false;
+  return Boolean(audience && typeof audience === "object" && audience.type === "all_opted_in");
 }
