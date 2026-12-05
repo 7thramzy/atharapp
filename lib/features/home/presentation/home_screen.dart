@@ -48,11 +48,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     }
   }
 
-  void _continueReading() {
+  Future<void> _continueReading() async {
     final surah = _lastSurah;
     final ayah = _lastAyah;
     if (surah == null || ayah == null) {
-      context.push<void>('/quran');
+      await context.push<void>('/quran');
       return;
     }
 
@@ -65,7 +65,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             surahNumber: surah,
             ayahNumber: ayah,
           );
-    context.push<void>(route);
+    await context.push<void>(route);
   }
 
   String _resumeLabel(BuildContext context) =>
