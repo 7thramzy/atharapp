@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('kAthaarContentResources', () {
-    test('contains all eight documented content resources with unique IDs', () {
-      expect(kAthaarContentResources, hasLength(8));
+    test('contains all nine documented content resources with unique IDs', () {
+      expect(kAthaarContentResources, hasLength(9));
 
       final ids = kAthaarContentResources.map((r) => r.id).toList();
       expect(ids.toSet(), hasLength(ids.length));
@@ -14,6 +14,7 @@ void main() {
           'tanzil-uthmani-v1.1',
           'opendua-hisn-al-muslim-v0.0.4',
           'alquran-cloud-islamic-network-recitations',
+          'quran-asr-small-tasmi-model',
           'al-jami-al-wajiz-tafsir',
           'quranenc-translations',
           'qcf-mushaf-font-page-assets',
@@ -80,13 +81,22 @@ void main() {
             )
             .toList();
 
-        expect(userDownloaded, hasLength(1));
+        expect(userDownloaded, hasLength(2));
         for (final resource in userDownloaded) {
           expect(resource.isBundledOffline, isFalse);
           expect(resource.isUserDownloadedOffline, isTrue);
           expect(resource.offlineAvailableByDefault, isFalse);
           expect(resource.userDownloadSupported, isTrue);
         }
+
+        final tasmiModel = findAthaarContentResource(
+          'quran-asr-small-tasmi-model',
+        );
+        expect(tasmiModel, isNotNull);
+        expect(tasmiModel!.isUserDownloadedOffline, isTrue);
+        expect(tasmiModel.licenseIdentifier, contains('MIT'));
+        expect(tasmiModel.licenseIdentifier, contains('separate terms'));
+        expect(tasmiModel.limitations, contains('training data'));
 
         final recitations = findAthaarContentResource(
           'alquran-cloud-islamic-network-recitations',
