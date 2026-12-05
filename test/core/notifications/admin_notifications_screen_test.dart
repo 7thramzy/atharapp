@@ -472,7 +472,15 @@ void main() {
       final campaignCard = find.byKey(
         const ValueKey('campaign_card_camp-uncertain'),
       );
-      await tester.scrollUntilVisible(campaignCard, 240);
+      final adminScrollable = find.descendant(
+        of: find.byKey(const ValueKey('admin_notifications_list')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(
+        campaignCard,
+        240,
+        scrollable: adminScrollable,
+      );
       await tester.ensureVisible(campaignCard);
       await tester.pumpAndSettle();
 
