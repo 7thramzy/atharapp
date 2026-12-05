@@ -23,6 +23,9 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   List<Map<String, Object?>> _surahs = [];
   Map<String, Object?>? _sourceManifest;
   bool _loading = true;
+  bool _searchStarted = false;
+  bool _searchLoading = false;
+  int _searchRequestId = 0;
   String? _error;
 
   @override
@@ -106,9 +109,39 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   }
 
   Future<void> _find(String value) async {
-    final rows = await ref.read(athaarFeatureStoreProvider).searchAyahs(value);
-    if (mounted) {
-      setState(() => _results = rows);
+    final query = value.trim();
+    final requestId = ++_searchRequestId;
+    if (query.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _results = [];
+          _searchStarted = false;
+          _searchLoading = false;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _searchStarted = true;
+      _searchLoading = true;
+    });
+    try {
+      final rows = await ref
+          .read(athaarFeatureStoreProvider)
+          .searchAyahs(query);
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _results = rows;
+          _searchLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _results = [];
+          _searchLoading = false;
+        });
+      }
     }
   }
 
@@ -237,6 +270,16 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                   onChanged: _find,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: _t(context, 'مسح البحث', 'Clear search'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _search.clear();
+                              _find('');
+                            },
+                          ),
                     hintText: _t(
                       context,
                       'ابحث في الآيات بعد استيراد النص',
@@ -245,6 +288,22 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                if (_searchLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                if (_searchStarted && !_searchLoading && _results.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Text(
+                      _t(context, 'لا توجد نتائج لهذا البحث.', 'No results found.'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 if (_sourceManifest != null)
                   Card(
@@ -297,7 +356,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                       ),
                     ),
                   ),
-                if (_surahs.isNotEmpty && _results.isEmpty)
+                if (_surahs.isNotEmpty && !_searchStarted)
                   ..._surahs.map(
                     (s) => Card(
                       child: ListTile(
