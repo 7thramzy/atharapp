@@ -46,6 +46,11 @@ class AboutScreen extends StatelessWidget {
         color: onlineColor,
         icon: Icons.download_for_offline_outlined,
       ),
+      ContentDistributionClass.onlineOnly => (
+        label: 'عبر الإنترنت فقط — لا يوجد حفظ دون اتصال',
+        color: warningColor,
+        icon: Icons.cloud_outlined,
+      ),
       ContentDistributionClass.onlineWithLocalCache => (
         label: 'عبر الإنترنت مع حفظ مؤقت محدد',
         color: warningColor,
