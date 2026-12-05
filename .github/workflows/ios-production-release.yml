@@ -105,7 +105,9 @@ jobs:
             -s -k "$IOS_KEYCHAIN_PASSWORD" "$IOS_KEYCHAIN_PATH"
           security list-keychains -d user -s \
             "$IOS_KEYCHAIN_PATH" "$HOME/Library/Keychains/login.keychain-db"
-          security find-identity -v -p codesigning "$IOS_KEYCHAIN_PATH" | grep -F "Apple Distribution"
+          IDENTITIES="$(security find-identity -v -p codesigning "$IOS_KEYCHAIN_PATH")"
+          printf '%s\\n' "$IDENTITIES" | grep -F "Apple Distribution:"
+          printf '%s\\n' "$IDENTITIES" | grep -F "($APPLE_TEAM_ID)"
 
       - name: Install App Store provisioning profile
         id: install-profile
@@ -117,6 +119,26 @@ jobs:
           PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
           mkdir -p "$PROFILE_DIR"
           cp "$IOS_PROFILE_PATH" "$PROFILE_DIR/$PROFILE_UUID.mobileprovision"
+
+      - name: Configure manual Xcode release signing
+        shell: bash
+        env:
+          PROFILE_NAME: ${{ steps.profile.outputs.profile_name }}
+        run: |
+          set -euo pipefail
+          test -f ios/Flutter/Release.xcconfig
+          python3 - "ios/Flutter/Release.xcconfig" "$APPLE_TEAM_ID" "$PROFILE_NAME" <<'PY'
+          import pathlib
+          import sys
+
+          path, team_id, profile_name = sys.argv[1:]
+          with open(path, "a", encoding="utf-8") as handle:
+              handle.write("\\n// Temporary CI-only App Store signing settings\\n")
+              handle.write(f"DEVELOPMENT_TEAM = {team_id}\\n")
+              handle.write("CODE_SIGN_STYLE = Manual\\n")
+              handle.write("CODE_SIGN_IDENTITY = Apple Distribution\\n")
+              handle.write(f"PROVISIONING_PROFILE_SPECIFIER = {profile_name}\\n")
+          PY
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
