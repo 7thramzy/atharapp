@@ -9,6 +9,9 @@ enum ContentDistributionClass {
   /// Retrieved online per request with optional bounded local caching.
   onlineWithLocalCache,
 
+  /// Rights are clear, but the exact asset is not yet integrated into Athaar.
+  approvedNotIntegrated,
+
   /// Blocked from public distribution or offline bundling until rights clear.
   blocked,
 }
@@ -162,19 +165,23 @@ kAthaarContentResources = <ContentResourcePolicy>[
     titleEn: "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz",
     distributionClass: ContentDistributionClass.onlineWithLocalCache,
     sourceName:
-        'spa5k/tafsir_api (from author repo yamanamr/quran-tafsir-jami-wajiz)',
+        'Author repository yamanamr/quran-tafsir-jami-wajiz; mirrored unchanged by spa5k/tafsir_api',
     authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
     editionOrVersion: 'v1.2.3 (ar-tafsir-al-jami-al-wajiz)',
-    licenseIdentifier: 'CC BY-ND 4.0',
+    licenseIdentifier: 'CC BY-ND 4.0 — verbatim redistribution permitted, including commercial use',
     sourceUrl: 'https://github.com/yamanamr/quran-tafsir-jami-wajiz',
     attribution:
         "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz by Sheikh Dr. "
         'Ayman Fathih Al-Amer (CC BY-ND 4.0, spa5k/tafsir_api@v1.2.3).',
     limitations:
-        'Online per-ayah retrieval with bounded local cache only; no full '
-        'tafsir corpus bundled offline. Display verbatim after verifying '
-        'surah/ayah coordinates; NoDerivatives prohibits paraphrasing, '
-        'normalization, abridgment, or modification.',
+        'The author license permits redistribution of the original tafsir '
+        'verbatim, including commercial use, with attribution and a license '
+        'link. The current Athaar runtime still fetches one ayah online and '
+        'does not persist an offline tafsir copy. Any future offline cache '
+        'must store the returned tafsir text unchanged, preserve author, '
+        'edition, version and license attribution, and never paraphrase, '
+        'normalize, abridge or modify the text. Other bundled fields such as '
+        'Quran ayah text retain their own source rights.',
     offlineAvailableByDefault: false,
     userDownloadSupported: false,
   ),
@@ -253,7 +260,7 @@ kAthaarContentResources = <ContentResourcePolicy>[
     id: 'cairo-ui-font',
     titleAr: 'خط الواجهة — Cairo',
     titleEn: 'Cairo UI Font',
-    distributionClass: ContentDistributionClass.blocked,
+    distributionClass: ContentDistributionClass.approvedNotIntegrated,
     sourceName: 'Cairo Font Project (Gue3bara/Cairo)',
     authorOrRightsHolder: 'Mohamed Gaber / The Cairo Project Authors',
     editionOrVersion:
@@ -264,10 +271,11 @@ kAthaarContentResources = <ContentResourcePolicy>[
         'Cairo font by Mohamed Gaber / The Cairo Project Authors '
         '(https://github.com/Gue3bara/Cairo), licensed under SIL OFL 1.1.',
     limitations:
-        'Not yet bundled in the current app binary (pending exact TTF binary '
-        'pinning, SHA-256 verification, and SIL OFL 1.1 notice packaging). '
-        'Must not be sold separately or used as a substitute for a validated '
-        'Quran Uthmani script font.',
+        'Rights are cleared under SIL OFL 1.1. The exact Cairo font binary '
+        'is not yet bundled in Athaar; before integration, pin the upstream '
+        'revision and TTF SHA-256 and include OFL.txt and AUTHORS.txt. The '
+        'font may be bundled with the app but must not be sold by itself or '
+        'used as a substitute for a validated Quran Uthmani script font.',
     offlineAvailableByDefault: false,
     userDownloadSupported: false,
   ),
@@ -364,6 +372,19 @@ List<String> validateContentDistributionManifest(
           violations.add(
             '$label: onlineWithLocalCache must have '
             'offlineAvailableByDefault = false',
+          );
+        }
+      case ContentDistributionClass.approvedNotIntegrated:
+        if (item.offlineAvailableByDefault) {
+          violations.add(
+            '$label: approvedNotIntegrated must have '
+            'offlineAvailableByDefault = false',
+          );
+        }
+        if (item.userDownloadSupported) {
+          violations.add(
+            '$label: approvedNotIntegrated must have '
+            'userDownloadSupported = false',
           );
         }
       case ContentDistributionClass.blocked:
