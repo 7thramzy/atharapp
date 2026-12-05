@@ -80,6 +80,7 @@ The current runtime is online and user-initiated. For future offline translation
 - Quran Foundation Content Sync documents separate `word_by_word_translations` and `word_by_word_transliterations` groups.
 - These resources may be considered for live/synced display only after Athaar obtains the required API access and implements the Content Sync lifecycle, attribution, privacy obligations, rate limits, and at-least-every-seven-days refresh when online access is available.
 - Quran Foundation content must not be scraped, bulk-exported, put into a static app dataset, or used to train/evaluate AI models.
+- The currently published Quran Foundation FAQ lists word-by-word translation resources for English, Bengali, Chinese, French, Hindi, Indonesian, Ingush, Malayalam, Persian, Sindhi, Tamil, Turkish and Urdu; it does not list an Arabic word-meaning edition. Re-check the live production catalogue before future selection.
 - The exact language, edition, word coverage, rights holder, and Arabic-meaning availability must be confirmed from the production resource catalogue before selecting an edition.
 - Keep the existing verbatim Tanzil Quran text as the canonical Arabic display; word-level meanings are a separate explanatory layer and must never replace Quran text.
 
