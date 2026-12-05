@@ -18,9 +18,9 @@ jobs:
     timeout-minutes: 60
     env:
       IOS_BUNDLE_IDENTIFIER: com.athaar.athaar
-      IOS_KEYCHAIN_PATH: ${{ runner.temp }}/athaar-signing.keychain-db
-      IOS_PROFILE_PATH: ${{ runner.temp }}/athaar-appstore.mobileprovision
-      IOS_CERTIFICATE_PATH: ${{ runner.temp }}/athaar-distribution.p12
+      IOS_KEYCHAIN_PATH: ${{ github.workspace }}/athaar-signing.keychain-db
+      IOS_PROFILE_PATH: ${{ github.workspace }}/athaar-appstore.mobileprovision
+      IOS_CERTIFICATE_PATH: ${{ github.workspace }}/athaar-distribution.p12
       IOS_KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
       IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -209,8 +209,12 @@ jobs:
       - name: Remove temporary signing material
         if: always()
         shell: bash
+        env:
+          PROFILE_UUID: ${{ steps.profile.outputs.profile_uuid }}
         run: |
           set +e
           security delete-keychain "$IOS_KEYCHAIN_PATH"
           rm -f "$IOS_CERTIFICATE_PATH" "$IOS_PROFILE_PATH" "$RUNNER_TEMP/profile.plist" "$RUNNER_TEMP/signed-entitlements.plist" "$RUNNER_TEMP/ExportOptions.plist"
-          rm -rf "$HOME/Library/MobileDevice/Provisioning Profiles"
+          if [[ -n "$PROFILE_UUID" ]]; then
+            rm -f "$HOME/Library/MobileDevice/Provisioning Profiles/$PROFILE_UUID.mobileprovision"
+          fi
