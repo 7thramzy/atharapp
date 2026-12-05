@@ -4,6 +4,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import {
   isCampaignDueForDispatch,
   isValidAudienceForDispatch,
+  selectPendingCampaigns,
 } from "./campaign_schedule.mjs";
 
 initializeApp({
@@ -81,13 +82,11 @@ const scheduled = await db
   .limit(MAX_CAMPAIGNS_PER_RUN)
   .get();
 
-const pending = [];
-for (let index = 0; pending.length < MAX_CAMPAIGNS_PER_RUN; index += 1) {
-  if (queued.docs[index]) pending.push(queued.docs[index]);
-  if (scheduled.docs[index] && pending.length < MAX_CAMPAIGNS_PER_RUN) {
-    pending.push(scheduled.docs[index]);
-  }
-}
+const pending = selectPendingCampaigns(
+  queued.docs,
+  scheduled.docs,
+  MAX_CAMPAIGNS_PER_RUN,
+);
 for (const doc of pending) {
   if (!(await claim(doc.ref))) continue;
 
