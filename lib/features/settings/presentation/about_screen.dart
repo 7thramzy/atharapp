@@ -51,6 +51,11 @@ class AboutScreen extends StatelessWidget {
         color: warningColor,
         icon: Icons.cloud_outlined,
       ),
+      ContentDistributionClass.approvedNotIntegrated => (
+        label: 'الحقوق واضحة — لم يُدمج الملف بعد',
+        color: warningColor,
+        icon: Icons.verified_outlined,
+      ),
       ContentDistributionClass.blocked => (
         label: 'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
         color: blockedColor,
