@@ -444,4 +444,37 @@ void main() {
       expect(gateway.campaigns.first['status'], 'cancelled');
     },
   );
+  testWidgets('shows uncertain FCM outcomes in completed filter with manual review note', (
+    tester,
+  ) async {
+    final gateway = _FakeAdminGateway()
+      ..session = const AdminSessionState(
+        uid: 'manager-1',
+        canManage: true,
+        isAdmin: false,
+      )
+      ..campaigns.add({
+        'id': 'camp-uncertain',
+        'title': 'إعلان تجريبي',
+        'body': 'نص الإعلان',
+        'status': 'delivery_unknown',
+        'targetCount': 0,
+        'acceptedByFcm': 0,
+        'failedAtFcm': 0,
+        'errorCode': 'FCM_TIMEOUT',
+        'resultNote': 'تعذر تأكيد نتيجة الإرسال. يلزم تحقق إداري قبل إعادة الإرسال.',
+      });
+
+    await tester.pumpWidget(wrap(gateway));
+    await tester.pumpAndSettle();
+
+    expect(find.text('نتيجة الإرسال غير مؤكدة'), findsOneWidget);
+    expect(find.textContaining('يلزم تحقق إداري قبل إعادة الإرسال'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'مكتمل/منتهٍ'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('campaign_card_camp-uncertain')), findsOneWidget);
+  });
+
 }
