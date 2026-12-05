@@ -6,6 +6,9 @@ enum ContentDistributionClass {
   /// Downloaded only on explicit user request into app-private storage.
   userDownloadedOffline,
 
+  /// Retrieved online per request without persistent local storage.
+  onlineOnly,
+
   /// Retrieved online per request with optional bounded local caching.
   onlineWithLocalCache,
 
@@ -163,7 +166,7 @@ kAthaarContentResources = <ContentResourcePolicy>[
     id: 'al-jami-al-wajiz-tafsir',
     titleAr: 'تفسير الجامع الوجيز في تفسير آي الكتاب العزيز',
     titleEn: "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz",
-    distributionClass: ContentDistributionClass.onlineWithLocalCache,
+    distributionClass: ContentDistributionClass.onlineOnly,
     sourceName:
         'Author repository yamanamr/quran-tafsir-jami-wajiz; mirrored unchanged by spa5k/tafsir_api',
     authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
@@ -189,7 +192,7 @@ kAthaarContentResources = <ContentResourcePolicy>[
     id: 'quranenc-translations',
     titleAr: 'ترجمات معاني القرآن الكريم — QuranEnc',
     titleEn: 'QuranEnc Translations of Meanings',
-    distributionClass: ContentDistributionClass.onlineWithLocalCache,
+    distributionClass: ContentDistributionClass.onlineOnly,
     sourceName: 'QuranEnc',
     authorOrRightsHolder:
         'Per-edition translators and publishers via QuranEnc.com',
@@ -201,7 +204,7 @@ kAthaarContentResources = <ContentResourcePolicy>[
         'QuranEnc.com — Display translation title, language, version, '
         'edition description, direction, and publisher-provided footnotes.',
     limitations:
-        'Online live display with local cache only; no offline translation '
+        'Online live display only; no persistent local cache or offline translation '
         'corpus bundled without an edition-specific rights review. Keep '
         'publisher text and footnotes unchanged, keep editions updated, '
         'and do not display inappropriate advertisements.',
@@ -365,6 +368,17 @@ List<String> validateContentDistributionManifest(
           violations.add(
             '$label: userDownloadedOffline must have '
             'userDownloadSupported = true',
+          );
+        }
+      case ContentDistributionClass.onlineOnly:
+        if (item.offlineAvailableByDefault) {
+          violations.add(
+            '$label: onlineOnly must have offlineAvailableByDefault = false',
+          );
+        }
+        if (item.userDownloadSupported) {
+          violations.add(
+            '$label: onlineOnly must have userDownloadSupported = false',
           );
         }
       case ContentDistributionClass.onlineWithLocalCache:
