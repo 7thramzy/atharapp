@@ -81,7 +81,13 @@ const scheduled = await db
   .limit(MAX_CAMPAIGNS_PER_RUN)
   .get();
 
-const pending = [...queued.docs, ...scheduled.docs].slice(0, MAX_CAMPAIGNS_PER_RUN);
+const pending = [];
+for (let index = 0; pending.length < MAX_CAMPAIGNS_PER_RUN; index += 1) {
+  if (queued.docs[index]) pending.push(queued.docs[index]);
+  if (scheduled.docs[index] && pending.length < MAX_CAMPAIGNS_PER_RUN) {
+    pending.push(scheduled.docs[index]);
+  }
+}
 for (const doc of pending) {
   if (!(await claim(doc.ref))) continue;
 
