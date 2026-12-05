@@ -63,7 +63,7 @@ jobs:
           flutter --version
           dart --version
           flutter pub get
-          dart run build_runner build
+          dart run build_runner build --delete-conflicting-outputs
 
       - name: Run full release acceptance tests
         run: |
