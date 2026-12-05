@@ -25,7 +25,7 @@ This plan adopts the static UI impact review supplied for the Athaar app while p
 
 - [ ] Add a searchable surah/ayah index to the Hafs Mushaf without changing its page rendering or saved-position behavior.
 - [ ] Explain word/ayah gestures with a dismissible first-use hint.
-- [ ] Distinguish “search not started” from “no results” in the Quran search.
+- [x] Distinguish “search not started” from “no results” in the Quran search; clear results on an empty query and ignore stale asynchronous responses.
 - [ ] Add explicit first-use guidance to the personal impact screen.
 
 ### P2 — consistency and safe actions
