@@ -252,3 +252,17 @@ A changed file hash or source edition requires a new review. Unknown, disputed, 
 - Only actual recitation text is presented as dhikr; instruction and narration blocks are not mislabelled as recitations. All 132 chapters are retained, including chapter 81; its invocation is shown under the neutral Arabic category “أذكار الأسرة والحياة الزوجية”. OpenDua entries remain `unreviewed` in the database until Athaar completes independent scholarly review; `source_verified` remains false.
 - OpenDua audio is not bundled or streamed by this integration.
 - Required attribution in About: “OpenDua dataset v0.0.4 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.”
+
+
+## 8. Tasmi speech model — Abdou/quran-asr-small
+
+**Status: APPROVED FOR EXPLICIT USER-DOWNLOADED MODEL WEIGHTS ONLY; TRAINING-DATA RIGHTS REMAIN SEPARATE.**
+
+- Model repository: https://huggingface.co/Abdou/quran-asr-small
+- Pinned revision: `0c2744b9b05c9a9f50f9c0eab4f6c7f9e2a1a9d7`
+- Model weights license: MIT, as declared by the upstream model card.
+- The upstream card separately states that training data retains its own terms; tlog is identified as CC-BY-4.0. The model-weight MIT license must not be represented as a license for all training data.
+- Athaar downloads the model only after explicit user action into app-private storage. It is not bundled in the application package.
+- Do not redistribute the training datasets or claim ownership/permission beyond the model-weight license.
+- Tasmi output is assistive and approximate. It must not be represented as a definitive tajwid judgement, religious ruling, or replacement for qualified teacher review.
+- Re-check the upstream model card and pinned revision before changing the model or shipping a new model artifact.
