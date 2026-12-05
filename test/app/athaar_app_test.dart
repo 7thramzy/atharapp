@@ -200,8 +200,12 @@ void main() {
           ContentDistributionClass.bundledOffline => 'مضمّن دون إنترنت',
           ContentDistributionClass.userDownloadedOffline =>
             'تنزيل يطلبه المستخدم (متاح دون إنترنت بعد التنزيل)',
+          ContentDistributionClass.onlineOnly =>
+            'عبر الإنترنت فقط — لا يوجد حفظ دون اتصال',
           ContentDistributionClass.onlineWithLocalCache =>
             'عبر الإنترنت مع حفظ مؤقت محدد',
+          ContentDistributionClass.approvedNotIntegrated =>
+            'الحقوق واضحة — لم يُدمج الملف بعد',
           ContentDistributionClass.blocked =>
             'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
         };
