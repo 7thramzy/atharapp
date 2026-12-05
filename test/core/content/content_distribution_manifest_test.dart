@@ -142,19 +142,20 @@ void main() {
         expect(wajiz, isNotNull);
         expect(
           wajiz!.distributionClass,
-          ContentDistributionClass.onlineWithLocalCache,
+          ContentDistributionClass.onlineOnly,
         );
         expect(wajiz.licenseIdentifier, contains('CC BY-ND 4.0'));
         expect(wajiz.licenseIdentifier, contains('verbatim redistribution'));
         expect(wajiz.limitations, contains('does not persist an offline'));
         expect(wajiz.editionOrVersion, contains('v1.2.3'));
         expect(wajiz.offlineAvailableByDefault, isFalse);
+        expect(wajiz.userDownloadSupported, isFalse);
 
         final quranEnc = findAthaarContentResource('quranenc-translations');
         expect(quranEnc, isNotNull);
         expect(
           quranEnc!.distributionClass,
-          ContentDistributionClass.onlineWithLocalCache,
+          ContentDistributionClass.onlineOnly,
         );
         expect(quranEnc.offlineAvailableByDefault, isFalse);
 
