@@ -841,6 +841,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     }).toList();
 
     return ListView(
+      key: const ValueKey('admin_notifications_list'),
       padding: const EdgeInsets.all(16),
       children: [
         AthaarSectionCard(
