@@ -469,19 +469,31 @@ void main() {
       await tester.pumpWidget(wrap(gateway));
       await tester.pumpAndSettle();
 
+      final campaignCard = find.byKey(
+        const ValueKey('campaign_card_camp-uncertain'),
+      );
+      await tester.scrollUntilVisible(campaignCard, 240);
+      await tester.ensureVisible(campaignCard);
+      await tester.pumpAndSettle();
+
       expect(find.text('نتيجة الإرسال غير مؤكدة'), findsOneWidget);
       expect(
         find.textContaining('يلزم تحقق إداري قبل إعادة الإرسال'),
         findsOneWidget,
       );
 
-      await tester.tap(find.widgetWithText(ChoiceChip, 'مكتمل/منتهٍ'));
+      final completedFilter = find.widgetWithText(
+        ChoiceChip,
+        'مكتمل/منتهٍ',
+      );
+      await tester.ensureVisible(completedFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(completedFilter);
       await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const ValueKey('campaign_card_camp-uncertain')),
-        findsOneWidget,
-      );
+      await tester.ensureVisible(campaignCard);
+      await tester.pumpAndSettle();
+      expect(campaignCard, findsOneWidget);
     },
   );
 
