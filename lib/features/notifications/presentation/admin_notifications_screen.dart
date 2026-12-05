@@ -680,6 +680,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     'scheduled' => 'مجدول',
     'queued' => 'قيد الانتظار',
     'sending' => 'جارٍ الإرسال',
+    'delivery_unknown' => 'نتيجة الإرسال غير مؤكدة',
     'completed' => 'اكتمل قبول الإرسال',
     'completed_with_errors' => 'اكتمل مع أخطاء',
     'failed' => 'فشل',
@@ -689,7 +690,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Color _statusColor(String? value, {required bool dark}) => switch (value) {
     'completed' => dark ? AthaarColors.darkSuccess : AthaarColors.success,
-    'completed_with_errors' =>
+    'completed_with_errors' ||
+    'delivery_unknown' =>
       dark ? AthaarColors.darkWarning : AthaarColors.warning,
     'failed' => dark ? const Color(0xFFFF8A80) : AthaarColors.error,
     'scheduled' ||
@@ -831,6 +833,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         'done' =>
           st == 'completed' ||
               st == 'completed_with_errors' ||
+              st == 'delivery_unknown' ||
               st == 'failed' ||
               st == 'cancelled',
         _ => true,
@@ -1121,6 +1124,17 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                       item['body'].toString(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if ((item['resultNote']?.toString() ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      item['resultNote'].toString(),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: status == 'delivery_unknown'
+                            ? statusColor
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 6),
