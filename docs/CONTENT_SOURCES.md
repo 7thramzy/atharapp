@@ -1,6 +1,6 @@
 # Athaar content sources and licensing register
 
-**Last reviewed:** 2026-11-27  
+**Last reviewed:** 2026-12-06  
 **Purpose:** Record which religious text, tafsir, translation, font, layout, audio, and other content sources may be used in Athaar.
 
 This document is a conservative engineering decision register, not legal advice. A source is not cleared merely because it is publicly downloadable, appears in a permissively licensed repository, or is used by another Quran app.
@@ -63,17 +63,16 @@ The current runtime is online and user-initiated. For future offline translation
 
 ## 3. Word-by-word meanings and morphology
 
-**Status: PARTIALLY RESEARCHED — no Arabic word-meaning edition approved for offline bundling yet.**
+**Status: BLOCKED FOR ARABIC WORD-BY-WORD MEANINGS — no verified Arabic lexical edition is approved for Athaar.**
 
 ### Quranic Arabic Corpus (QAC)
 
 - Source: https://corpus.quran.com/
 - Download page: https://corpus.quran.com/download/default.jsp
-- The corpus provides word-level morphology, syntax, grammatical features, and a contextual English interlinear gloss.
-- Its published data terms permit use in a website or application if the source is clearly attributed, a link to corpus.quran.com is provided, the copyright notice is preserved, and the data is not changed.
-- The corpus download page asks the downloader to accept its GNU licence terms. Preserve the exact source file and its complete notice; do not rewrite or silently normalize the corpus annotations.
-- The word-by-word gloss is English contextual meaning, not an Arabic explanation of every Quranic word. It must not be presented as a verified Arabic lexical dictionary.
-- QAC can be evaluated as an attributed English word-gloss/morphology layer after its exact downloaded version, file hash, full notice, parser mapping, and app distribution implications are recorded.
+- The corpus provides morphology, syntax, grammatical features, and contextual English glosses; it is not an Arabic word-meaning dictionary.
+- The download page labels version 0.4 under the GNU public license and allows verbatim copying with attribution, a corpus link, and preservation of the complete notice.
+- The QAC FAQ separately describes the corpus as research/non-commercial-use material. Because Athaar's intended distribution may be commercial, the QAC dataset is **not approved for bundling or use in Athaar** without written permission that expressly covers the intended product.
+- Do not present its English gloss as Arabic lexical meaning, and do not transform its annotations.
 - Do not use a generated Arabic gloss as a substitute for a reviewed lexical source.
 
 ### Quran Foundation word-by-word resources
@@ -87,23 +86,26 @@ The current runtime is online and user-initiated. For future offline translation
 ### Release decision
 
 - Do not ship an invented or AI-generated word-meaning dataset.
-- First candidate for a clearly labelled English gloss and morphology view: QAC, after exact-file verification and attribution implementation.
-- Arabic word meanings require a separately licensed, edition-specific source and review by a qualified Arabic/Quran content reviewer.
+- QAC is not approved for the current Athaar product; the non-commercial research limitation and the mismatch with Arabic lexical meanings make it unsuitable without written permission.
+- Arabic word meanings remain blocked until a named rights holder grants a licence covering app distribution and a qualified Arabic/Quran reviewer approves the exact edition.
 - Word selection must map to the canonical surah/ayah/word coordinate; if mapping confidence is uncertain, show no gloss rather than the wrong word's meaning.
 
 ## 4. Tafsir and Quranic commentary
 
-**Status: ONE EXACT EDITION APPROVED FOR LIVE, VERBATIM IN-APP DISPLAY; NO TAFSIR DATASET APPROVED FOR OFFLINE BUNDLING.**
+**Status: THE EXACT AL-JAMI' AL-WAJIZ EDITION IS LICENSED FOR VERBATIM REDISTRIBUTION, INCLUDING OFFLINE COPIES; ATHAAR'S CURRENT RUNTIME IS STILL ONLINE-ONLY. OTHER QUL EDITIONS REMAIN BLOCKED.**
 
-### Selected live edition — Al-Jami' Al-Wajiz
+### Selected edition — Al-Jami' Al-Wajiz (offline redistribution rights cleared)
 
 - Work: Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz.
 - Author: Sheikh Dr. Ayman Fathih Al-Amer.
 - Author's source repository and explicit text licence: https://github.com/yamanamr/quran-tafsir-jami-wajiz
-- Licence: CC BY-ND 4.0, as published by the author.
-- Pinned data distribution: `spa5k/tafsir_api@v1.2.3`, edition `ar-tafsir-al-jami-al-wajiz`.
+- Licence: CC BY-ND 4.0, from the author's own repository `LICENSE` file.
+- The author licence expressly permits copying and redistribution in any medium/format and for any purpose, including commercial use, provided the author is credited, the licence is linked, and the work is not distributed in a modified form.
+- Pinned data distribution: `spa5k/tafsir_api@v1.2.3`, edition `ar-tafsir-al-jami-al-wajiz`; the mirror's README states this edition is imported from the author's JSON and its wording is redistributed unchanged.
 - Runtime endpoint: `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-al-jami-al-wajiz/{surah}/{ayah}.json`.
-- Athaar requests one selected ayah at a time; it does not bundle or persist a tafsir corpus offline.
+- Athaar currently requests one selected ayah at a time and does not persist the tafsir offline. This is an implementation limitation, not a restriction in the author's CC BY-ND licence.
+- A future offline implementation may retain verbatim source responses locally, provided it preserves the exact tafsir text, author/work attribution, source/version and CC BY-ND licence link, and does not abridge, normalize, paraphrase, or modify the text.
+- The source JSON also carries Quran ayah text; that field has its own Quran-text provenance and must not replace Athaar's canonical Tanzil text. Keep the tafsir and canonical Quran text as separate fields.
 - The app verifies the returned surah/ayah coordinates and displays the text verbatim.
 - The study screen identifies the work, author, pinned version and CC BY-ND 4.0, and links to the author's licence.
 - Do not modify, paraphrase, normalize, or redistribute a modified version of this text. Preserve attribution and licence information.
@@ -114,19 +116,20 @@ The current runtime is online and user-initiated. For future offline translation
 - QUL Tafsir Muyassar Arabic (resource 38), Tafseer Al-Saadi Arabic (resource 24), and Arabic Al-Mukhtasar (resource 251) remain BLOCKED for embedding because their resource-specific pages do not provide adequate copyright information.
 - Do not copy tafsir databases from Quran Offline Mobile until the exact QUL resource records and terms are checked.
 - The MIT licence in the QUL software repository covers its software, not third-party tafsir text.
-- No tafsir corpus is approved for offline app bundling in the current release.
+- The author's CC BY-ND 4.0 grant clears verbatim redistribution of this exact tafsir edition for offline use. Athaar has not yet implemented offline persistence/download, so do not advertise the current app as having offline tafsir until that feature and its tests are completed.
 - Do not turn commentary into AI-generated religious guidance. Any future explanatory layer requires a reviewed content policy and reliable citations.
 
 The detailed edition-level decision and sources are recorded in `docs/content-reviews/tafsir-translations.md`. A missing licence field or “copyright information unavailable” remains BLOCKED until the actual rights holder gives permission.
 
 ## 4. UI font — Cairo
 
-**Status: APPROVED, subject to preserving OFL notices.**
+**Status: RIGHTS APPROVED UNDER SIL OFL 1.1; NOT YET INTEGRATED INTO THE APP.**
 
 - Source: https://github.com/Gue3bara/Cairo
 - License: SIL Open Font License 1.1.
 - Use for normal Arabic/Latin interface typography.
-- Include the OFL license text and required copyright/author notices with the font files in the distributed application/repository.
+- The upstream repository contains `OFL.txt` and `AUTHORS.txt`; include both with the exact font binary when it is integrated.
+- Pin the upstream revision and exact TTF SHA-256 before adding it to the app bundle. Until then, keep the existing system/fallback UI font; do not claim Cairo is currently shipped.
 - Do not sell the font file by itself.
 - Do not apply Cairo as a substitute for a verified Quran script font unless Quran rendering is separately validated.
 
@@ -146,11 +149,14 @@ The detailed edition-level decision and sources are recorded in `docs/content-re
 
 ### Athaar's pinned renderer package — qcf_quran_plus 0.1.1
 
-- Package software licence: MIT, as published by the package.
+**FINAL DECISION: BLOCK THE PACKAGE'S EMBEDDED ASSETS FROM PUBLIC/STORE RELEASE UNTIL EVERY FILE IS VERIFIED.**
+
 - Package repository: https://github.com/hussein12347/qcf_quran_plus
-- The package includes 604 QCF Tajweed page fonts plus other fonts and page/glyph resources. Its pub.dev publisher is unverified.
-- The MIT software licence does not prove rights to redistribute every font or page-data asset. Exact resource-level source and permission remain to be captured.
-- **Do not treat this package as cleared for public/store distribution until its exact embedded font/data permissions are documented.** The About tab must state the package name/version and the difference between code licensing and asset licensing.
+- The repository's MIT `LICENSE` covers package code. Its `pubspec.yaml` includes `assets/fonts/`, `assets/fonts/qcf_tajweed/`, and `assets/surah_banner.png`; the repository does not provide a separate file-by-file licence/provenance manifest for those assets.
+- The README describes the fonts as official QCF assets, but that claim alone does not prove that the exact binaries in this package are byte-identical to files distributed by KFGQPC or carry the official embedded end-user licence.
+- KFGQPC's official digital Mushaf resources are permitted for software/digital use under the Complex's published usage statement. That general permission does not prove the provenance of these particular package files.
+- Do not distribute the current package's fonts/banner/page assets in a public/store build until each binary is mapped to an official KFGQPC source or replaced by an official download, its embedded licence is inspected, its SHA-256 is pinned, and the complete rights notice is shipped.
+- The MIT package code may be used subject to MIT terms; it must not be represented as licensing the third-party Quran fonts or page assets.
 
 ### QUL QPC V2/V4, SurahNameV2, glyph and page-font assets
 
