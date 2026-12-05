@@ -26,7 +26,9 @@ void main() {
           child: const AthaarApp(),
         ),
       );
-      await tester.pumpAndSettle();
+      // The home screen contains a repeating animation, so pumpAndSettle
+      // cannot finish. Advance the initial frame without waiting for idle.
+      await tester.pump(const Duration(milliseconds: 500));
 
       final entry = find.text('تسجيل صوتي خاص');
       await tester.scrollUntilVisible(
@@ -35,7 +37,8 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(entry);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('تسجيل صوتي محلي'), findsOneWidget);
     });
