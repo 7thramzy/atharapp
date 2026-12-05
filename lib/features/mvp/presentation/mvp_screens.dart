@@ -52,7 +52,11 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = _t(
+            context,
+            'تعذر تحميل بيانات القرآن. تحقق من توفر المحتوى ثم حاول مرة أخرى.',
+            'Could not load Quran data. Check that content is available and try again.',
+          );
           _loading = false;
         });
       }
@@ -129,7 +133,29 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text(_error!))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _loading = true;
+                          _error = null;
+                        });
+                        unawaited(_load());
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: Text(_t(context, 'إعادة المحاولة', 'Try again')),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -533,7 +559,11 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = _t(
+          context,
+          'تعذر تحميل بيانات الحفظ. حاول إعادة المحاولة.',
+          'Could not load memorization data. Please try again.',
+        );
       });
     }
   }
@@ -730,6 +760,21 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                       setState(() => _status = value ?? 'learning'),
                 ),
                 const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _surahs.isEmpty
+                      ? null
+                      : () => context.push<void>(
+                          QuranReaderRoutes.downloadedText(
+                            surahNumber: _selectedSurah,
+                            ayahNumber: _startAyah,
+                          ),
+                        ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    _t(context, 'ابدأ ممارسة الآيات المحددة', 'Practice selected ayahs'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _saving || _surahs.isEmpty ? null : _saveSession,
                   icon: _saving
