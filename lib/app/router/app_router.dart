@@ -3,8 +3,8 @@ import 'package:athaar/features/audio_capture/audio_capture_screen.dart';
 import 'package:athaar/features/backup/presentation/backup_restore_screen.dart';
 import 'package:athaar/features/home/presentation/home_screen.dart';
 import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
-import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
 import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
+import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
 import 'package:athaar/features/quran/presentation/downloaded_quran_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
 import 'package:athaar/features/quran_study/presentation/quran_study_screen.dart';
@@ -73,14 +73,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const NotificationsScreen(),
       ),
       GoRoute(
-        path: '/reminders',
-        name: 'reminders',
-        builder: (context, state) => const LocalRemindersScreen(),
-      ),
-      GoRoute(
         path: '/admin/notifications',
         name: 'admin-notifications',
         builder: (context, state) => const AdminNotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/reminders',
+        name: 'reminders',
+        builder: (context, state) => const LocalRemindersScreen(),
       ),
       GoRoute(
         path: '/share-ayah/:surah/:ayah',

@@ -23,6 +23,10 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   List<Map<String, Object?>> _surahs = [];
   Map<String, Object?>? _sourceManifest;
   bool _loading = true;
+  bool _searchStarted = false;
+  bool _searchLoading = false;
+  bool _searchError = false;
+  int _searchRequestId = 0;
   String? _error;
 
   @override
@@ -52,7 +56,11 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = _t(
+            context,
+            'تعذر تحميل بيانات القرآن. تحقق من توفر المحتوى ثم حاول مرة أخرى.',
+            'Could not load Quran data. Check that content is available and try again.',
+          );
           _loading = false;
         });
       }
@@ -102,9 +110,42 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   }
 
   Future<void> _find(String value) async {
-    final rows = await ref.read(athaarFeatureStoreProvider).searchAyahs(value);
-    if (mounted) {
-      setState(() => _results = rows);
+    final query = value.trim();
+    final requestId = ++_searchRequestId;
+    if (query.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _results = [];
+          _searchStarted = false;
+          _searchLoading = false;
+          _searchError = false;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _searchStarted = true;
+      _searchLoading = true;
+      _searchError = false;
+    });
+    try {
+      final rows = await ref
+          .read(athaarFeatureStoreProvider)
+          .searchAyahs(query);
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _results = rows;
+          _searchLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _results = [];
+          _searchLoading = false;
+          _searchError = true;
+        });
+      }
     }
   }
 
@@ -129,7 +170,29 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text(_error!))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _loading = true;
+                          _error = null;
+                        });
+                        unawaited(_load());
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: Text(_t(context, 'إعادة المحاولة', 'Try again')),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
@@ -211,6 +274,16 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                   onChanged: _find,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: _t(context, 'مسح البحث', 'Clear search'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _search.clear();
+                              _find('');
+                            },
+                          ),
                     hintText: _t(
                       context,
                       'ابحث في الآيات بعد استيراد النص',
@@ -219,6 +292,32 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                if (_searchLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                if (_searchStarted && !_searchLoading && _results.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Text(
+                      _searchError
+                          ? _t(
+                              context,
+                              'تعذر تنفيذ البحث. تحقق من المحتوى ثم حاول مرة أخرى.',
+                              'Search failed. Check the content and try again.',
+                            )
+                          : _t(
+                              context,
+                              'لا توجد نتائج لهذا البحث.',
+                              'No results found.',
+                            ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 if (_sourceManifest != null)
                   Card(
@@ -271,7 +370,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                       ),
                     ),
                   ),
-                if (_surahs.isNotEmpty && _results.isEmpty)
+                if (_surahs.isNotEmpty && !_searchStarted)
                   ..._surahs.map(
                     (s) => Card(
                       child: ListTile(
@@ -533,7 +632,11 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = _t(
+          context,
+          'تعذر تحميل بيانات الحفظ. حاول إعادة المحاولة.',
+          'Could not load memorization data. Please try again.',
+        );
       });
     }
   }
@@ -730,6 +833,21 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                       setState(() => _status = value ?? 'learning'),
                 ),
                 const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _surahs.isEmpty
+                      ? null
+                      : () => context.push<void>(
+                          QuranReaderRoutes.downloadedText(
+                            surahNumber: _selectedSurah,
+                            ayahNumber: _startAyah,
+                          ),
+                        ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    _t(context, 'ابدأ ممارسة الآيات المحددة', 'Practice selected ayahs'),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 FilledButton.icon(
                   onPressed: _saving || _surahs.isEmpty ? null : _saveSession,
                   icon: _saving

@@ -189,7 +189,7 @@ void main() {
         ..session = const AdminSessionState(
           uid: 'admin-1',
           canManage: true,
-          isAdmin: true,
+          isAdmin: false,
         )
         ..campaigns.addAll([
           {
@@ -444,4 +444,65 @@ void main() {
       expect(gateway.campaigns.first['status'], 'cancelled');
     },
   );
+  testWidgets(
+    'shows uncertain FCM outcomes in completed filter with manual review note',
+    (tester) async {
+      final gateway = _FakeAdminGateway()
+        ..session = const AdminSessionState(
+          uid: 'manager-1',
+          canManage: true,
+          isAdmin: false,
+        )
+        ..campaigns.add({
+          'id': 'camp-uncertain',
+          'title': 'إعلان تجريبي',
+          'body': 'نص الإعلان',
+          'status': 'delivery_unknown',
+          'targetCount': 0,
+          'acceptedByFcm': 0,
+          'failedAtFcm': 0,
+          'errorCode': 'FCM_TIMEOUT',
+          'resultNote':
+              'تعذر تأكيد نتيجة الإرسال. يلزم تحقق إداري قبل إعادة الإرسال.',
+        });
+
+      await tester.pumpWidget(wrap(gateway));
+      await tester.pumpAndSettle();
+
+      final campaignCard = find.byKey(
+        const ValueKey('campaign_card_camp-uncertain'),
+      );
+      final adminScrollable = find.descendant(
+        of: find.byKey(const ValueKey('admin_notifications_list')),
+        matching: find.byType(Scrollable),
+      ).first;
+      await tester.scrollUntilVisible(
+        campaignCard,
+        240,
+        scrollable: adminScrollable,
+      );
+      await tester.ensureVisible(campaignCard);
+      await tester.pumpAndSettle();
+
+      expect(find.text('نتيجة الإرسال غير مؤكدة'), findsOneWidget);
+      expect(
+        find.textContaining('يلزم تحقق إداري قبل إعادة الإرسال'),
+        findsOneWidget,
+      );
+
+      final completedFilter = find.widgetWithText(
+        ChoiceChip,
+        'مكتمل/منتهٍ',
+      );
+      await tester.ensureVisible(completedFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(completedFilter);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(campaignCard);
+      await tester.pumpAndSettle();
+      expect(campaignCard, findsOneWidget);
+    },
+  );
+
 }

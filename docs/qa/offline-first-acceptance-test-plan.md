@@ -121,6 +121,21 @@ Physical-device tests:
 - Admin announcements: verify push delivery only when network/service is available, local persistence after receipt, offline reading, expiry/version handling, and duplicate suppression.
 - Verify the UI never claims a remote push can be delivered while the device is offline.
 
+### Notification dispatcher and admin campaign QA — required
+
+- **PUSH-001:** A scheduled campaign with `scheduledFor <= now` is selected; a future campaign is not selected.
+- **PUSH-002:** Older-created future campaigns cannot starve campaigns whose scheduled time is already due.
+- **PUSH-003:** Queued and due-scheduled campaigns are interleaved fairly, without exceeding the per-run maximum.
+- **PUSH-004:** Empty queues and fewer available campaigns than the per-run maximum terminate normally; no worker loop may run indefinitely.
+- **PUSH-005:** Two overlapping worker runs cannot both claim and send the same campaign.
+- **PUSH-006:** A pre-send validation failure is marked failed without calling FCM.
+- **PUSH-007:** An ambiguous FCM send outcome is marked `delivery_unknown` and is never automatically retried.
+- **PUSH-008:** If FCM accepted the message but the Firestore completion update failed, the campaign is marked `delivery_unknown` with `acceptedByFcm=1` when the follow-up state write succeeds.
+- **PUSH-009:** The admin console visibly labels `delivery_unknown`, shows the manual-review note, and includes it in the completed/ended filter.
+- **PUSH-010:** A completed campaign means FCM accepted the topic message; the UI must not claim confirmed delivery or reading on each device.
+
+**Release gate:** PUSH-001–PUSH-010 must pass before enabling production broadcasts. Any `delivery_unknown` campaign requires operator reconciliation before manual resend.
+
 ## 11. Accessibility, privacy, backup, and security
 
 - WCAG AA contrast in light/dark themes; Arabic RTL and English LTR; 1.0x–2.0x text scaling; no overflow or clipped Quran text.

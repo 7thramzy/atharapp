@@ -1,6 +1,6 @@
 # Quran and UI font rights dossier
 
-**Review date:** 2026-11-27  
+**Review date:** 2026-12-06  
 **GitHub issue:** #2  
 **Scope:** Official KFGQPC Quran-font resources and Cairo UI font. No font binaries were downloaded or committed in this task.
 
@@ -115,3 +115,10 @@ The MIT file in the package repository is a software licence. It does not, by it
 
 - **Cairo:** rights approved; binary acquisition and implementation remain separate tasks.
 - **KFGQPC:** conditionally approved in principle; exact official asset and rights statement are not currently downloadable from the reviewed official portal, so integration is blocked.
+
+
+## Final Cairo rights disposition — 2026-12-06
+
+The upstream Cairo repository's OFL.txt and AUTHORS.txt were inspected. Cairo is cleared for app bundling under SIL Open Font License 1.1; the licence permits embedding and redistribution with software, prohibits selling the font by itself, and requires the copyright/licence notice to accompany copies. The exact variable TTF has not yet been acquired, pinned, hashed or added to Athaar. The content manifest therefore records Cairo as **approved but not integrated**, not blocked and not currently shipped.
+
+Upstream: https://github.com/Gue3bara/Cairo
