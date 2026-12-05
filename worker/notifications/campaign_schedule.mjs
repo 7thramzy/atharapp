@@ -23,3 +23,19 @@ export function isCampaignDueForDispatch(campaign, nowMs = Date.now()) {
 export function isValidAudienceForDispatch(audience) {
   return Boolean(audience && typeof audience === "object" && audience.type === "all_opted_in");
 }
+
+export function selectPendingCampaigns(queued, scheduled, limit = 5) {
+  if (!Array.isArray(queued) || !Array.isArray(scheduled)) return [];
+  if (!Number.isFinite(limit) || limit <= 0) return [];
+  const maxItems = Math.floor(limit);
+  const pending = [];
+  const count = Math.max(queued.length, scheduled.length);
+
+  for (let index = 0; index < count && pending.length < maxItems; index += 1) {
+    if (queued[index]) pending.push(queued[index]);
+    if (scheduled[index] && pending.length < maxItems) {
+      pending.push(scheduled[index]);
+    }
+  }
+  return pending;
+}
