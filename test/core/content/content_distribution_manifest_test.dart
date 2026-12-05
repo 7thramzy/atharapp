@@ -50,7 +50,7 @@ void main() {
           .where((r) => r.distributionClass == ContentDistributionClass.blocked)
           .toList();
 
-      expect(blocked, hasLength(3));
+      expect(blocked, hasLength(2));
       for (final resource in blocked) {
         expect(resource.isBlocked, isTrue);
         expect(resource.isAllowedForDistribution, isFalse);
@@ -145,6 +145,8 @@ void main() {
           ContentDistributionClass.onlineWithLocalCache,
         );
         expect(wajiz.licenseIdentifier, contains('CC BY-ND 4.0'));
+        expect(wajiz.licenseIdentifier, contains('verbatim redistribution'));
+        expect(wajiz.limitations, contains('does not persist an offline'));
         expect(wajiz.editionOrVersion, contains('v1.2.3'));
         expect(wajiz.offlineAvailableByDefault, isFalse);
 
@@ -158,9 +160,12 @@ void main() {
 
         final cairo = findAthaarContentResource('cairo-ui-font');
         expect(cairo, isNotNull);
-        expect(cairo!.distributionClass, ContentDistributionClass.blocked);
+        expect(cairo!.distributionClass, ContentDistributionClass.approvedNotIntegrated);
         expect(cairo.licenseIdentifier, contains('OFL'));
         expect(cairo.limitations, contains('OFL 1.1'));
+        expect(cairo.isAllowedForDistribution, isTrue);
+        expect(cairo.offlineAvailableByDefault, isFalse);
+        expect(cairo.userDownloadSupported, isFalse);
         expect(cairo.offlineAvailableByDefault, isFalse);
       },
     );
