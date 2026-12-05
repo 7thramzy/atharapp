@@ -100,3 +100,20 @@ Decision: keep the existing reader unchanged while a separate, isolated prototyp
 No asset was removed or transformed merely to bypass the missing provenance. The existing reader is retained for engineering work, but public release remains gated until the package maintainer supplies a verifiable file-by-file mapping and the embedded notices are checked, or Athaar replaces these assets with direct official files and passes the full Mushaf rendering regression suite.
 
 Official KFGQPC digital edition and usage statement: https://dm.qurancomplex.gov.sa/ . The official site publishes its own digital editions and SHA-256 fingerprints; these are not drop-in replacements for the package's 604 page-specific fonts.
+
+
+## Independent official-source recheck — 2026-12-06
+
+The current official KFGQPC digital-Mushaf site was rechecked:
+
+- Official source: https://dm.qurancomplex.gov.sa/
+- The site publishes a Hafs digital vector edition (Illustrator) with SHA-256 `280C5D71CA16AAEEB3A343BE1B92C76FA6DF71D0671E202C026FDE12402D9EEF`.
+- The official KFGQPC usage page states that its digital Madinah edition may be used free of charge in personal work, government/private/non-profit institutions, print and desktop publishing, media, websites, computer programs and similar uses inside and outside Saudi Arabia.
+- Official usage statement: https://qurancomplex.gov.sa/mushaf-printing
+- Official font catalogue: https://qurancomplex.gov.sa/fonts
+
+**Decision refinement:** a rights-cleared official source route exists for the official KFGQPC digital edition. This does not retroactively clear the third-party `qcf_quran_plus` binaries. The official source is a large vector publishing edition, not a Flutter-ready set of 604 QCF Tajweed font assets. Converting its pages to packaged raster/vector assets, retaining the 604-page structure, and validating text/page fidelity, zoom, RTL, word interaction and accessibility are still engineering work. The exact permission statement supports software and website use of the official edition; any transformed page-asset distribution should be retained with the original terms and confirmed against the Complex if the conversion changes the source form.
+
+The official font catalogue lists individual font products, but the reviewed page does not itself provide a clear, per-font redistribution licence. Do not treat the mere download availability of those TTF files as blanket permission to bundle them.
+
+**Release disposition remains unchanged:** current QCF package = blocked; official KFGQPC digital edition = promising permitted replacement source, not yet integrated or device-validated.
