@@ -475,7 +475,7 @@ void main() {
       final adminScrollable = find.descendant(
         of: find.byKey(const ValueKey('admin_notifications_list')),
         matching: find.byType(Scrollable),
-      );
+      ).first;
       await tester.scrollUntilVisible(
         campaignCard,
         240,
