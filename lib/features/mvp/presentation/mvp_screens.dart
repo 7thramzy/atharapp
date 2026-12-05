@@ -25,6 +25,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   bool _loading = true;
   bool _searchStarted = false;
   bool _searchLoading = false;
+  bool _searchError = false;
   int _searchRequestId = 0;
   String? _error;
 
@@ -117,6 +118,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
           _results = [];
           _searchStarted = false;
           _searchLoading = false;
+          _searchError = false;
         });
       }
       return;
@@ -124,6 +126,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     setState(() {
       _searchStarted = true;
       _searchLoading = true;
+      _searchError = false;
     });
     try {
       final rows = await ref
@@ -140,6 +143,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
         setState(() {
           _results = [];
           _searchLoading = false;
+          _searchError = true;
         });
       }
     }
@@ -300,7 +304,17 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     child: Text(
-                      _t(context, 'لا توجد نتائج لهذا البحث.', 'No results found.'),
+                      _searchError
+                          ? _t(
+                              context,
+                              'تعذر تنفيذ البحث. تحقق من المحتوى ثم حاول مرة أخرى.',
+                              'Search failed. Check the content and try again.',
+                            )
+                          : _t(
+                              context,
+                              'لا توجد نتائج لهذا البحث.',
+                              'No results found.',
+                            ),
                       textAlign: TextAlign.center,
                     ),
                   ),
