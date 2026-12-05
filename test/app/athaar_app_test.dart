@@ -222,6 +222,19 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(QuranScreen), findsOneWidget);
 
+      // A completed search with no matches must not look like an untouched
+      // index. Clearing it restores the surah list.
+      await tester.enterText(
+        find.byType(TextField).first,
+        'athaar-no-matching-ayah-query-987654',
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد نتائج لهذا البحث.'), findsOneWidget);
+      await tester.tap(find.byTooltip('مسح البحث'));
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد نتائج لهذا البحث.'), findsNothing);
+
       router.go('/adhkar');
       await tester.pumpAndSettle();
       expect(find.byType(AdhkarLibraryScreen), findsOneWidget);
