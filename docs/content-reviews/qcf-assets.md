@@ -1,6 +1,6 @@
 # QCF package asset provenance review
 
-**Review date:** 2026-11-28  
+**Review date:** 2026-12-06  
 **Target:** Athaar dependency `qcf_quran_plus 0.1.1`  
 **Decision:** BLOCKED for public redistribution pending exact asset provenance.
 
@@ -91,3 +91,12 @@ Examples:
 - Naskh bold: https://qurancomplex.gov.sa/fonts/naskh-bold
 
 Decision: keep the existing reader unchanged while a separate, isolated prototype evaluates official Unicode text + official font rendering. No canonical reader switch until the full Quran payload, exact glyph coverage, RTL shaping, page/ayah mapping, basmala rules, and all visual regression tests pass.
+
+
+## Final disposition — 2026-12-06
+
+**The current qcf_quran_plus 0.1.1 package remains blocked for public/store redistribution.** Its root MIT licence is a code licence. The package contains 604 QCF Tajweed font files, three additional TTFs and a banner, but its repository does not provide a per-file rights manifest or verifiable hash mapping to an official KFGQPC release. KFGQPC's broad permission for its own official digital Mushaf files does not establish that these exact third-party package binaries are those files.
+
+No asset was removed or transformed merely to bypass the missing provenance. The existing reader is retained for engineering work, but public release remains gated until the package maintainer supplies a verifiable file-by-file mapping and the embedded notices are checked, or Athaar replaces these assets with direct official files and passes the full Mushaf rendering regression suite.
+
+Official KFGQPC digital edition and usage statement: https://dm.qurancomplex.gov.sa/ . The official site publishes its own digital editions and SHA-256 fingerprints; these are not drop-in replacements for the package's 604 page-specific fonts.
