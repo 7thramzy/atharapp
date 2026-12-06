@@ -317,8 +317,9 @@ class LocalBackupService {
     if (rawReminderConfigs is String) {
       try {
         final reminderConfigs = jsonDecode(rawReminderConfigs);
-        if (reminderConfigs is! List<Object?>) {
-          throw const FormatException('Reminder configuration must be a JSON list.');
+        if (reminderConfigs is! List<Object?> ||
+            reminderConfigs.any((entry) => entry is! Map<Object?, Object?>)) {
+          throw const FormatException('Reminder configuration must be a JSON list of objects.');
         }
       } on FormatException {
         throw const FormatException('Invalid local reminder configuration JSON.');
@@ -332,13 +333,9 @@ class LocalBackupService {
           [localReminderMetadataKey],
         );
       } else {
-        await db.customStatement(
-          '''INSERT INTO app_metadata(key, value, updated_at)
-             VALUES(?, ?, ?)
-             ON CONFLICT(key) DO UPDATE SET
-               value = excluded.value,
-               updated_at = excluded.updated_at''',
-          [localReminderMetadataKey, rawReminderConfigs, DateTime.now().toUtc().toIso8601String()],
+        await db.saveMetadata(
+          key: localReminderMetadataKey,
+          value: rawReminderConfigs,
         );
       }
       await db
