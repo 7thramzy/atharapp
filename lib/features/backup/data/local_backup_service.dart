@@ -42,6 +42,7 @@ class LocalBackupService {
   LocalBackupService(this.db);
 
   static const int currentSchemaVersion = 1;
+  static const String localReminderMetadataKey = 'reminders.local.configs.v1';
 
   final AppDatabase db;
 
@@ -54,6 +55,7 @@ class LocalBackupService {
   Future<String> exportBackupJson() async {
     final settings = await db.getLocalSettings();
     final position = await db.getReadingPosition();
+    final localReminderConfigs = await db.readMetadata(localReminderMetadataKey);
 
     final bookmarks = await db
         .customSelect(
@@ -125,6 +127,9 @@ class LocalBackupService {
         'ayahNumber': position?.ayahNumber ?? 1,
         'readingMode': position?.readingMode ?? 'surah',
       },
+      // Reminder configurations are local user preferences, not canonical
+      // content. Preserve the repository's JSON verbatim for round-trip safety.
+      'local_reminder_configs_json': localReminderConfigs,
       'quran_bookmarks': bookmarks
           .map(
             (r) => <String, dynamic>{
@@ -305,8 +310,37 @@ class LocalBackupService {
     final favoriteMetadata = _requireMapList(payload, 'adhkar_item_metadata');
     final adhkarProgress = _requireMapList(payload, 'adhkar_progress');
     final activityPoints = _requireMapList(payload, 'activity_points');
+    final rawReminderConfigs = payload['local_reminder_configs_json'];
+    if (rawReminderConfigs != null && rawReminderConfigs is! String) {
+      throw const FormatException('Invalid local reminder configuration data.');
+    }
+    if (rawReminderConfigs is String) {
+      try {
+        final reminderConfigs = jsonDecode(rawReminderConfigs);
+        if (reminderConfigs is! List<Object?>) {
+          throw const FormatException('Reminder configuration must be a JSON list.');
+        }
+      } on FormatException {
+        throw const FormatException('Invalid local reminder configuration JSON.');
+      }
+    }
 
     await db.transaction(() async {
+      if (rawReminderConfigs == null) {
+        await db.customStatement(
+          'DELETE FROM app_metadata WHERE key = ?',
+          [localReminderMetadataKey],
+        );
+      } else {
+        await db.customStatement(
+          '''INSERT INTO app_metadata(key, value, updated_at)
+             VALUES(?, ?, ?)
+             ON CONFLICT(key) DO UPDATE SET
+               value = excluded.value,
+               updated_at = excluded.updated_at''',
+          [localReminderMetadataKey, rawReminderConfigs, DateTime.now().toUtc().toIso8601String()],
+        );
+      }
       await db
           .into(db.localSettings)
           .insertOnConflictUpdate(
@@ -539,6 +573,10 @@ class LocalBackupService {
       await db.customStatement('DELETE FROM memorization_sessions');
       await db.customStatement('DELETE FROM adhkar_progress');
       await db.customStatement('DELETE FROM activity_events');
+      await db.customStatement(
+        'DELETE FROM app_metadata WHERE key = ?',
+        [localReminderMetadataKey],
+      );
 
       await db.customStatement('''DELETE FROM adhkar_items
            WHERE (id LIKE 'custom-%'
