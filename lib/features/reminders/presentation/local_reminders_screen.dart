@@ -249,6 +249,106 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
     );
   }
 
+  Future<void> _addCustomReminder() async {
+    if (_busy) return;
+    final strings = _stringsFor(context);
+    final titleController = TextEditingController();
+    final bodyController = TextEditingController();
+    final details = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.addCustomReminderTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleController,
+              autofocus: true,
+              maxLength: 50,
+              decoration: InputDecoration(labelText: strings.customTitleLabel),
+            ),
+            TextField(
+              controller: bodyController,
+              maxLength: 140,
+              maxLines: 2,
+              decoration: InputDecoration(labelText: strings.customBodyLabel),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(strings.cancelLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop([
+              titleController.text.trim(),
+              bodyController.text.trim(),
+            ]),
+            child: Text(strings.addLabel),
+          ),
+        ],
+      ),
+    );
+    titleController.dispose();
+    bodyController.dispose();
+    if (!mounted || details == null) return;
+    if (details.length != 2 || details.any((value) => value.trim().isEmpty)) {
+      setState(() {
+        _feedbackMessage = strings.customReminderFieldsRequired;
+        _feedbackIsError = true;
+      });
+      return;
+    }
+    final selectedTime = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (!mounted || selectedTime == null) return;
+    await _applyReminderUpdate(
+      strings: strings,
+      action: (repository) => repository.addCustomReminder(
+        titleAr: details[0],
+        bodyAr: details[1],
+        hour: selectedTime.hour,
+        minute: selectedTime.minute,
+        localeCode: strings.languageCode,
+      ),
+      successMessage: strings.customReminderAdded,
+    );
+  }
+
+  Future<void> _deleteCustomReminder(LocalReminderConfig reminder) async {
+    if (_busy || !reminder.id.startsWith('custom_')) return;
+    final strings = _stringsFor(context);
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(strings.deleteCustomReminderTitle),
+        content: Text(strings.deleteCustomReminderBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(strings.cancelLabel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(strings.deleteLabel),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _applyReminderUpdate(
+      strings: strings,
+      action: (repository) => repository.deleteCustomReminder(
+        id: reminder.id,
+        localeCode: strings.languageCode,
+      ),
+      successMessage: strings.customReminderDeleted,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final strings = _stringsFor(context);
@@ -362,12 +462,21 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
                     ),
                   ],
                   const SizedBox(height: 12),
+                  FilledButton.icon(
+                    key: const ValueKey('add_custom_reminder_button'),
+                    onPressed: _busy ? null : _addCustomReminder,
+                    icon: const Icon(Icons.add_alarm_rounded),
+                    label: Text(strings.addCustomReminderButton),
+                  ),
+                  const SizedBox(height: 10),
                   for (final reminder in _reminders) ...[
                     _ReminderCard(
                       reminder: reminder,
                       strings: strings,
                       busy: _busy,
                       colors: colors,
+                      canDelete: reminder.id.startsWith('custom_'),
+                      onDelete: () => _deleteCustomReminder(reminder),
                       onToggle: (value) => _toggleReminder(reminder, value),
                       onEditTime: () => _editReminderTime(reminder),
                       onToggleDay: (day, selected) =>
@@ -405,6 +514,8 @@ class _ReminderCard extends StatelessWidget {
     required this.strings,
     required this.busy,
     required this.colors,
+    required this.canDelete,
+    required this.onDelete,
     required this.onToggle,
     required this.onEditTime,
     required this.onToggleDay,
@@ -415,6 +526,8 @@ class _ReminderCard extends StatelessWidget {
   final _RemindersStrings strings;
   final bool busy;
   final ColorScheme colors;
+  final bool canDelete;
+  final VoidCallback onDelete;
   final ValueChanged<bool> onToggle;
   final VoidCallback onEditTime;
   final void Function(int weekday, bool selected) onToggleDay;
@@ -455,6 +568,13 @@ class _ReminderCard extends StatelessWidget {
                 ),
               ),
               subtitle: Text(reminder.bodyForLocale(strings.languageCode)),
+              secondary: canDelete
+                  ? IconButton(
+                      tooltip: strings.deleteLabel,
+                      onPressed: busy ? null : onDelete,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                    )
+                  : null,
               value: reminder.enabled,
               onChanged: busy ? null : onToggle,
             ),
@@ -538,6 +658,19 @@ class _RemindersStrings {
   String get languageCode => isArabic ? 'ar' : 'en';
 
   String get screenTitle => isArabic ? 'التذكيرات المحلية' : 'Local Reminders';
+
+  String get addCustomReminderButton => isArabic ? 'إضافة تذكير مخصص' : 'Add custom reminder';
+  String get addCustomReminderTitle => isArabic ? 'تذكير جديد' : 'New reminder';
+  String get customTitleLabel => isArabic ? 'عنوان التذكير' : 'Reminder title';
+  String get customBodyLabel => isArabic ? 'نص التذكير' : 'Reminder message';
+  String get customReminderFieldsRequired => isArabic ? 'أدخل عنوان التذكير ونصه.' : 'Enter a reminder title and message.';
+  String get customReminderAdded => isArabic ? 'تمت إضافة التذكير. يمكنك تفعيله عند رغبتك.' : 'Reminder added. Enable it whenever you are ready.';
+  String get customReminderDeleted => isArabic ? 'تم حذف التذكير المخصص.' : 'Custom reminder deleted.';
+  String get deleteCustomReminderTitle => isArabic ? 'حذف التذكير المخصص؟' : 'Delete custom reminder?';
+  String get deleteCustomReminderBody => isArabic ? 'سيتم حذف هذا التذكير وإلغاء جدوله المحلي.' : 'This reminder and its local schedule will be removed.';
+  String get addLabel => isArabic ? 'إضافة' : 'Add';
+  String get cancelLabel => isArabic ? 'إلغاء' : 'Cancel';
+  String get deleteLabel => isArabic ? 'حذف' : 'Delete';
 
   String get loadingLabel =>
       isArabic ? 'جاري تحميل التذكيرات...' : 'Loading reminders...';
