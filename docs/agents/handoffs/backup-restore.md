@@ -33,3 +33,12 @@
 
 - `settings_screen.dart` and `router` were intentionally not modified per file ownership rules; the integration lead should wire `/backup` route and a Settings entry when ready.
 - Run `flutter test test/backup/local_backup_service_test.dart` in CI/Codespaces to verify all 5 test cases pass.
+
+
+## Follow-up — local reminder backup coverage (2026-12-06)
+
+The backup envelope now includes the serialized local reminder configuration stored under `reminders.local.configs.v1`. Restore validates that the field is either null or a JSON list of objects and writes it through Drift inside the same transaction as the other user-owned data. Older schema-v1 backups without this optional field remain accepted. A null field clears reminder metadata to restore the default disabled reminders.
+
+The user-data reset path now clears the reminder metadata key as well. Regression coverage was added for reminder configuration export, restore, and reset. Reminder schedules are not directly recreated by the backup service; the reminders feature's normal startup rescheduling path remains responsible for reconciling saved settings with OS notification schedules after restore/relaunch.
+
+The JSON checksum is an integrity check, not encryption. Exported backups may contain personal notes and activity history; the UI must continue to make this clear before sharing or saving a backup.
