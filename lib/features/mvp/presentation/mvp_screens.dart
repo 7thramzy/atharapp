@@ -279,9 +279,9 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                         : IconButton(
                             tooltip: _t(context, 'مسح البحث', 'Clear search'),
                             icon: const Icon(Icons.close),
-                            onPressed: () {
+                            onPressed: () async {
                               _search.clear();
-                              _find('');
+                              await _find('');
                             },
                           ),
                     hintText: _t(
