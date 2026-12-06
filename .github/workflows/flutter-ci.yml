@@ -154,6 +154,12 @@ jobs:
       - name: Notification authorization tests
         run: flutter test test/core/notifications --reporter expanded --timeout 60s
 
+      - name: Local reminder repository and widget tests
+        run: flutter test test/reminders --reporter expanded --timeout 90s
+
+      - name: Local backup export, restore and reset tests
+        run: flutter test test/backup --reporter expanded --timeout 90s
+
       - name: Widget tests
         run: flutter test test/app/athaar_app_test.dart --reporter expanded --timeout 60s
 
