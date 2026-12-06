@@ -449,6 +449,64 @@ class LocalRemindersRepository {
     }
   }
 
+  /// Adds a user-defined reminder. It starts disabled so the user explicitly
+  /// chooses when to request notification permission and enable scheduling.
+  Future<ReminderApplyResult> addCustomReminder({
+    required String titleAr,
+    required String bodyAr,
+    required int hour,
+    required int minute,
+    Set<int>? daysOfWeek,
+    String localeCode = 'ar',
+  }) async {
+    final title = titleAr.trim();
+    final body = bodyAr.trim();
+    if (title.isEmpty || body.isEmpty) {
+      throw ArgumentError('Custom reminder title and message are required.');
+    }
+    LocalReminderConfig.validateTime(hour: hour, minute: minute);
+    final current = await loadReminders();
+    final nextNotificationId =
+        current.fold<int>(
+          4200,
+          (highest, reminder) => reminder.notificationId > highest
+              ? reminder.notificationId
+              : highest,
+        ) +
+        1;
+    final reminder = LocalReminderConfig(
+      id: 'custom_$nextNotificationId',
+      notificationId: nextNotificationId,
+      titleAr: title,
+      bodyAr: body,
+      hour: hour,
+      minute: minute,
+      enabled: false,
+      daysOfWeek: daysOfWeek ?? LocalReminderConfig.allWeekdays,
+    );
+    return saveReminders(
+      <LocalReminderConfig>[...current, reminder],
+      localeCode: localeCode,
+    );
+  }
+
+  /// Deletes only user-created reminders; built-in reminders remain protected.
+  Future<ReminderApplyResult> deleteCustomReminder({
+    required String id,
+    String localeCode = 'ar',
+  }) async {
+    if (!id.startsWith('custom_')) {
+      throw ArgumentError.value(id, 'id', 'Only custom reminders can be deleted.');
+    }
+    final current = await loadReminders();
+    final index = current.indexWhere((reminder) => reminder.id == id);
+    if (index < 0) {
+      throw ArgumentError.value(id, 'id', 'Unknown custom reminder id.');
+    }
+    final updated = List<LocalReminderConfig>.of(current)..removeAt(index);
+    return saveReminders(updated, localeCode: localeCode);
+  }
+
   Future<ReminderApplyResult> setReminderEnabled({
     required String id,
     required bool enabled,
