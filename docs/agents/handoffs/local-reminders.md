@@ -27,3 +27,10 @@
 ## Next Action
 
 - Run CI (`flutter analyze` and `flutter test test/reminders/`) on `feat/reminders/local-adhkar-reminders` and review PR for merge.
+
+
+## Custom reminder lifecycle — 2026-12-06
+
+The local reminder repository now supports adding and deleting user-defined reminders in addition to the built-in morning, evening and daily-wird reminders. New custom reminders are created disabled, with a unique persisted notification ID, user-provided Arabic title/message, time and selected weekdays. Enabling remains an explicit user action that requests permission through the existing local notification path. Deletion is restricted to `custom_*` entries and cancels all daily/weekday notification slots before persisting the remaining reminders.
+
+The reminders screen now provides an add flow, time selection, custom reminder cards, and a confirmation step before deletion. Repository and widget regression tests cover custom reminder creation, persistence, enablement, slot cleanup and deletion. OS-specific scheduling behavior, reboot delivery, timezone changes and physical Android/iOS notification delivery still require device QA; a generic daily scheduler does not yet provide a true one-shot “remind me later” snooze or quiet-hours policy.
