@@ -167,6 +167,36 @@ void main() {
     expect(scheduler.scheduledIds, isNot(contains(42015)));
   });
 
+  testWidgets('creates and deletes a custom local reminder', (tester) async {
+    await tester.pumpWidget(buildTestApp(locale: const Locale('ar')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add_custom_reminder_button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'ورد المراجعة');
+    await tester.enterText(find.byType(TextField).at(1), 'حان وقت المراجعة');
+    await tester.tap(find.text('إضافة'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('اختر الوقت'), findsNothing);
+    await tester.tap(find.text('موافق'));
+    await tester.pumpAndSettle();
+
+    final customCard = find.byKey(const ValueKey('reminder_card_custom_4204'));
+    await tester.ensureVisible(customCard);
+    expect(customCard, findsOneWidget);
+    expect(find.text('ورد المراجعة'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('حذف'));
+    await tester.pumpAndSettle();
+    expect(find.text('حذف التذكير المخصص؟'), findsOneWidget);
+    await tester.tap(find.text('حذف'));
+    await tester.pumpAndSettle();
+
+    expect(customCard, findsNothing);
+    expect(find.text('ورد المراجعة'), findsNothing);
+  });
+
   testWidgets(
     'renders in light and dark themes at 2.0x text scale without overflow',
     (tester) async {
