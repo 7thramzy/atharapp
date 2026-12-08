@@ -4,7 +4,7 @@ import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Resolves the last locally selected Quran reader. A clean install opens the
 /// verified Hafs Mushaf by default; no remote preference or account is used.
