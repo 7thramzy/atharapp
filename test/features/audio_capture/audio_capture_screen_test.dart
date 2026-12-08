@@ -30,14 +30,12 @@ void main() {
       // cannot finish. Advance the initial frame without waiting for idle.
       await tester.pump(const Duration(milliseconds: 500));
 
-      // The feature grid is inside the home ListView. Scroll the owning
-      // viewport until the shortcut is visible before tapping it.
+      // Reveal the shortcut through all of its ancestor scrollables, then
+      // advance the scroll animation before attempting the hit test.
       final entry = find.text('التسميع');
-      await tester.scrollUntilVisible(
-        entry,
-        260,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await tester.ensureVisible(entry);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.getCenter(entry).dy, lessThan(600));
       await tester.tap(entry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
