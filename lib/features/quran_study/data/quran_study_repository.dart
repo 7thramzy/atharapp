@@ -54,13 +54,24 @@ class QuranStudyRepository {
         );
       }
       bytes = response.bodyBytes;
-      await _translationPackStore.saveCatalogue(
-        localization: localization,
-        bytes: bytes,
-      );
-    } catch (_) {
-      final cached = await _translationPackStore.readCatalogue(localization);
-      if (cached == null) rethrow;
+      try {
+        await _translationPackStore.saveCatalogue(
+          localization: localization,
+          bytes: bytes,
+        );
+      } catch (_) {
+        // A cache write failure must not block the live catalogue response.
+      }
+    } catch (error, stackTrace) {
+      List<int>? cached;
+      try {
+        cached = await _translationPackStore.readCatalogue(localization);
+      } catch (_) {
+        // The network error remains the actionable failure.
+      }
+      if (cached == null) {
+        Error.throwWithStackTrace(error, stackTrace);
+      }
       bytes = cached;
     }
 
