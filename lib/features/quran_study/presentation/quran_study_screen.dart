@@ -788,7 +788,21 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       padding: const EdgeInsets.all(16),
       children: [
         if (_loadingTafsir)
-          const Center(child: CircularProgressIndicator())
+          Column(
+            children: [
+              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 10),
+              Text(
+                _studyText(
+                  context,
+                  'يُنزّل التفسير كاملاً لأول مرة ويحفظه على الجهاز لاستخدامه دون إنترنت.',
+                  'Downloading the complete tafsir once and saving it on this device for offline reading.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          )
         else if (_tafsirError != null)
           AthaarMessageCard(isError: true, message: _tafsirError!)
         else if (_tafsir == null)
