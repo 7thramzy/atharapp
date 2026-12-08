@@ -103,37 +103,30 @@ void main() {
       directory: root,
       baseUrl: 'https://models.example.test/revision',
       client: client,
-      assets: [
-        TasmiModelAsset(name: 'model.int8.onnx', sha256: invalidDigest),
-      ],
+      assets: [TasmiModelAsset(name: 'model.int8.onnx', sha256: invalidDigest)],
     );
 
-    await expectLater(
-      store.ensureAvailable(),
-      throwsA(isA<FormatException>()),
-    );
+    await expectLater(store.ensureAvailable(), throwsA(isA<FormatException>()));
 
     expect(await File('${root.path}/model.int8.onnx').exists(), isFalse);
     expect(await File('${root.path}/model.int8.onnx.part').exists(), isFalse);
   });
 
-  test('does not save a model when the server responds unsuccessfully', () async {
-    final client = _MemoryClient(utf8.encode('not found'), statusCode: 404);
-    final store = TasmiModelStore(
-      directory: root,
-      baseUrl: 'https://models.example.test/revision',
-      client: client,
-      assets: [
-        TasmiModelAsset(name: 'tokens.txt', sha256: invalidDigest),
-      ],
-    );
+  test(
+    'does not save a model when the server responds unsuccessfully',
+    () async {
+      final client = _MemoryClient(utf8.encode('not found'), statusCode: 404);
+      final store = TasmiModelStore(
+        directory: root,
+        baseUrl: 'https://models.example.test/revision',
+        client: client,
+        assets: [TasmiModelAsset(name: 'tokens.txt', sha256: invalidDigest)],
+      );
 
-    await expectLater(
-      store.ensureAvailable(),
-      throwsA(isA<HttpException>()),
-    );
+      await expectLater(store.ensureAvailable(), throwsA(isA<HttpException>()));
 
-    expect(await File('${root.path}/tokens.txt').exists(), isFalse);
-    expect(await File('${root.path}/tokens.txt.part').exists(), isFalse);
-  });
+      expect(await File('${root.path}/tokens.txt').exists(), isFalse);
+      expect(await File('${root.path}/tokens.txt.part').exists(), isFalse);
+    },
+  );
 }

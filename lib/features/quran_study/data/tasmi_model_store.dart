@@ -34,10 +34,7 @@ class TasmiModelStore {
     await directory.create(recursive: true);
     final files = <String, File>{};
     for (final asset in assets) {
-      files[asset.name] = await _ensureAsset(
-        asset,
-        onProgress: onProgress,
-      );
+      files[asset.name] = await _ensureAsset(asset, onProgress: onProgress);
     }
     return files;
   }
@@ -46,7 +43,9 @@ class TasmiModelStore {
     TasmiModelAsset asset, {
     void Function(int received, int? total)? onProgress,
   }) async {
-    final target = File('${directory.path}${Platform.pathSeparator}${asset.name}');
+    final target = File(
+      '${directory.path}${Platform.pathSeparator}${asset.name}',
+    );
     if (await target.exists()) {
       final digest = await sha256.bind(target.openRead()).first;
       if (digest.toString() == asset.sha256) return target;
@@ -55,7 +54,9 @@ class TasmiModelStore {
 
     final partial = File('${target.path}.part');
     if (await partial.exists()) await partial.delete();
-    final uri = Uri.parse('${baseUrl.replaceFirst(RegExp(r'/$'), '')}/${asset.name}?download=true');
+    final uri = Uri.parse(
+      '${baseUrl.replaceFirst(RegExp(r'/$'), '')}/${asset.name}?download=true',
+    );
     final request = http.Request('GET', uri)
       ..headers['Accept'] = 'application/octet-stream';
     final response = await _client.send(request);
