@@ -245,15 +245,17 @@ void main() {
       );
       expect(find.textContaining('ADMIN_DAILY_LIMIT_EXCEEDED'), findsOneWidget);
 
-      // Verify status filter chips hide non-matching campaigns and reset cleanly.
-      final draftChip = find.widgetWithText(ChoiceChip, 'مسودة');
+      // Verify the compact status dropdown hides non-matching campaigns.
+      final statusFilter = find.byType(DropdownButtonFormField<String>);
       await tester.scrollUntilVisible(
-        draftChip,
+        statusFilter,
         -200,
         scrollable: listScrollable,
       );
-      await tester.ensureVisible(draftChip);
-      await tester.tap(draftChip);
+      await tester.ensureVisible(statusFilter);
+      await tester.tap(statusFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('مسودة').last);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('campaign_card_camp-existing-completed')),
@@ -490,13 +492,11 @@ void main() {
         findsOneWidget,
       );
 
-      final completedFilter = find.widgetWithText(
-        ChoiceChip,
-        'مكتمل/منتهٍ',
-      );
+      final completedFilter = find.byType(DropdownButtonFormField<String>);
       await tester.ensureVisible(completedFilter);
-      await tester.pumpAndSettle();
       await tester.tap(completedFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('مكتمل/منتهٍ').last);
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(campaignCard);
