@@ -248,7 +248,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
-                  value: _selectedCategory,
+                  initialValue: _selectedCategory,
                   isExpanded: true,
                   decoration: const InputDecoration(
                     labelText: 'اختر قسم الأذكار',
