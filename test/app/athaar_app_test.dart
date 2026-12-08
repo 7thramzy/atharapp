@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/app/router/app_router.dart';
-import 'package:athaar/core/content/content_distribution_manifest.dart';
 import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/athaar_theme.dart';
