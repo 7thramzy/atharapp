@@ -433,6 +433,34 @@ class OfflineRecitationStore {
     );
   }
 
+  /// Persists the publisher's reciter catalogue in app-private storage.
+  /// The temporary file is atomically renamed only after all bytes are written.
+  Future<void> saveEditionCatalogue(List<int> bytes) async {
+    final base = await _supportDirectory();
+    final root = Directory(
+      '${base.path}${Platform.pathSeparator}athaar_recitations',
+    );
+    await root.create(recursive: true);
+    final target = File(
+      '${root.path}${Platform.pathSeparator}edition-catalogue.json',
+    );
+    final partial = File('${target.path}.part');
+    await partial.writeAsBytes(bytes, flush: true);
+    if (await target.exists()) await target.delete();
+    await partial.rename(target.path);
+  }
+
+  /// Returns the last successfully saved catalogue, or null when absent.
+  Future<List<int>?> readEditionCatalogue() async {
+    final base = await _supportDirectory();
+    final file = File(
+      '${base.path}${Platform.pathSeparator}athaar_recitations'
+      '${Platform.pathSeparator}edition-catalogue.json',
+    );
+    if (!await file.exists() || await file.length() == 0) return null;
+    return file.readAsBytes();
+  }
+
   Future<void> deleteSurah({
     required String edition,
     required int surah,
