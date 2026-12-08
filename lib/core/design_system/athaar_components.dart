@@ -273,6 +273,25 @@ class AthaarLoadingState extends StatelessWidget {
   );
 }
 
+/// Explicit RTL-aware back affordance for secondary routes. If a screen
+/// was opened directly (without a back stack), return safely to Home.
+class AthaarBackButton extends StatelessWidget {
+  const AthaarBackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'رجوع',
+    icon: const Icon(Icons.arrow_back_rounded),
+    onPressed: () {
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/');
+      }
+    },
+  );
+}
+
 class AthaarNavigationBar extends StatelessWidget {
   const AthaarNavigationBar({required this.selectedIndex, super.key});
   final int selectedIndex;
