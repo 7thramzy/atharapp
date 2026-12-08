@@ -51,9 +51,10 @@ void main() {
     );
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('القرآن'), findsOneWidget);
-    expect(find.text('الأذكار'), findsOneWidget);
-    expect(find.text('الحفظ'), findsOneWidget);
-    expect(find.text('أثري'), findsOneWidget);
+    expect(find.text('المزيد'), findsOneWidget);
+    expect(find.text('الأذكار'), findsNothing);
+    expect(find.text('الحفظ'), findsNothing);
+    expect(find.text('أثري'), findsNothing);
     expect(find.text('المفضلة'), findsNothing);
     expect(find.text('حسابي'), findsNothing);
   });
