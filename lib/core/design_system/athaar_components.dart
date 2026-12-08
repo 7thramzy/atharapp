@@ -274,18 +274,18 @@ class AthaarLoadingState extends StatelessWidget {
 class AthaarNavigationBar extends StatelessWidget {
   const AthaarNavigationBar({required this.selectedIndex, super.key});
   final int selectedIndex;
-  static const _paths = <String>[
-    '/',
-    '/quran',
-    '/adhkar',
-    '/memorization',
-    '/impact',
-  ];
+
   @override
   Widget build(BuildContext context) => NavigationBar(
-    selectedIndex: selectedIndex,
+    selectedIndex: selectedIndex.clamp(0, 2),
     onDestinationSelected: (index) {
-      if (index != selectedIndex) context.go(_paths[index]);
+      if (index == 0) {
+        context.go('/');
+      } else if (index == 1) {
+        context.go('/quran');
+      } else {
+        showAthaarMoreSheet(context);
+      }
     },
     destinations: const [
       NavigationDestination(
@@ -299,20 +299,93 @@ class AthaarNavigationBar extends StatelessWidget {
         label: 'القرآن',
       ),
       NavigationDestination(
-        icon: Icon(Icons.spa_outlined),
-        selectedIcon: Icon(Icons.spa_rounded),
-        label: 'الأذكار',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.auto_stories_outlined),
-        selectedIcon: Icon(Icons.auto_stories_rounded),
-        label: 'الحفظ',
-      ),
-      NavigationDestination(
-        icon: Icon(Icons.insights_outlined),
-        selectedIcon: Icon(Icons.insights_rounded),
-        label: 'أثري',
+        icon: Icon(Icons.grid_view_outlined),
+        selectedIcon: Icon(Icons.grid_view_rounded),
+        label: 'المزيد',
       ),
     ],
+  );
+}
+
+void showAthaarMoreSheet(BuildContext context) {
+  final items = <(IconData, String, String)>[
+    (Icons.spa_outlined, 'الأذكار', '/adhkar'),
+    (Icons.auto_stories_outlined, 'الحفظ والمراجعة', '/memorization'),
+    (Icons.graphic_eq_rounded, 'التسميع والتسجيل', '/audio-capture'),
+    (Icons.insights_outlined, 'أثري الشخصي', '/impact'),
+    (Icons.notifications_outlined, 'الإشعارات', '/notifications'),
+    (Icons.alarm_outlined, 'التذكيرات', '/reminders'),
+    (Icons.share_outlined, 'مشاركة آية', '/quran'),
+    (Icons.settings_outlined, 'الإعدادات', '/settings'),
+    (Icons.info_outline_rounded, 'عن أثَر والمصادر', '/about'),
+  ];
+
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 4, 18, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'كل أدوات أثَر',
+              style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 12),
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: items.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 0.95,
+              ),
+              itemBuilder: (context, index) {
+                final item = items[index];
+                final colors = Theme.of(context).colorScheme;
+                return Material(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(18),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      context.push<void>(item.$3);
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(item.$1, color: colors.primary, size: 25),
+                          const SizedBox(height: 8),
+                          Text(
+                            item.$2,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
