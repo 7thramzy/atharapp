@@ -18,6 +18,8 @@ class SettingsScreen extends ConsumerWidget {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: const Center(
           child: Text(
             'الإعدادات',
