@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 
 final quranStudyRepositoryProvider = Provider<QuranStudyRepository>((ref) {
   final repository = QuranStudyRepository();
@@ -10,10 +11,14 @@ final quranStudyRepositoryProvider = Provider<QuranStudyRepository>((ref) {
 });
 
 class QuranStudyRepository {
-  QuranStudyRepository({http.Client? client})
-    : _client = client ?? http.Client();
+  QuranStudyRepository({
+    http.Client? client,
+    WajizTafsirPackStore? tafsirPackStore,
+  }) : _client = client ?? http.Client(),
+       _tafsirPackStore = tafsirPackStore ?? WajizTafsirPackStore();
 
   final http.Client _client;
+  final WajizTafsirPackStore _tafsirPackStore;
 
   static const _quranEncHost = 'quranenc.com';
   static const _audioHost = 'api.alquran.cloud';
@@ -21,7 +26,10 @@ class QuranStudyRepository {
   static const _tafsirEdition = 'ar-tafsir-al-jami-al-wajiz';
   static const _requestTimeout = Duration(seconds: 15);
 
-  void close() => _client.close();
+  void close() {
+    _client.close();
+    _tafsirPackStore.close();
+  }
 
   Future<List<QuranTranslationEdition>> getTranslations({
     String? language,
@@ -79,23 +87,25 @@ class QuranStudyRepository {
     required int ayah,
   }) async {
     _validateAyah(surah, ayah);
-    final response = await _client.get(
-      Uri.https(
-        'cdn.jsdelivr.net',
-        '/gh/spa5k/tafsir_api@$_tafsirVersion/tafsir/$_tafsirEdition/$surah/$ayah.json',
-      ),
-      headers: const {'Accept': 'application/json'},
+    final row = await _tafsirPackStore.getAyahTafsir(
+      surah: surah,
+      ayah: ayah,
     );
-    final decoded = _decodeMap(response, 'tafsir');
-    final tafsir = QuranTafsirText.fromJson(decoded);
-    if (tafsir.text.isEmpty) {
-      throw const FormatException(
-        'The selected edition returned empty tafsir text.',
+    if (row == null) {
+      throw const QuranStudyException(
+        'لا يتوفر تفسير لهذا الموضع في الحزمة المحفوظة.',
       );
     }
-    if (tafsir.surahNumber != surah || tafsir.ayahNumber != ayah) {
+    final tafsir = QuranTafsirText(
+      text: _asString(row['tafsir_text']),
+      surahNumber: _asInt(row['surah_number']),
+      ayahNumber: _asInt(row['ayah_number']),
+    );
+    if (tafsir.text.isEmpty ||
+        tafsir.surahNumber != surah ||
+        tafsir.ayahNumber != ayah) {
       throw const FormatException(
-        'The tafsir source returned a mismatched ayah reference.',
+        'The offline tafsir pack returned an invalid ayah record.',
       );
     }
     return tafsir;
