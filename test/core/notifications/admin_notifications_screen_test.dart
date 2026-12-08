@@ -246,7 +246,10 @@ void main() {
       expect(find.textContaining('ADMIN_DAILY_LIMIT_EXCEEDED'), findsOneWidget);
 
       // Verify the compact status dropdown hides non-matching campaigns.
-      final statusFilter = find.byType(DropdownButtonFormField<String>);
+      final statusFilter = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'تصفية حسب حالة الإرسال',
+      );
       await tester.scrollUntilVisible(
         statusFilter,
         -200,
@@ -492,7 +495,10 @@ void main() {
         findsOneWidget,
       );
 
-      final completedFilter = find.byType(DropdownButtonFormField<String>);
+      final completedFilter = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'تصفية حسب حالة الإرسال',
+      );
       await tester.ensureVisible(completedFilter);
       await tester.tap(completedFilter);
       await tester.pumpAndSettle();
