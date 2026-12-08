@@ -207,7 +207,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final customCard = find.byKey(const ValueKey('reminder_card_custom_4204'));
-    await tester.ensureVisible(customCard);
+    await tester.scrollUntilVisible(
+      customCard,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(customCard, findsOneWidget);
     expect(find.text('ورد المراجعة'), findsOneWidget);
