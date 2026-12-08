@@ -36,7 +36,7 @@ class SurahBasmalaHeader extends StatelessWidget {
     while (consumed < text.length &&
         matchedPrefix.length < normalizedBasmala.length) {
       final character = text[consumed];
-      if (character != 'ٱ') matchedPrefix.write(character);
+      matchedPrefix.write(character == 'ٱ' ? 'ا' : character);
       consumed++;
     }
 
