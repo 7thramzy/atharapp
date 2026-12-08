@@ -45,21 +45,21 @@ class WajizTafsirPackStore {
       firstSurah: 1,
       lastSurah: 20,
     ),
-    _WajizAsset(
+    WajizTafsirPackAsset(
       name: 'ayah_tafsir_db_surah_021-060.json',
       bytes: 9667933,
       gitBlobSha1: '960c8d58a6c1ebe1ef0c76a3d2e4b54c4ad6cf2f',
       firstSurah: 21,
       lastSurah: 60,
     ),
-    _WajizAsset(
+    WajizTafsirPackAsset(
       name: 'ayah_tafsir_db_surah_061-114.json',
       bytes: 2420029,
       gitBlobSha1: 'd6991916a2f55fc217ed2fb1262dca62c8c9e467',
       firstSurah: 61,
       lastSurah: 114,
     ),
-    _WajizAsset(
+    WajizTafsirPackAsset(
       name: 'surah_uloom_db.json',
       bytes: 159869,
       gitBlobSha1: '7a8d296f4d03059f429538cfdb13f1bb746b1295',
@@ -74,6 +74,7 @@ class WajizTafsirPackStore {
   Future<void>? _downloadTask;
   final Map<String, List<Map<String, dynamic>>> _decodedFiles = {};
   bool _closed = false;
+  bool _ready = false;
 
   void close() {
     _closed = true;
@@ -92,6 +93,7 @@ class WajizTafsirPackStore {
 
   Future<void> ensureAvailable({TafsirPackProgress? onProgress}) async {
     if (_closed) throw StateError('Tafsir pack store is closed.');
+    if (_ready) return;
     final pending = _downloadTask;
     if (pending != null) {
       await pending;
@@ -186,9 +188,10 @@ class WajizTafsirPackStore {
         'The Wajiz pack must contain all 114 surah introductions.',
       );
     }
+    _ready = true;
   }
 
-  Future<bool> _isValid(File file, _WajizAsset asset) async {
+  Future<bool> _isValid(File file, WajizTafsirPackAsset asset) async {
     if (!await file.exists() || await file.length() != asset.bytes) {
       return false;
     }
