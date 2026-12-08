@@ -77,7 +77,7 @@ void main() {
               'aya': '${index + 1}',
               'translation': surah == 1 && index == 0
                   ? translation
-                  : 'Translation ${surah}:${index + 1}',
+                  : 'Translation $surah:${index + 1}',
               'footnotes': surah == 1 && index == 0 ? footnotes : '',
             },
           );
@@ -130,7 +130,7 @@ void main() {
             (index) => {
               'sura': '$surah',
               'aya': '${index + 1}',
-              'translation': 'Offline text ${surah}:${index + 1}',
+              'translation': 'Offline text $surah:${index + 1}',
               'footnotes': '',
             },
           );
@@ -360,6 +360,7 @@ void main() {
         await expectLater(
           repository.getTranslation(
             key: 'english_rwwad',
+            version: '1.0.21',
             surah: reference.surah,
             ayah: reference.ayah,
           ),
