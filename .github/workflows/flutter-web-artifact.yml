@@ -1,0 +1,89 @@
+name: Athaar Flutter Web Artifact
+
+on:
+  push:
+    branches:
+      - "feat/offline-only-android-ios-launch"
+    paths:
+      - "lib/**"
+      - "assets/**"
+      - "web/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "tooling/content/quran/**"
+      - ".github/workflows/flutter-web-artifact.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athaar-web-artifact-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-web:
+    name: Build Flutter Web and upload artifact (no hosting)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Acquire official Quran source
+        run: |
+          python tooling/content/quran/download_source.py
+          python tooling/content/quran/build_dataset.py
+          mkdir -p assets/content/quran
+          cp build/tanzil-acquisition/tanzil-uthmani-v1.1.json assets/content/quran/
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
+
+      - name: Ensure Web platform scaffold
+        run: flutter create --no-pub --project-name athaar --org com.athaar --platforms=web .
+
+      - name: Download Drift browser runtime
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 https://github.com/simolus3/drift/releases/download/drift-2.35.4/sqlite3.wasm --output web/sqlite3.wasm
+          curl --fail --location --retry 3 https://github.com/simolus3/drift/releases/download/drift-2.35.4/drift_worker.js --output web/drift_worker.js
+
+      - name: Resolve dependencies and generate Drift code
+        run: |
+          flutter pub get
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Build release web bundle
+        run: |
+          flutter build web --release --base-href "/" \
+            --dart-define=FIREBASE_API_KEY="${{ vars.ATHAAR_FIREBASE_API_KEY }}" \
+            --dart-define=FIREBASE_APP_ID="${{ vars.ATHAAR_FIREBASE_APP_ID }}" \
+            --dart-define=FIREBASE_MESSAGING_SENDER_ID="${{ vars.ATHAAR_FIREBASE_MESSAGING_SENDER_ID }}" \
+            --dart-define=FIREBASE_PROJECT_ID="${{ vars.ATHAAR_FIREBASE_PROJECT_ID }}" \
+            --dart-define=FIREBASE_AUTH_DOMAIN="${{ vars.ATHAAR_FIREBASE_AUTH_DOMAIN }}" \
+            --dart-define=FIREBASE_STORAGE_BUCKET="${{ vars.ATHAAR_FIREBASE_STORAGE_BUCKET }}" \
+            --dart-define=FIREBASE_MEASUREMENT_ID="${{ vars.ATHAAR_FIREBASE_MEASUREMENT_ID }}"
+
+      - name: Verify generated web bundle
+        run: |
+          set -euo pipefail
+          test -s build/web/index.html
+          test -s build/web/flutter_bootstrap.js
+          test -s build/web/sqlite3.wasm
+          test -s build/web/drift_worker.js
+          echo "Flutter Web bundle verified:"
+          du -sh build/web
+          find build/web -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+
+      - name: Upload build/web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: athaar-flutter-web-${{ github.sha }}
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 14
