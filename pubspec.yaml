@@ -56,3 +56,10 @@ flutter:
     - assets/content/quran/tanzil-uthmani-v1.1.json
     - assets/content/adhkar/seed-v1.json
     - assets/content/announcements/announcements-v1.json
+  fonts:
+    - family: Cairo
+      fonts:
+        - asset: assets/fonts/Cairo-Variable.ttf
+    - family: Amiri
+      fonts:
+        - asset: assets/fonts/Amiri-Regular.ttf
