@@ -232,7 +232,8 @@ class WajizTafsirPackStore {
       throw RangeError.range(surah, 1, 114, 'surah');
     }
     return _assets.firstWhere(
-      (asset) => !asset.isSurahInfo &&
+      (asset) =>
+          !asset.isSurahInfo &&
           surah >= asset.firstSurah &&
           surah <= asset.lastSurah,
     );
@@ -263,7 +264,9 @@ class WajizTafsirPackStore {
     return null;
   }
 
-  Future<List<Map<String, dynamic>>> _readRows(WajizTafsirPackAsset asset) async {
+  Future<List<Map<String, dynamic>>> _readRows(
+    WajizTafsirPackAsset asset,
+  ) async {
     final cached = _decodedFiles[asset.name];
     if (cached != null) return cached;
     final directory = await _directory();

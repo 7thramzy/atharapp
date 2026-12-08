@@ -44,10 +44,12 @@ class QuranStudyRepository {
         : '/api/v1/translations/list/$language/';
     List<int> bytes;
     try {
-      final response = await _client.get(
-        Uri.https(_quranEncHost, path, {'localization': localization}),
-        headers: const {'Accept': 'application/json'},
-      ).timeout(_requestTimeout);
+      final response = await _client
+          .get(
+            Uri.https(_quranEncHost, path, {'localization': localization}),
+            headers: const {'Accept': 'application/json'},
+          )
+          .timeout(_requestTimeout);
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw QuranStudyException(
           'translation catalogue request failed (HTTP ${response.statusCode}).',
@@ -77,7 +79,9 @@ class QuranStudyRepository {
 
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map) {
-      throw const FormatException('QuranEnc returned an invalid translation catalogue.');
+      throw const FormatException(
+        'QuranEnc returned an invalid translation catalogue.',
+      );
     }
     final rows = decoded['translations'];
     if (rows is! List) {
@@ -124,10 +128,7 @@ class QuranStudyRepository {
     required int ayah,
   }) async {
     _validateAyah(surah, ayah);
-    final row = await _tafsirPackStore.getAyahTafsir(
-      surah: surah,
-      ayah: ayah,
-    );
+    final row = await _tafsirPackStore.getAyahTafsir(surah: surah, ayah: ayah);
     if (row == null) {
       throw const QuranStudyException(
         'لا يتوفر تفسير لهذا الموضع في الحزمة المحفوظة.',
