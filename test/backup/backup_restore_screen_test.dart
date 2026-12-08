@@ -69,7 +69,19 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const ValueKey('restore_backup_button')));
+      final restoreButton = find.byKey(
+        const ValueKey('restore_backup_button'),
+      );
+      await tester.ensureVisible(restoreButton);
+      await tester.pumpAndSettle();
+      await tester.tap(restoreButton);
+      await tester.pumpAndSettle();
+      // The status card is the first item in the lazy list; return to the top
+      // before asserting it after interacting with the lower restore section.
+      await tester.drag(
+        find.byType(ListView).first,
+        const Offset(0, 1200),
+      );
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('backup_status_card')), findsOneWidget);
       expect(
