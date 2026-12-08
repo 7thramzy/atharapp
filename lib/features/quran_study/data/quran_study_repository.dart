@@ -17,14 +17,12 @@ class QuranStudyRepository {
     http.Client? client,
     WajizTafsirPackStore? tafsirPackStore,
     QuranEncTranslationPackStore? translationPackStore,
-    Future<void> Function(List<int> bytes)? saveReciterCatalogue,
-    Future<List<int>?> Function()? readReciterCatalogue,
+    Future<void> Function(List<int> bytes)? this._saveReciterCatalogue,
+    Future<List<int>?> Function()? this._readReciterCatalogue,
   }) : _client = client ?? http.Client(),
        _tafsirPackStore = tafsirPackStore ?? WajizTafsirPackStore(),
        _translationPackStore =
            translationPackStore ?? QuranEncTranslationPackStore(),
-       _saveReciterCatalogue = saveReciterCatalogue,
-       _readReciterCatalogue = readReciterCatalogue,
        _recitationStore = OfflineRecitationStore();
 
   final http.Client _client;
