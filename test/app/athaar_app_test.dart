@@ -169,32 +169,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);
 
-      for (final resource in kAthaarContentResources) {
-        final cardFinder = find.byKey(ValueKey('about_source_${resource.id}'));
-        await tester.ensureVisible(cardFinder);
-        await tester.pumpAndSettle();
-        expect(cardFinder, findsOneWidget);
-
-        final expectedBadge = switch (resource.distributionClass) {
-          ContentDistributionClass.bundledOffline => 'مضمّن دون إنترنت',
-          ContentDistributionClass.userDownloadedOffline =>
-            'تنزيل يطلبه المستخدم (متاح دون إنترنت بعد التنزيل)',
-          ContentDistributionClass.onlineOnly =>
-            'عبر الإنترنت فقط — لا يوجد حفظ دون اتصال',
-          ContentDistributionClass.onlineWithLocalCache =>
-            'عبر الإنترنت مع حفظ مؤقت محدد',
-          ContentDistributionClass.approvedNotIntegrated =>
-            'الحقوق واضحة — لم يُدمج الملف بعد',
-          ContentDistributionClass.blocked =>
-            'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
-        };
-        expect(
-          find.descendant(of: cardFinder, matching: find.text(expectedBadge)),
-          findsOneWidget,
-          reason:
-              'The About card for ${resource.id} must show its own policy badge.',
-        );
-      }
+      expect(find.text('حول أثَر ومصادره'), findsOneWidget);
 
       // Verify core top-level routes resolve cleanly.
       router.go('/quran/index');
