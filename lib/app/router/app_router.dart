@@ -8,6 +8,7 @@ import 'package:athaar/features/notifications/presentation/notifications_screen.
 import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
 import 'package:athaar/features/quran/presentation/downloaded_quran_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
+import 'package:athaar/features/quran/presentation/quran_reader_entry_screen.dart';
 import 'package:athaar/features/quran_study/presentation/quran_study_screen.dart';
 import 'package:athaar/features/reminders/presentation/local_reminders_screen.dart';
 import 'package:athaar/features/settings/presentation/about_screen.dart';
@@ -34,8 +35,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/quran',
             name: 'quran',
-            builder: (context, state) => const QuranScreen(),
+            builder: (context, state) => const QuranReaderEntryScreen(),
             routes: [
+              GoRoute(
+                path: 'index',
+                name: 'quran-index',
+                builder: (context, state) => const QuranScreen(),
+              ),
               GoRoute(
                 path: 'mushaf',
                 name: 'quran-mushaf-hafs',
