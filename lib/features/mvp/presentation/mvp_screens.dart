@@ -96,19 +96,6 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     );
   }
 
-  Future<void> _openDownloadedText() async {
-    final position = await ref
-        .read(athaarFeatureStoreProvider)
-        .getReadingPosition();
-    if (!mounted) return;
-    await context.push<void>(
-      QuranReaderRoutes.downloadedText(
-        surahNumber: position?.surahNumber ?? 1,
-        ayahNumber: position?.ayahNumber ?? 1,
-      ),
-    );
-  }
-
   Future<void> _find(String value) async {
     final query = value.trim();
     final requestId = ++_searchRequestId;
