@@ -1,6 +1,6 @@
 # Athaar content sources and licensing register
 
-**Last reviewed:** 2026-12-06  
+**Last reviewed:** 2026-12-09  
 **Purpose:** Record which religious text, tafsir, translation, font, layout, audio, and other content sources may be used in Athaar.
 
 This document is a conservative engineering decision register, not legal advice. A source is not cleared merely because it is publicly downloadable, appears in a permissively licensed repository, or is used by another Quran app.
