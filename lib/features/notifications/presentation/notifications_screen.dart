@@ -195,7 +195,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         : 'مفعّل حالياً: $enabledCount من ${_reminders.length} تذكيرات';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('الإشعارات والتذكيرات')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),title: const Text('الإشعارات والتذكيرات')),
       body: AthaarPageBody(
         maxWidth: 760,
         child: ListView(
