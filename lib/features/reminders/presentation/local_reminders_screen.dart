@@ -252,46 +252,10 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
   Future<void> _addCustomReminder() async {
     if (_busy) return;
     final strings = _stringsFor(context);
-    final titleController = TextEditingController();
-    final bodyController = TextEditingController();
     final details = await showDialog<List<String>>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(strings.addCustomReminderTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: titleController,
-              autofocus: true,
-              maxLength: 50,
-              decoration: InputDecoration(labelText: strings.customTitleLabel),
-            ),
-            TextField(
-              controller: bodyController,
-              maxLength: 140,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: strings.customBodyLabel),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(strings.cancelLabel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop([
-              titleController.text.trim(),
-              bodyController.text.trim(),
-            ]),
-            child: Text(strings.addLabel),
-          ),
-        ],
-      ),
+      builder: (dialogContext) => _CustomReminderDialog(strings: strings),
     );
-    titleController.dispose();
-    bodyController.dispose();
     if (!mounted || details == null) return;
     if (details.length != 2 || details.any((value) => value.trim().isEmpty)) {
       setState(() {
@@ -785,4 +749,72 @@ class _RemindersStrings {
   String get rebootRescheduleUnsupportedNote => isArabic
       ? 'الجدولة على مستوى النظام غير مدعومة على هذه المنصة؛ تُحفظ اختياراتك محلياً فقط.'
       : 'OS-level scheduled alarms are not supported on this platform; preferences are stored locally.';
+}
+
+/// Owns its text controllers for the full dialog route lifetime, including
+/// the reverse transition after the user confirms or cancels.
+class _CustomReminderDialog extends StatefulWidget {
+  const _CustomReminderDialog({required this.strings});
+
+  final _RemindersStrings strings;
+
+  @override
+  State<_CustomReminderDialog> createState() => _CustomReminderDialogState();
+}
+
+class _CustomReminderDialogState extends State<_CustomReminderDialog> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _bodyController;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController();
+    _bodyController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _bodyController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = widget.strings;
+    return AlertDialog(
+      title: Text(strings.addCustomReminderTitle),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _titleController,
+            autofocus: true,
+            maxLength: 50,
+            decoration: InputDecoration(labelText: strings.customTitleLabel),
+          ),
+          TextField(
+            controller: _bodyController,
+            maxLength: 140,
+            maxLines: 2,
+            decoration: InputDecoration(labelText: strings.customBodyLabel),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(strings.cancelLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop([
+            _titleController.text.trim(),
+            _bodyController.text.trim(),
+          ]),
+          child: Text(strings.addLabel),
+        ),
+      ],
+    );
+  }
 }
