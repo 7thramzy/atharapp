@@ -50,14 +50,14 @@ Do not combine the Tanzil offline dataset with Quran Foundation data unless a se
 
 ## 2. Translations of meanings
 
-**Status: APPROVED FOR LIVE DISPLAY THROUGH QURANENC API, PER-EDITION ATTRIBUTION REQUIRED.**
+**Status: APPROVED FOR LIVE DISPLAY AND SELECTED-EDITION PRIVATE OFFLINE DOWNLOAD, SUBJECT TO THE PUBLISHER'S SEVEN CONDITIONS AND EXACT EDITION METADATA.**
 
 - QuranEnc provides a live translation catalogue and individual ayah/footnote endpoints.
 - The app displays translation title, language, version, edition description, direction and publisher-provided footnotes.
 - Each translation remains a separate work with its own translator/publisher and use conditions. The catalogue endpoint is not a blanket redistribution licence.
-- No translation corpus is bundled for offline use in the current release candidate.
+- No translation corpus is bundled in the installer. When a user selects an edition, Athaar downloads its 114 surah responses once, stores the original JSON in app-private storage under the exact key/version, and reuses it offline.
 - Keep the exact publisher text and footnotes unchanged and show QuranEnc plus the edition metadata beside the text.
-- Do not cache/download a translation corpus for offline redistribution until its exact edition licence and terms authorize that use.
+- When the catalogue reports a newer version, keep the previous local edition available while downloading the new version; do not silently rewrite the publisher's content.
 
 The current runtime is online and user-initiated. For future offline translation support, complete a separate rights review for every selected edition.
 
@@ -93,7 +93,7 @@ The current runtime is online and user-initiated. For future offline translation
 
 ## 4. Tafsir and Quranic commentary
 
-**Status: THE EXACT AL-JAMI' AL-WAJIZ EDITION IS LICENSED FOR VERBATIM REDISTRIBUTION, INCLUDING OFFLINE COPIES; ATHAAR'S CURRENT RUNTIME IS STILL ONLINE-ONLY. OTHER QUL EDITIONS REMAIN BLOCKED.**
+**Status: THE EXACT AL-JAMI' AL-WAJIZ EDITION IS LICENSED FOR VERBATIM REDISTRIBUTION, INCLUDING OFFLINE COPIES; ATHAAR DOWNLOADS THE COMPLETE PINNED PACK ON FIRST USE AND RETAINS IT LOCALLY. OTHER QUL EDITIONS REMAIN BLOCKED.**
 
 ### Selected edition — Al-Jami' Al-Wajiz (offline redistribution rights cleared)
 
@@ -103,7 +103,7 @@ The current runtime is online and user-initiated. For future offline translation
 - Licence: CC BY-ND 4.0, from the author's own repository `LICENSE` file.
 - The author licence expressly permits copying and redistribution in any medium/format and for any purpose, including commercial use, provided the author is credited, the licence is linked, and the work is not distributed in a modified form.
 - Pinned data distribution: `spa5k/tafsir_api@v1.2.3`, edition `ar-tafsir-al-jami-al-wajiz`; the mirror's README states this edition is imported from the author's JSON and its wording is redistributed unchanged.
-- Runtime endpoint: `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-al-jami-al-wajiz/{surah}/{ayah}.json`.
+- Runtime source: the author's pinned Git revision `9ebcb53f813f538aa0d5ed483d67ac7cc7f67660`; first use downloads the three ayah JSON shards and the 114-surah introduction file (about 26.3 MiB total), verifies exact Git blob hashes and byte sizes, then retains the unchanged originals in app-private storage for offline access. The pack contains 6,228 ayah records; missing coordinates are shown as unavailable rather than invented.
 - Athaar currently requests one selected ayah at a time and does not persist the tafsir offline. This is an implementation limitation, not a restriction in the author's CC BY-ND licence.
 - A future offline implementation may retain verbatim source responses locally, provided it preserves the exact tafsir text, author/work attribution, source/version and CC BY-ND licence link, and does not abridge, normalize, paraphrase, or modify the text.
 - The source JSON also carries Quran ayah text; that field has its own Quran-text provenance and must not replace Athaar's canonical Tanzil text. Keep the tafsir and canonical Quran text as separate fields.

@@ -135,11 +135,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   Future<void> _startRecording() async {
     if (!_ready || _recording || _recognizing) return;
+    String? pendingPath;
+    var recorderStarted = false;
     try {
       if (!await _recorder.hasPermission()) {
         throw StateError('يجب السماح باستخدام الميكروفون لبدء التسميع.');
       }
-      final path = await createTasmiRecordingPath();
+      pendingPath = await createTasmiRecordingPath();
       if (!await _recorder.isEncoderSupported(AudioEncoder.wav)) {
         throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
       }
@@ -152,22 +154,30 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           echoCancel: false,
           noiseSuppress: false,
         ),
-        path: path,
+        path: pendingPath,
       );
+      recorderStarted = true;
       if (!mounted) {
         await _recorder.stop();
-        await _deleteRecording(path);
+        await _deleteRecording(pendingPath);
         return;
       }
       setState(() {
-        _recordingPath = path;
+        _recordingPath = pendingPath;
         _recording = true;
         _transcript = null;
         _comparison = null;
         _showTargetText = false;
         _error = null;
       });
+      pendingPath = null;
     } catch (error) {
+      if (recorderStarted) {
+        try {
+          await _recorder.stop();
+        } catch (_) {}
+      }
+      if (pendingPath != null) await _deleteRecording(pendingPath);
       if (mounted) setState(() => _error = error.toString());
     }
   }
@@ -195,17 +205,19 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           _recordingPath = null;
         });
       }
-      try {
-        await ref
-            .read(athaarFeatureStoreProvider)
-            .recordTasmiSession(
-              surah: widget.surahNumber,
-              startAyah: _startAyah!,
-              endAyah: _endAyah!,
-            );
-      } catch (error) {
-        if (mounted) {
-          setState(() => _error = 'تعذر تسجيل نشاط جلسة التسميع: $error');
+      if (mounted) {
+        try {
+          await ref
+              .read(athaarFeatureStoreProvider)
+              .recordTasmiSession(
+                surah: widget.surahNumber,
+                startAyah: _startAyah!,
+                endAyah: _endAyah!,
+              );
+        } catch (error) {
+          if (mounted) {
+            setState(() => _error = 'تعذر تسجيل نشاط جلسة التسميع: $error');
+          }
         }
       }
     } catch (error) {
@@ -455,8 +467,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             )
                           : _tasmiText(
                               context,
-                              'تنزيل أولي لنموذج التعرف (نحو 36 ميغابايت).',
-                              'Initial model download (about 36 MB).',
+                              'تنزيل أولي لمرة واحدة (نحو 36 ميغابايت)؛ يُحفظ على الجهاز ويعمل لاحقاً دون إنترنت.',
+                              'One-time model download (about 36 MB); saved on device for offline use.',
                             ),
                     ),
                     if (_preparing) ...[
@@ -478,8 +490,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
                             : _tasmiText(
                                 context,
-                                'تنزيل وتجهيز المحرك',
-                                'Download and prepare engine',
+                                'تنزيل المحرك وحفظه',
+                                'Download and save engine',
                               ),
                       ),
                     ),

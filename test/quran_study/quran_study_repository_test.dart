@@ -1,6 +1,11 @@
 import 'dart:convert';
+import 'dart:io';
+
+import 'package:crypto/crypto.dart';
 
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
+import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
+import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -48,34 +53,57 @@ void main() {
     );
 
     test(
-      'parses translation text and footnotes without rewriting either',
+      'downloads the selected QuranEnc edition once and reuses it offline',
       () async {
         const translation = 'In the name of Allah.[1]';
         const footnotes = '[1] Publisher footnote.';
+        final root = await Directory.systemTemp.createTemp(
+          'athaar-quranenc-pack-test-',
+        );
+        addTearDown(() => root.delete(recursive: true));
+        var requestCount = 0;
+        final packClient = MockClient((request) async {
+          requestCount++;
+          expect(request.url.host, 'quranenc.com');
+          expect(
+            request.url.path,
+            startsWith('/api/v1/translation/sura/english_rwwad/'),
+          );
+          final surah = int.parse(request.url.pathSegments.last);
+          final rows = List.generate(
+            QuranEncTranslationPackStore.ayahCounts[surah - 1],
+            (index) => {
+              'sura': '$surah',
+              'aya': '${index + 1}',
+              'translation': surah == 1 && index == 0
+                  ? translation
+                  : 'Translation $surah:${index + 1}',
+              'footnotes': surah == 1 && index == 0 ? footnotes : '',
+            },
+          );
+          return http.Response(
+            jsonEncode({'result': rows}),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        });
         final repository = QuranStudyRepository(
-          client: MockClient((request) async {
-            expect(
-              request.url.path,
-              '/api/v1/translation/aya/english_rwwad/1/1',
-            );
-            return http.Response(
-              jsonEncode({
-                'result': {
-                  'id': '1',
-                  'sura': '1',
-                  'aya': '1',
-                  'translation': translation,
-                  'footnotes': footnotes,
-                },
-              }),
-              200,
-            );
-          }),
+          translationPackStore: QuranEncTranslationPackStore(
+            client: packClient,
+            supportDirectory: () async => root,
+          ),
         );
         addTearDown(repository.close);
 
         final result = await repository.getTranslation(
           key: 'english_rwwad',
+          version: '1.0.21',
+          surah: 1,
+          ayah: 1,
+        );
+        final again = await repository.getTranslation(
+          key: 'english_rwwad',
+          version: '1.0.21',
           surah: 1,
           ayah: 1,
         );
@@ -84,34 +112,122 @@ void main() {
         expect(result.footnotes, footnotes);
         expect(result.surahNumber, 1);
         expect(result.ayahNumber, 1);
+        expect(again.text, translation);
+        expect(requestCount, 114);
       },
     );
 
-    test('loads the Arabic Al-Jami Al-Wajiz tafsir verbatim from the pinned edition', () async {
-      const tafsirText = 'نص التفسير كما ورد من المؤلف دون تعديل.';
-      final repository = QuranStudyRepository(
-        client: MockClient((request) async {
-          expect(request.url.host, 'cdn.jsdelivr.net');
-          expect(
-            request.url.path,
-            '/gh/spa5k/tafsir_api@v1.2.3/tafsir/ar-tafsir-al-jami-al-wajiz/1/1.json',
-          );
-          return http.Response.bytes(
-            utf8.encode(
-              jsonEncode({'text': tafsirText, 'surah': 1, 'ayah': 1}),
-            ),
-            200,
-            headers: {'content-type': 'application/json; charset=utf-8'},
-          );
-        }),
+    test('serves a previously downloaded translation edition after restart', () async {
+      final root = await Directory.systemTemp.createTemp(
+        'athaar-quranenc-reopen-test-',
       );
+      addTearDown(() => root.delete(recursive: true));
+      final firstStore = QuranEncTranslationPackStore(
+        client: MockClient((request) async {
+          final surah = int.parse(request.url.pathSegments.last);
+          final rows = List.generate(
+            QuranEncTranslationPackStore.ayahCounts[surah - 1],
+            (index) => {
+              'sura': '$surah',
+              'aya': '${index + 1}',
+              'translation': 'Offline text $surah:${index + 1}',
+              'footnotes': '',
+            },
+          );
+          return http.Response(jsonEncode({'result': rows}), 200);
+        }),
+        supportDirectory: () async => root,
+      );
+      await firstStore.getAyah(
+        key: 'english_rwwad',
+        version: '1.0.21',
+        surah: 1,
+        ayah: 1,
+      );
+      firstStore.close();
+
+      final offlineStore = QuranEncTranslationPackStore(
+        client: MockClient((request) async {
+          fail('No network request is expected for a complete local pack.');
+        }),
+        supportDirectory: () async => root,
+      );
+      final result = await offlineStore.getAyah(
+        key: 'english_rwwad',
+        version: '1.0.21',
+        surah: 2,
+        ayah: 286,
+      );
+      offlineStore.close();
+
+      expect(result?['translation'], 'Offline text 2:286');
+    });
+
+    test('loads the complete Al-Jami Al-Wajiz pack and retains it offline', () async {
+      const tafsirText = 'نص التفسير كما ورد من المؤلف دون تعديل.';
+      final tafsirBytes = utf8.encode(jsonEncode([
+        {
+          'surah_number': 1,
+          'ayah_number': '1',
+          'tafsir_text': tafsirText,
+          'ayah_text': 'بِسْمِ اللَّهِ',
+        },
+      ]));
+      final surahInfoBytes = utf8.encode(jsonEncode([
+        {'number': 1, 'name': 'الفاتحة'},
+      ]));
+      String blobSha1(List<int> bytes) => sha1
+          .convert([...utf8.encode('blob ${bytes.length}\u0000'), ...bytes])
+          .toString();
+      final root = await Directory.systemTemp.createTemp(
+        'athaar-wajiz-pack-test-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      var requestCount = 0;
+      final store = WajizTafsirPackStore(
+        client: MockClient((request) async {
+          requestCount++;
+          if (request.url.path.endsWith('ayah-test.json')) {
+            return http.Response.bytes(tafsirBytes, 200);
+          }
+          if (request.url.path.endsWith('surah-test.json')) {
+            return http.Response.bytes(surahInfoBytes, 200);
+          }
+          return http.Response('', 404);
+        }),
+        supportDirectory: () async => root,
+        sourceBaseUrl: 'https://content.example.test',
+        expectedTafsirRecordCount: 1,
+        expectedSurahInfoCount: 1,
+        assets: [
+          WajizTafsirPackAsset(
+            name: 'ayah-test.json',
+            bytes: tafsirBytes.length,
+            gitBlobSha1: blobSha1(tafsirBytes),
+            firstSurah: 1,
+            lastSurah: 114,
+          ),
+          WajizTafsirPackAsset(
+            name: 'surah-test.json',
+            bytes: surahInfoBytes.length,
+            gitBlobSha1: blobSha1(surahInfoBytes),
+            firstSurah: 1,
+            lastSurah: 114,
+            isSurahInfo: true,
+          ),
+        ],
+      );
+      final repository = QuranStudyRepository(tafsirPackStore: store);
       addTearDown(repository.close);
 
       final result = await repository.getTafsir(surah: 1, ayah: 1);
+      final again = await repository.getTafsir(surah: 1, ayah: 1);
 
       expect(result.text, tafsirText);
       expect(result.surahNumber, 1);
       expect(result.ayahNumber, 1);
+      expect(again.text, tafsirText);
+      expect(requestCount, 2);
     });
 
     test('parses verse-by-verse Arabic reciter editions', () async {
@@ -244,6 +360,7 @@ void main() {
         await expectLater(
           repository.getTranslation(
             key: 'english_rwwad',
+            version: '1.0.21',
             surah: reference.surah,
             ayah: reference.ayah,
           ),
