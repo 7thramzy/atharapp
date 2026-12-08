@@ -287,19 +287,26 @@ A changed file hash or source edition requires a new review. Unknown, disputed, 
 - Cairo is the application UI family; Amiri is used only for the plain-text Quran reading surface.
 - Amiri is not a substitute for the QCF page-font encoding/layout and does not certify Madinah Mushaf fidelity.
 
-### Arabic lexicon candidate — Kaikki / Wiktionary Arabic extraction
+### Arabic lexicon — Wiktionary Arabic edition, on-demand cache
 
-**Status: APPROVED FOR USER-INITIATED PER-ENTRY CACHING WITH ATTRIBUTION; BULK INSTALLER BUNDLE NOT APPROVED.**
+**Status: IMPLEMENTED FOR USER-INITIATED PER-WORD LOOKUP AND PRIVATE OFFLINE REUSE.**
+
+- Source: https://ar.wiktionary.org/
+- Runtime API: MediaWiki Action API on `ar.wiktionary.org/w/api.php`.
+- Content license: Wiktionary text is available under CC BY-SA 4.0 and GFDL; Athaar displays source attribution and the CC BY-SA 4.0 licence link with every entry.
+- Athaar fetches a single word only after the user explicitly taps the dictionary action on a selected Quran word. It stores the original API response unchanged in app-private storage, keyed by a SHA-256 digest of the normalized lookup term.
+- The same word is served from local storage on subsequent requests and after app restart; no full dictionary archive is downloaded at launch.
+- The API response retains the source page title, revision ID and timestamp when provided. The UI links to the original Wiktionary page and identifies the source as community-contributed.
+- This is a general community lexicon, not tafsir, a fatwa, or an authoritative Quranic word-by-word explanation. Do not infer a Quran-specific meaning from a general dictionary entry.
+- Missing, ambiguous or empty entries are shown as unavailable. Athaar must not fabricate a definition or substitute generated text.
+- Wiktionary-derived content remains subject to attribution and share-alike obligations. Do not merge it into a separately relicensed proprietary dictionary.
+
+### Kaikki / Wiktextract bulk extraction — not installed
 
 - Source: https://kaikki.org/dictionary/Arabic/
-- Extraction: Wiktextract from English Wiktionary; snapshot date 2026-10-30.
-- Source data is distributed under the same licences as Wiktionary: CC BY-SA and GFDL. Preserve contributor/source attribution, source-page links, licence links, and share-alike notices for redistributed adaptations.
-- The complete processed Arabic sense dump is listed at 827.9 MB; do not trigger that download on first app launch or ship it in the installer.
-- Use per-word lookup and app-private cache instead: retrieve only a word the user explicitly opens, persist the original source response, and reuse it offline on subsequent access. A cache entry must retain the upstream word-page URL and attribution metadata.
-- Do not merge Kaikki-derived content into a separately relicensed dictionary or present community definitions as scholarly Quran commentary.
-- The Kaikki extraction includes Arabic entries and glosses, but coverage/quality varies by entry; missing or ambiguous entries must be shown as unavailable, not invented.
-- This source is a general Arabic lexicon. It is not an authoritative Quranic tafsir or a reviewed Quran word-by-word explanation.
-- Keep the word-level feature disabled until the app's per-entry source parser, cache tests, and attribution UI are merged.
+- The processed Arabic JSONL download is listed at approximately 827.9 MB and is extracted from Wiktionary.
+- The data inherits Wiktionary's CC BY-SA and GFDL terms.
+- Athaar does not bundle or automatically download this large archive. The per-word API cache above is the smaller, user-directed alternative.
 
 ### Other candidates
 
