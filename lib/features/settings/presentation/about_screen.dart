@@ -78,7 +78,9 @@ class AboutScreen extends StatelessWidget {
         Localizations.maybeLocaleOf(context)?.languageCode == 'en';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('حول أثَر ومصادره')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),title: const Text('حول أثَر ومصادره')),
       body: AthaarPageBody(
         maxWidth: 860,
         child: ListView(
