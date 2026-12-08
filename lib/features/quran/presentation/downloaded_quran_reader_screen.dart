@@ -31,7 +31,6 @@ class _DownloadedQuranReaderScreenState
   String _surahName = '';
   int _currentAyah = 1;
   List<Map<String, Object?>> _verses = const [];
-  Map<String, Object?>? _sourceManifest;
 
   @override
   void initState() {
@@ -58,12 +57,15 @@ class _DownloadedQuranReaderScreenState
       }
 
       final safeAyah = widget.initialAyahNumber.clamp(1, verses.length).toInt();
-      final manifest = await store.quranManifest;
 
       await store.saveReadingPosition(
         widget.surahNumber,
         safeAyah,
         readingMode: 'downloaded_text',
+      );
+      await store.db.saveMetadata(
+        key: 'quran_display_mode',
+        value: 'text',
       );
 
       if (!mounted) return;
@@ -71,7 +73,6 @@ class _DownloadedQuranReaderScreenState
         _surahName = matchingSurahs.first['name'] as String? ?? '';
         _verses = verses;
         _currentAyah = safeAyah;
-        _sourceManifest = manifest;
         _loading = false;
       });
       _scrollToCurrentAyah();
@@ -112,6 +113,10 @@ class _DownloadedQuranReaderScreenState
   }
 
   Future<void> _openHafsMushaf() async {
+    await ref
+        .read(athaarFeatureStoreProvider)
+        .db
+        .saveMetadata(key: 'quran_display_mode', value: 'mushaf');
     await ref
         .read(athaarFeatureStoreProvider)
         .saveReadingPosition(
@@ -180,9 +185,6 @@ class _DownloadedQuranReaderScreenState
 
   @override
   Widget build(BuildContext context) {
-    final edition = _sourceManifest?['edition'] as String? ?? 'Uthmani';
-    final version = _sourceManifest?['version'] as String? ?? '1.1';
-
     return Scaffold(
       appBar: AppBar(
         title: Text(_surahName.isEmpty ? 'القراءة النصية' : _surahName),
@@ -205,55 +207,28 @@ class _DownloadedQuranReaderScreenState
             )
           : Column(
               children: [
-                Card(
-                  margin: const EdgeInsets.fromLTRB(12, 10, 12, 6),
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.download_done_rounded),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'النص المحلي — Tanzil $edition $version',
-                                style: Theme.of(context).textTheme.titleSmall,
-                              ),
-                            ),
-                            const Chip(
-                              avatar: Icon(Icons.menu_book_outlined, size: 16),
-                              label: Text('وضع مساعد'),
-                              visualDensity: VisualDensity.compact,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        const Text(
-                          'المصحف المعتمد داخل أثَر هو مصحف حفص عن عاصم. يمكنك الانتقال إليه في الموضع نفسه من زر المصحف بالأعلى.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: _openHafsMushaf,
-                                icon: const Icon(Icons.verified_outlined),
-                                label: const Text('فتح مصحف حفص المعتمد'),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton.filledTonal(
-                              tooltip: 'تفسير وترجمة الآية',
-                              onPressed: () => _openAyahStudy(_currentAyah),
-                              icon: const Icon(Icons.menu_book_outlined),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                Padding(
+                  padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 12, 6),
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment<String>(
+                        value: 'mushaf',
+                        icon: Icon(Icons.menu_book_rounded),
+                        label: Text('صفحات المصحف'),
+                      ),
+                      ButtonSegment<String>(
+                        value: 'text',
+                        icon: Icon(Icons.format_list_bulleted_rounded),
+                        label: Text('قائمة الآيات'),
+                      ),
+                    ],
+                    selected: const {'text'},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) {
+                      if (selection.contains('mushaf')) {
+                        unawaited(_openHafsMushaf());
+                      }
+                    },
                   ),
                 ),
                 if (SurahBasmalaHeader.shouldDisplay(widget.surahNumber))
