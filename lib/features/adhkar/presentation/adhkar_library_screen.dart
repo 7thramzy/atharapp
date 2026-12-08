@@ -172,6 +172,8 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: const Text('الأذكار والأوراد'),
         actions: [
           IconButton(
