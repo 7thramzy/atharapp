@@ -30,17 +30,21 @@ void main() {
       // cannot finish. Advance the initial frame without waiting for idle.
       await tester.pump(const Duration(milliseconds: 500));
 
-      // The refreshed home screen labels the recording shortcut as
-      // "التسميع" inside its feature grid. The Wrap builds its cards eagerly,
-      // so ensureVisible can reveal the off-screen card without guessing
-      // which nested Scrollable owns the viewport.
+      // The feature grid is inside the home ListView. Scroll the owning
+      // viewport until the shortcut is visible before tapping it.
       final entry = find.text('التسميع');
-      await tester.ensureVisible(entry);
+      await tester.scrollUntilVisible(
+        entry,
+        260,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(entry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('تسجيل صوتي محلي'), findsOneWidget);
+      // Assert the destination screen itself rather than a translated
+      // title string, so this remains stable across copy improvements.
+      expect(find.byType(AudioCaptureScreen), findsOneWidget);
     });
 
     testWidgets('shows accessible record, playback, and delete controls', (
