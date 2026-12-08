@@ -295,7 +295,11 @@ void main() {
         return catalogueFile.readAsBytes();
       }
       final firstRepository = QuranStudyRepository(
-        client: MockClient((request) async => http.Response(payload, 200)),
+        client: MockClient((request) async => http.Response.bytes(
+            utf8.encode(payload),
+            200,
+            headers: const {'content-type': 'application/json; charset=utf-8'},
+          )),
         saveReciterCatalogue: saveCatalogue,
         readReciterCatalogue: readCatalogue,
       );
