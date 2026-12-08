@@ -3,22 +3,22 @@ import 'package:material_ui/material_ui.dart';
 
 abstract final class AthaarTheme {
   static ThemeData get light {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: AthaarColors.petrol,
-          brightness: Brightness.light,
-        ).copyWith(
-          primary: AthaarColors.petrol,
-          onPrimary: Colors.white,
-          secondary: AthaarColors.mutedGold,
-          onSecondary: AthaarColors.lightText,
-          surface: AthaarColors.lightSurface,
-          onSurface: AthaarColors.lightText,
-          onSurfaceVariant: AthaarColors.lightTextMuted,
-          surfaceContainer: AthaarColors.lightSurfaceAlt,
-          outline: const Color(0xFFB8C2C5),
-          error: AthaarColors.error,
-        );
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AthaarColors.forest,
+      brightness: Brightness.light,
+    ).copyWith(
+      primary: AthaarColors.forest,
+      onPrimary: Colors.white,
+      secondary: AthaarColors.mutedGold,
+      onSecondary: AthaarColors.lightText,
+      tertiary: AthaarColors.sage,
+      surface: AthaarColors.lightSurface,
+      onSurface: AthaarColors.lightText,
+      onSurfaceVariant: AthaarColors.lightTextMuted,
+      surfaceContainer: AthaarColors.lightSurfaceAlt,
+      outline: const Color(0xFFD7DCCF),
+      error: AthaarColors.error,
+    );
 
     return _build(
       colorScheme: scheme,
@@ -28,22 +28,22 @@ abstract final class AthaarTheme {
   }
 
   static ThemeData get dark {
-    final scheme =
-        ColorScheme.fromSeed(
-          seedColor: AthaarColors.petrol,
-          brightness: Brightness.dark,
-        ).copyWith(
-          primary: const Color(0xFF61BED0),
-          onPrimary: const Color(0xFF002F3A),
-          secondary: const Color(0xFFD0B67D),
-          onSecondary: AthaarColors.lightText,
-          surface: AthaarColors.darkSurface,
-          onSurface: AthaarColors.darkText,
-          onSurfaceVariant: AthaarColors.darkTextMuted,
-          surfaceContainer: AthaarColors.darkSurfaceAlt,
-          outline: const Color(0xFF52636B),
-          error: const Color(0xFFFFB4AB),
-        );
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AthaarColors.forest,
+      brightness: Brightness.dark,
+    ).copyWith(
+      primary: const Color(0xFF9BC5A8),
+      onPrimary: const Color(0xFF12382B),
+      secondary: const Color(0xFFD4B77F),
+      onSecondary: AthaarColors.lightText,
+      tertiary: const Color(0xFFB7C9AD),
+      surface: AthaarColors.darkSurface,
+      onSurface: AthaarColors.darkText,
+      onSurfaceVariant: AthaarColors.darkTextMuted,
+      surfaceContainer: AthaarColors.darkSurfaceAlt,
+      outline: const Color(0xFF53675B),
+      error: const Color(0xFFFFB4AB),
+    );
 
     return _build(
       colorScheme: scheme,
@@ -71,9 +71,11 @@ abstract final class AthaarTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
-        titleTextStyle: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.w900,
+        titleTextStyle: TextStyle(
+          color: colorScheme.onSurface,
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
         ),
       ),
       cardTheme: CardThemeData(
@@ -81,7 +83,7 @@ abstract final class AthaarTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           side: BorderSide(
             color: colorScheme.outlineVariant.withValues(alpha: 0.55),
           ),
@@ -97,7 +99,14 @@ abstract final class AthaarTheme {
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colorScheme.surface,
-        indicatorColor: colorScheme.primary.withValues(alpha: 0.13),
+        indicatorColor: colorScheme.primary.withValues(alpha: 0.12),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          return TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+          );
+        }),
       ),
       textTheme: base.textTheme
           .apply(
