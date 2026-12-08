@@ -196,77 +196,30 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF087C83), Color(0xFF004D5C)],
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment<String>(
+                      value: 'mushaf',
+                      icon: Icon(Icons.menu_book_rounded),
+                      label: Text('صفحات المصحف'),
                     ),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => context.push<void>('/quran/mushaf'),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 66,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Icon(
-                            Icons.menu_book_rounded,
-                            color: Color(0xFFE1C78E),
-                            size: 42,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'فتح المصحف المعتمد — حفص عن عاصم',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              SizedBox(height: 7),
-                              Text(
-                                'المصحف المرجعي في أثَر · 604 صفحات · تجويد وتظليل',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_left_rounded,
-                          color: Colors.white,
-                        ),
-                      ],
+                    ButtonSegment<String>(
+                      value: 'text',
+                      icon: Icon(Icons.format_list_bulleted_rounded),
+                      label: Text('قائمة الآيات'),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.article_outlined),
-                    title: const Text('قراءة النص المحلي — وضع مساعد'),
-                    subtitle: Text(
-                      'Tanzil Uthmani 1.1 · استئناف آخر موضع محفوظ',
-                    ),
-                    trailing: const Icon(Icons.chevron_left_rounded),
-                    onTap: _openDownloadedText,
-                  ),
+                  ],
+                  selected: const {'text'},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) async {
+                    if (!selection.contains('mushaf')) return;
+                    await store.db.saveMetadata(
+                      key: 'quran_display_mode',
+                      value: 'mushaf',
+                    );
+                    if (!context.mounted) return;
+                    await context.push<void>('/quran/mushaf');
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextField(
