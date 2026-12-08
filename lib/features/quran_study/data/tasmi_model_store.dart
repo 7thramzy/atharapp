@@ -20,8 +20,8 @@ class TasmiModelStore {
     required this.directory,
     required this.baseUrl,
     required this.assets,
-    required http.Client client,
-  }) : _client = client;
+    required this._client,
+  });
 
   final Directory directory;
   final String baseUrl;
