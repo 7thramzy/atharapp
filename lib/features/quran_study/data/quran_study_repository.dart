@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
+import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
 
 final quranStudyRepositoryProvider = Provider<QuranStudyRepository>((ref) {
   final repository = QuranStudyRepository();
@@ -14,21 +15,24 @@ class QuranStudyRepository {
   QuranStudyRepository({
     http.Client? client,
     WajizTafsirPackStore? tafsirPackStore,
+    QuranEncTranslationPackStore? translationPackStore,
   }) : _client = client ?? http.Client(),
-       _tafsirPackStore = tafsirPackStore ?? WajizTafsirPackStore();
+       _tafsirPackStore = tafsirPackStore ?? WajizTafsirPackStore(),
+       _translationPackStore =
+           translationPackStore ?? QuranEncTranslationPackStore();
 
   final http.Client _client;
   final WajizTafsirPackStore _tafsirPackStore;
+  final QuranEncTranslationPackStore _translationPackStore;
 
   static const _quranEncHost = 'quranenc.com';
   static const _audioHost = 'api.alquran.cloud';
-  static const _tafsirVersion = 'v1.2.3';
-  static const _tafsirEdition = 'ar-tafsir-al-jami-al-wajiz';
   static const _requestTimeout = Duration(seconds: 15);
 
   void close() {
     _client.close();
     _tafsirPackStore.close();
+    _translationPackStore.close();
   }
 
   Future<List<QuranTranslationEdition>> getTranslations({
@@ -38,11 +42,32 @@ class QuranStudyRepository {
     final path = language == null
         ? '/api/v1/translations/list/'
         : '/api/v1/translations/list/$language/';
-    final response = await _client.get(
-      Uri.https(_quranEncHost, path, {'localization': localization}),
-      headers: const {'Accept': 'application/json'},
-    );
-    final decoded = _decodeMap(response, 'translation catalogue');
+    List<int> bytes;
+    try {
+      final response = await _client.get(
+        Uri.https(_quranEncHost, path, {'localization': localization}),
+        headers: const {'Accept': 'application/json'},
+      ).timeout(_requestTimeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw QuranStudyException(
+          'translation catalogue request failed (HTTP ${response.statusCode}).',
+        );
+      }
+      bytes = response.bodyBytes;
+      await _translationPackStore.saveCatalogue(
+        localization: localization,
+        bytes: bytes,
+      );
+    } catch (_) {
+      final cached = await _translationPackStore.readCatalogue(localization);
+      if (cached == null) rethrow;
+      bytes = cached;
+    }
+
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map) {
+      throw const FormatException('QuranEnc returned an invalid translation catalogue.');
+    }
     final rows = decoded['translations'];
     if (rows is! List) {
       throw const FormatException(
@@ -61,25 +86,26 @@ class QuranStudyRepository {
 
   Future<QuranTranslationText> getTranslation({
     required String key,
+    required String version,
     required int surah,
     required int ayah,
   }) async {
     _validateAyah(surah, ayah);
-    if (key.trim().isEmpty) {
-      throw ArgumentError.value(key, 'key');
+    if (key.trim().isEmpty || version.trim().isEmpty) {
+      throw ArgumentError('A translation key and exact version are required.');
     }
-    final response = await _client.get(
-      Uri.https(_quranEncHost, '/api/v1/translation/aya/$key/$surah/$ayah'),
-      headers: const {'Accept': 'application/json'},
+    final result = await _translationPackStore.getAyah(
+      key: key,
+      version: version,
+      surah: surah,
+      ayah: ayah,
     );
-    final decoded = _decodeMap(response, 'translation');
-    final result = decoded['result'];
-    if (result is! Map) {
+    if (result == null) {
       throw const FormatException(
-        'QuranEnc returned an invalid ayah translation.',
+        'QuranEnc returned no translation for the requested ayah.',
       );
     }
-    return QuranTranslationText.fromJson(Map<String, dynamic>.from(result));
+    return QuranTranslationText.fromJson(result);
   }
 
   Future<QuranTafsirText> getTafsir({
