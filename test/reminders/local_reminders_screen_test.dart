@@ -102,7 +102,17 @@ void main() {
 
     expect(find.text('التذكيرات المحلية'), findsOneWidget);
     expect(find.text('أذكار الصباح'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('أذكار المساء'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('أذكار المساء'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ورد القرآن اليومي'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('ورد القرآن اليومي'), findsOneWidget);
     expect(find.text('غير ممنوح'), findsOneWidget);
     expect(
@@ -119,7 +129,17 @@ void main() {
 
     expect(find.text('Local Reminders'), findsOneWidget);
     expect(find.text('Morning Adhkar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Evening Adhkar'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Evening Adhkar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Daily Quran Wird'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Daily Quran Wird'), findsOneWidget);
     expect(find.text('Not granted'), findsOneWidget);
     expect(find.text('Request permission'), findsOneWidget);
@@ -157,11 +177,15 @@ void main() {
 
     // Unselecting Friday schedules the remaining 6 weekday slots.
     scheduler.scheduledIds.clear();
-    await tester.tap(
-      find.byKey(
-        const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}'),
-      ),
+    final fridayChip = find.byKey(
+      const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}'),
     );
+    await tester.scrollUntilVisible(
+      fridayChip,
+      220,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(fridayChip);
     await tester.pumpAndSettle();
     expect(scheduler.scheduledIds, hasLength(6));
     expect(scheduler.scheduledIds, isNot(contains(42015)));
@@ -183,7 +207,11 @@ void main() {
     await tester.pumpAndSettle();
 
     final customCard = find.byKey(const ValueKey('reminder_card_custom_4204'));
-    await tester.ensureVisible(customCard);
+    await tester.scrollUntilVisible(
+      customCard,
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(customCard, findsOneWidget);
     expect(find.text('ورد المراجعة'), findsOneWidget);
 
