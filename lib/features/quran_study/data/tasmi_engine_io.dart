@@ -1,14 +1,18 @@
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import 'tasmi_model_store.dart';
+
 typedef TasmiDownloadProgress = void Function(int received, int? total);
 
-/// Fully on-device Quran-recitation transcription.
-/// Recordings are never uploaded; only pinned public model files are downloaded.
+/// Offline Quran-recitation ASR.
+///
+/// The model and vocabulary are downloaded once, verified by SHA-256, and
+/// retained in application-support storage. Recognition itself is local:
+/// audio is never sent to a server.
 class TasmiEngine {
   TasmiEngine({http.Client? client}) : _client = client ?? http.Client();
 
@@ -22,101 +26,81 @@ class TasmiEngine {
 
   final http.Client _client;
   sherpa.OfflineRecognizer? _recognizer;
+  Future<void>? _modelTask;
+  Future<void>? _initializeTask;
+  Map<String, File>? _modelFiles;
   bool _closed = false;
 
-  Future<Directory> _modelDirectory() async {
+  Future<TasmiModelStore> _createModelStore() async {
     final root = await getApplicationSupportDirectory();
     final directory = Directory(
       '${root.path}${Platform.pathSeparator}athaar_tasmi'
       '${Platform.pathSeparator}$modelRevision',
     );
-    await directory.create(recursive: true);
-    return directory;
+    return TasmiModelStore(
+      directory: directory,
+      baseUrl: _baseUrl,
+      client: _client,
+      assets: const [
+        TasmiModelAsset(name: 'model.int8.onnx', sha256: _modelSha256),
+        TasmiModelAsset(name: 'tokens.txt', sha256: _tokensSha256),
+      ],
+    );
   }
 
   Future<void> ensureModel({TasmiDownloadProgress? onProgress}) async {
     if (_closed) throw StateError('Tasmi engine is closed.');
-    final directory = await _modelDirectory();
-    await _ensureFile(
-      directory: directory,
-      name: 'model.int8.onnx',
-      sha256Hex: _modelSha256,
-      onProgress: onProgress,
-    );
-    await _ensureFile(
-      directory: directory,
-      name: 'tokens.txt',
-      sha256Hex: _tokensSha256,
-    );
+    if (_modelFiles != null) return;
+    final pending = _modelTask;
+    if (pending != null) {
+      await pending;
+      return;
+    }
+
+    final task = _ensureModelFiles(onProgress);
+    _modelTask = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_modelTask, task)) _modelTask = null;
+    }
   }
 
-  Future<File> _ensureFile({
-    required Directory directory,
-    required String name,
-    required String sha256Hex,
-    TasmiDownloadProgress? onProgress,
-  }) async {
-    final target = File('${directory.path}${Platform.pathSeparator}$name');
-    if (await target.exists()) {
-      final digest = await sha256.bind(target.openRead()).first;
-      if (digest.toString() == sha256Hex) return target;
-      await target.delete();
-    }
-
-    final partial = File('${target.path}.part');
-    if (await partial.exists()) await partial.delete();
-    final uri = Uri.parse('$_baseUrl/$name?download=true');
-    final request = http.Request('GET', uri)
-      ..headers['Accept'] = 'application/octet-stream';
-    final response = await _client.send(request);
-    if (response.statusCode != 200) {
-      await response.stream.drain<void>();
-      throw HttpException(
-        'تعذر تنزيل ملف محرك التسميع (HTTP ${response.statusCode}).',
-        uri: uri,
-      );
-    }
-
-    final sink = partial.openWrite();
-    var received = 0;
-    try {
-      await for (final chunk in response.stream) {
-        sink.add(chunk);
-        received += chunk.length;
-        onProgress?.call(received, response.contentLength);
-      }
-      await sink.flush();
-      await sink.close();
-    } catch (_) {
-      await sink.close();
-      if (await partial.exists()) await partial.delete();
-      rethrow;
-    }
-
-    final digest = await sha256.bind(partial.openRead()).first;
-    if (digest.toString() != sha256Hex) {
-      await partial.delete();
-      throw const FormatException(
-        'فشل التحقق من سلامة ملف محرك التسميع؛ أُوقف التثبيت.',
-      );
-    }
-    return partial.rename(target.path);
+  Future<void> _ensureModelFiles(TasmiDownloadProgress? onProgress) async {
+    final store = await _createModelStore();
+    _modelFiles = await store.ensureAvailable(onProgress: onProgress);
   }
 
   Future<void> initialize({TasmiDownloadProgress? onProgress}) async {
+    if (_closed) throw StateError('Tasmi engine is closed.');
     if (_recognizer != null) return;
-    await ensureModel(onProgress: onProgress);
-    await sherpa.initBindingsAsync();
-    final directory = await _modelDirectory();
-    final modelPath =
-        '${directory.path}${Platform.pathSeparator}model.int8.onnx';
-    final tokensPath = '${directory.path}${Platform.pathSeparator}tokens.txt';
+    final pending = _initializeTask;
+    if (pending != null) {
+      await pending;
+      return;
+    }
 
+    final task = _initializeRecognizer(onProgress);
+    _initializeTask = task;
+    try {
+      await task;
+    } finally {
+      if (identical(_initializeTask, task)) _initializeTask = null;
+    }
+  }
+
+  Future<void> _initializeRecognizer(TasmiDownloadProgress? onProgress) async {
+    await ensureModel(onProgress: onProgress);
+    if (_closed) throw StateError('Tasmi engine is closed.');
+    await sherpa.initBindingsAsync();
+    final files = _modelFiles!;
     _recognizer = await sherpa.OfflineRecognizer.createAsync(
       sherpa.OfflineRecognizerConfig(
         model: sherpa.OfflineModelConfig(
-          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(model: modelPath),
-          tokens: tokensPath,
+          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(
+            model: files['model.int8.onnx']!.path,
+          ),
+          tokens: files['tokens.txt']!.path,
           numThreads: 2,
           debug: false,
           provider: 'cpu',
