@@ -204,6 +204,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           .read(quranStudyRepositoryProvider)
           .getTranslation(
             key: edition.key,
+            version: edition.version,
             surah: widget.surahNumber,
             ayah: widget.ayahNumber,
           );
@@ -881,7 +882,21 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           ),
         const SizedBox(height: 12),
         if (_loadingTranslation)
-          const Center(child: CircularProgressIndicator())
+          Column(
+            children: [
+              const Center(child: CircularProgressIndicator()),
+              const SizedBox(height: 10),
+              Text(
+                _studyText(
+                  context,
+                  'يُنزّل الإصدار الكامل لأول مرة ويحفظه على الجهاز لاستخدامه دون إنترنت.',
+                  'Downloading this complete edition once and saving it on this device for offline use.',
+                ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          )
         else if (_translationError != null)
           AthaarMessageCard(isError: true, message: _translationError!)
         else if (_translation == null)
