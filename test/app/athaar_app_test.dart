@@ -56,8 +56,8 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AthaarApp()));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('أهلاً بك في أثَر'), findsOneWidget);
-    expect(find.text('مسارك'), findsOneWidget);
+    expect(find.text('السلام عليك،'), findsOneWidget);
+    expect(find.text('مساحتك في أثَر'), findsOneWidget);
     expect(find.text('القرآن الكريم'), findsOneWidget);
   });
 
@@ -153,7 +153,7 @@ void main() {
 
       expect(find.byType(HomeScreen), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byTooltip('الإعدادات'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
 
