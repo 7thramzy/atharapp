@@ -218,7 +218,7 @@ void main() {
       }
 
       // Verify core top-level routes resolve cleanly.
-      router.go('/quran');
+      router.go('/quran/index');
       await tester.pumpAndSettle();
       expect(find.byType(QuranScreen), findsOneWidget);
 
