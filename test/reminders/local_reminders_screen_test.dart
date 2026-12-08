@@ -101,6 +101,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('التذكيرات المحلية'), findsOneWidget);
+    expect(find.text('غير ممنوح'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('request_permission_button')),
+      findsOneWidget,
+    );
     expect(find.text('أذكار الصباح'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('أذكار المساء'),
@@ -114,11 +119,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('ورد القرآن اليومي'), findsOneWidget);
-    expect(find.text('غير ممنوح'), findsOneWidget);
-    expect(
-      find.byKey(const ValueKey('request_permission_button')),
-      findsOneWidget,
-    );
   });
 
   testWidgets('renders English LTR reminders and permission controls', (
@@ -128,6 +128,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Local Reminders'), findsOneWidget);
+    expect(find.text('Not granted'), findsOneWidget);
+    expect(find.text('Request permission'), findsOneWidget);
     expect(find.text('Morning Adhkar'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Evening Adhkar'),
@@ -141,8 +143,6 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Daily Quran Wird'), findsOneWidget);
-    expect(find.text('Not granted'), findsOneWidget);
-    expect(find.text('Request permission'), findsOneWidget);
   });
 
   testWidgets('requests permission and allows toggling reminder cleanly', (
@@ -180,11 +180,8 @@ void main() {
     final fridayChip = find.byKey(
       const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}'),
     );
-    await tester.scrollUntilVisible(
-      fridayChip,
-      220,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(fridayChip);
+    await tester.pumpAndSettle();
     await tester.tap(fridayChip);
     await tester.pumpAndSettle();
     expect(scheduler.scheduledIds, hasLength(6));
@@ -202,16 +199,16 @@ void main() {
     await tester.tap(find.text('إضافة'));
     await tester.pumpAndSettle();
 
-    expect(find.text('اختر الوقت'), findsNothing);
-    await tester.tap(find.text('موافق'));
+    final timePicker = find.byType(TimePickerDialog);
+    expect(timePicker, findsOneWidget);
+    await tester.tap(
+      find.descendant(of: timePicker, matching: find.byType(TextButton)).last,
+    );
     await tester.pumpAndSettle();
 
     final customCard = find.byKey(const ValueKey('reminder_card_custom_4204'));
-    await tester.scrollUntilVisible(
-      customCard,
-      240,
-      scrollable: find.byType(Scrollable).first,
-    );
+    await tester.ensureVisible(customCard);
+    await tester.pumpAndSettle();
     expect(customCard, findsOneWidget);
     expect(find.text('ورد المراجعة'), findsOneWidget);
 
