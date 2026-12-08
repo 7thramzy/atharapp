@@ -26,11 +26,6 @@ class SettingsScreen extends ConsumerWidget {
             style: TextStyle(fontWeight: FontWeight.w900),
           ),
         ),
-        leading: IconButton(
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
       ),
       body: AthaarPageBody(
         maxWidth: 760,
