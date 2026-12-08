@@ -277,7 +277,7 @@ class AthaarNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NavigationBar(
-    selectedIndex: selectedIndex.clamp(0, 2),
+    selectedIndex: selectedIndex < 0 ? 0 : (selectedIndex > 2 ? 2 : selectedIndex),
     onDestinationSelected: (index) {
       if (index == 0) {
         context.go('/');
