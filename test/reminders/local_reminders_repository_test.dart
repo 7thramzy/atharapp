@@ -159,7 +159,10 @@ void main() {
       expect(enabled.isSuccess, isTrue);
       expect(
         scheduler.activeSchedules.keys.toSet(),
-        {42011, 42014, custom.notificationId * 10 + DateTime.monday, custom.notificationId * 10 + DateTime.friday},
+        {
+          custom.notificationId * 10 + DateTime.monday,
+          custom.notificationId * 10 + DateTime.friday,
+        },
       );
 
       final deleted = await reopened.deleteCustomReminder(id: custom.id);
