@@ -23,6 +23,8 @@ class WajizTafsirPackStore {
     this.requestTimeout = const Duration(minutes: 4),
     String? sourceBaseUrl,
     List<WajizTafsirPackAsset>? assets,
+    this.expectedTafsirRecordCount = 6228,
+    this.expectedSurahInfoCount = 114,
   }) : _client = client ?? http.Client(),
        _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
        _sourceBaseUrl = sourceBaseUrl ?? _baseUrl,
@@ -31,6 +33,8 @@ class WajizTafsirPackStore {
   final http.Client _client;
   final Future<Directory> Function() _supportDirectory;
   final Duration requestTimeout;
+  final int expectedTafsirRecordCount;
+  final int expectedSurahInfoCount;
 
   static const String sourceRevision =
       '9ebcb53f813f538aa0d5ed483d67ac7cc7f67660';
@@ -174,18 +178,18 @@ class WajizTafsirPackStore {
         }
       }
     }
-    if (tafsirRecordCount != 6228) {
+    if (tafsirRecordCount != expectedTafsirRecordCount) {
       throw FormatException(
-        'The Wajiz pack is incomplete: expected 6228 ayah records, '
+        'The Wajiz pack is incomplete: expected $expectedTafsirRecordCount ayah records, '
         'received $tafsirRecordCount.',
       );
     }
     final surahInfo = await _readRows(
       _assets.firstWhere((asset) => asset.isSurahInfo),
     );
-    if (surahInfo.length != 114) {
-      throw const FormatException(
-        'The Wajiz pack must contain all 114 surah introductions.',
+    if (surahInfo.length != expectedSurahInfoCount) {
+      throw FormatException(
+        'The Wajiz pack must contain $expectedSurahInfoCount surah introductions.',
       );
     }
     _ready = true;
@@ -203,7 +207,7 @@ class WajizTafsirPackStore {
       final decoded = jsonDecode(utf8.decode(bytes));
       if (decoded is! List) return false;
       if (asset.isSurahInfo) {
-        return decoded.length == 114 &&
+        return decoded.length == expectedSurahInfoCount &&
             decoded.every((item) => item is Map && item['number'] is num);
       }
       return decoded.isNotEmpty &&
