@@ -1,22 +1,24 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Central color tokens for the Athaar visual identity.
+/// Central color tokens for Athaar's calm, editorial Quranic identity.
 abstract final class AthaarColors {
-  static const petrol = Color(0xFF006F88);
-  static const silver = Color(0xFFC9CDD2);
-  static const mutedGold = Color(0xFFB69A62);
+  static const forest = Color(0xFF174C3C);
+  static const forestDeep = Color(0xFF10392E);
+  static const sage = Color(0xFF78947C);
+  static const mutedGold = Color(0xFFC2A36B);
+  static const sand = Color(0xFFE8DFC9);
 
-  static const lightBackground = Color(0xFFF7F5EF);
-  static const lightSurface = Color(0xFFFFFEFB);
-  static const lightSurfaceAlt = Color(0xFFF0EEE7);
-  static const lightText = Color(0xFF1D2B31);
-  static const lightTextMuted = Color(0xFF5B6A70);
+  static const lightBackground = Color(0xFFF7F6F0);
+  static const lightSurface = Color(0xFFFFFEFA);
+  static const lightSurfaceAlt = Color(0xFFF0F1E9);
+  static const lightText = Color(0xFF202D27);
+  static const lightTextMuted = Color(0xFF69766D);
 
-  static const darkBackground = Color(0xFF141B20);
-  static const darkSurface = Color(0xFF1D272E);
-  static const darkSurfaceAlt = Color(0xFF26343C);
-  static const darkText = Color(0xFFE8EEF0);
-  static const darkTextMuted = Color(0xFFB3C0C5);
+  static const darkBackground = Color(0xFF111B17);
+  static const darkSurface = Color(0xFF1A2922);
+  static const darkSurfaceAlt = Color(0xFF24372E);
+  static const darkText = Color(0xFFEAF0E8);
+  static const darkTextMuted = Color(0xFFB5C2B6);
 
   static const success = Color(0xFF397D63);
   static const darkSuccess = Color(0xFF6CC4A1);
