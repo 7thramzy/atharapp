@@ -5,7 +5,6 @@ import 'package:crypto/crypto.dart';
 
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
-import 'package:athaar/features/quran_study/data/offline_recitation_store_io.dart';
 import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -287,12 +286,18 @@ void main() {
           },
         ],
       });
+      final catalogueFile = File('${root.path}/edition-catalogue.json');
+      Future<void> saveCatalogue(List<int> bytes) async {
+        await catalogueFile.writeAsBytes(bytes, flush: true);
+      }
+      Future<List<int>?> readCatalogue() async {
+        if (!await catalogueFile.exists()) return null;
+        return catalogueFile.readAsBytes();
+      }
       final firstRepository = QuranStudyRepository(
         client: MockClient((request) async => http.Response(payload, 200)),
-        recitationStore: OfflineRecitationStore(
-          client: MockClient((request) async => http.Response('', 500)),
-          supportDirectory: () async => root,
-        ),
+        saveReciterCatalogue: saveCatalogue,
+        readReciterCatalogue: readCatalogue,
       );
       await firstRepository.getAudioEditions();
       firstRepository.close();
@@ -301,10 +306,7 @@ void main() {
         client: MockClient((request) async {
           fail('A saved reciter catalogue must be served without network.');
         }),
-        recitationStore: OfflineRecitationStore(
-          client: MockClient((request) async => http.Response('', 500)),
-          supportDirectory: () async => root,
-        ),
+        readReciterCatalogue: readCatalogue,
       );
       addTearDown(offlineRepository.close);
 
