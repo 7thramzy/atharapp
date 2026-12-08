@@ -35,7 +35,11 @@ void main() {
           expect(request.url.host, 'ar.wiktionary.org');
           expect(request.url.queryParameters['titles'], 'كتاب');
           expect(request.headers['User-Agent'], contains('Athaar/0.3'));
-          return http.Response(payload, 200);
+          return http.Response.bytes(
+            utf8.encode(payload),
+            200,
+            headers: const {'content-type': 'application/json; charset=utf-8'},
+          );
         }),
         readCache: readCache,
         writeCache: writeCache,
