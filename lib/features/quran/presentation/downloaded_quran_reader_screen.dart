@@ -1,3 +1,4 @@
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
@@ -187,6 +188,8 @@ class _DownloadedQuranReaderScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: Text(_surahName.isEmpty ? 'القراءة النصية' : _surahName),
         actions: [
           IconButton(
