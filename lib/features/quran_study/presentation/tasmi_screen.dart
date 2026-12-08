@@ -135,11 +135,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   Future<void> _startRecording() async {
     if (!_ready || _recording || _recognizing) return;
+    String? pendingPath;
+    var recorderStarted = false;
     try {
       if (!await _recorder.hasPermission()) {
         throw StateError('يجب السماح باستخدام الميكروفون لبدء التسميع.');
       }
-      final path = await createTasmiRecordingPath();
+      pendingPath = await createTasmiRecordingPath();
       if (!await _recorder.isEncoderSupported(AudioEncoder.wav)) {
         throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
       }
@@ -152,22 +154,30 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           echoCancel: false,
           noiseSuppress: false,
         ),
-        path: path,
+        path: pendingPath,
       );
+      recorderStarted = true;
       if (!mounted) {
         await _recorder.stop();
-        await _deleteRecording(path);
+        await _deleteRecording(pendingPath);
         return;
       }
       setState(() {
-        _recordingPath = path;
+        _recordingPath = pendingPath;
         _recording = true;
         _transcript = null;
         _comparison = null;
         _showTargetText = false;
         _error = null;
       });
+      pendingPath = null;
     } catch (error) {
+      if (recorderStarted) {
+        try {
+          await _recorder.stop();
+        } catch (_) {}
+      }
+      if (pendingPath != null) await _deleteRecording(pendingPath);
       if (mounted) setState(() => _error = error.toString());
     }
   }
