@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -358,7 +360,7 @@ void showAthaarMoreSheet(BuildContext context) {
                     borderRadius: BorderRadius.circular(18),
                     onTap: () {
                       Navigator.of(sheetContext).pop();
-                      context.push<void>(item.$3);
+                      unawaited(context.push<void>(item.$3));
                     },
                     child: Padding(
                       padding: const EdgeInsets.all(8),
