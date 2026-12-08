@@ -53,9 +53,22 @@ void main() {
     );
 
     final first = await store.ensureAvailable();
-    final second = await store.ensureAvailable();
+    final secondClient = _MemoryClient(bytes);
+    final secondStore = TasmiModelStore(
+      directory: root,
+      baseUrl: 'https://models.example.test/revision',
+      client: secondClient,
+      assets: [
+        TasmiModelAsset(
+          name: 'model.int8.onnx',
+          sha256: sha256.convert(bytes).toString(),
+        ),
+      ],
+    );
+    final second = await secondStore.ensureAvailable();
 
     expect(client.requests, 1);
+    expect(secondClient.requests, 0);
     expect(await first['model.int8.onnx']!.readAsBytes(), bytes);
     expect(second['model.int8.onnx']!.path, first['model.int8.onnx']!.path);
     expect(await File('${root.path}/model.int8.onnx.part').exists(), isFalse);
