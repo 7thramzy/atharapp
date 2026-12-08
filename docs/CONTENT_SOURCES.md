@@ -55,9 +55,9 @@ Do not combine the Tanzil offline dataset with Quran Foundation data unless a se
 - QuranEnc provides a live translation catalogue and individual ayah/footnote endpoints.
 - The app displays translation title, language, version, edition description, direction and publisher-provided footnotes.
 - Each translation remains a separate work with its own translator/publisher and use conditions. The catalogue endpoint is not a blanket redistribution licence.
-- No translation corpus is bundled for offline use in the current release candidate.
+- No translation corpus is bundled in the installer. When a user selects an edition, Athaar downloads its 114 surah responses once, stores the original JSON in app-private storage under the exact key/version, and reuses it offline.
 - Keep the exact publisher text and footnotes unchanged and show QuranEnc plus the edition metadata beside the text.
-- Do not cache/download a translation corpus for offline redistribution until its exact edition licence and terms authorize that use.
+- When the catalogue reports a newer version, keep the previous local edition available while downloading the new version; do not silently rewrite the publisher's content.
 
 The current runtime is online and user-initiated. For future offline translation support, complete a separate rights review for every selected edition.
 
