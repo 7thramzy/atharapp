@@ -1,6 +1,5 @@
 import 'package:athaar/core/design_system/athaar_components.dart';
-import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared application frame: secondary routes retain access to primary
 /// navigation without duplicating a navigation bar in each feature screen.
