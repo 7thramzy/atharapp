@@ -19,13 +19,11 @@ typedef QuranLexiconCacheWrite =
 class QuranLexiconStore {
   QuranLexiconStore({
     http.Client? client,
-    QuranLexiconCacheRead? readCache,
-    QuranLexiconCacheWrite? writeCache,
+    this._readCache,
+    this._writeCache,
     Future<Directory> Function()? supportDirectory,
     this.requestTimeout = const Duration(seconds: 20),
   }) : _client = client ?? http.Client(),
-       _readCache = readCache,
-       _writeCache = writeCache,
        _supportDirectory = supportDirectory ?? getApplicationSupportDirectory;
 
   final http.Client _client;
@@ -104,7 +102,7 @@ class QuranLexiconStore {
     try {
       return await task;
     } finally {
-      if (identical(_pending[key], task)) _pending.remove(key);
+      if (identical(_pending[key], task)) unawaited(_pending.remove(key));
     }
   }
 
