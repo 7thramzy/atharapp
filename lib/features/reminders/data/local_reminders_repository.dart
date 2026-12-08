@@ -503,6 +503,10 @@ class LocalRemindersRepository {
     if (index < 0) {
       throw ArgumentError.value(id, 'id', 'Unknown custom reminder id.');
     }
+    final removed = current[index];
+    // The removed reminder is absent from the updated list, so cancel its
+    // persisted OS notification slots explicitly before saving the remainder.
+    await _cancelAllSlots(removed.notificationId);
     final updated = List<LocalReminderConfig>.of(current)..removeAt(index);
     return saveReminders(updated, localeCode: localeCode);
   }
