@@ -8,6 +8,7 @@ import 'package:athaar/features/quran/data/quran_lexicon_entry.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:qcf_quran_plus/qcf_quran_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:athaar/features/quran/data/quran_reader_routes.dart';
@@ -771,9 +772,19 @@ class _LexiconLookupSheet extends StatelessWidget {
                     '${QuranLexiconEntry.licenseName} — ${QuranLexiconEntry.licenseUrl}',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
-                  SelectableText(
-                    entry.sourceUrl,
-                    style: Theme.of(context).textTheme.bodySmall,
+                  if (entry.revisionId != null)
+                    Text(
+                      'مراجعة المصدر #${entry.revisionId}'
+                      '${entry.revisionTimestamp == null ? '' : ' · ${entry.revisionTimestamp}'}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(entry.sourceUrl)),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('فتح صفحة المصدر'),
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
