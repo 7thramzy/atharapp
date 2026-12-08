@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/app/router/app_router.dart';
 import 'package:athaar/core/content/content_distribution_manifest.dart';
@@ -135,25 +137,25 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
 
-      await router.push<void>('/reminders');
+      unawaited(router.push<void>('/reminders'));
       await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
       await tester.pumpAndSettle();
 
-      await router.push<void>('/settings/backup');
+      unawaited(router.push<void>('/settings/backup'));
       await tester.pumpAndSettle();
       expect(find.byType(BackupRestoreScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
       await tester.pumpAndSettle();
 
-      await router.push<void>('/notifications');
+      unawaited(router.push<void>('/notifications'));
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
 
-      await router.push<void>('/reminders');
+      unawaited(router.push<void>('/reminders'));
       await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
@@ -163,7 +165,7 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
 
-      await router.push<void>('/about');
+      unawaited(router.push<void>('/about'));
       await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);
 
