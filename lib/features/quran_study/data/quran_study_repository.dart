@@ -17,17 +17,22 @@ class QuranStudyRepository {
     http.Client? client,
     WajizTafsirPackStore? tafsirPackStore,
     QuranEncTranslationPackStore? translationPackStore,
-    OfflineRecitationStore? recitationStore,
+    Future<void> Function(List<int> bytes)? saveReciterCatalogue,
+    Future<List<int>?> Function()? readReciterCatalogue,
   }) : _client = client ?? http.Client(),
        _tafsirPackStore = tafsirPackStore ?? WajizTafsirPackStore(),
        _translationPackStore =
            translationPackStore ?? QuranEncTranslationPackStore(),
-       _recitationStore = recitationStore ?? OfflineRecitationStore();
+       _saveReciterCatalogue = saveReciterCatalogue,
+       _readReciterCatalogue = readReciterCatalogue,
+       _recitationStore = OfflineRecitationStore();
 
   final http.Client _client;
   final WajizTafsirPackStore _tafsirPackStore;
   final QuranEncTranslationPackStore _translationPackStore;
   final OfflineRecitationStore _recitationStore;
+  final Future<void> Function(List<int> bytes)? _saveReciterCatalogue;
+  final Future<List<int>?> Function()? _readReciterCatalogue;
 
   static const _quranEncHost = 'quranenc.com';
   static const _audioHost = 'api.alquran.cloud';
@@ -174,14 +179,22 @@ class QuranStudyRepository {
       }
       bytes = response.bodyBytes;
       try {
-        await _recitationStore.saveEditionCatalogue(bytes);
+        final saveCatalogue = _saveReciterCatalogue;
+        if (saveCatalogue != null) {
+          await saveCatalogue(bytes);
+        } else {
+          await _recitationStore.saveEditionCatalogue(bytes);
+        }
       } catch (_) {
         // A cache write failure must not block the live catalogue response.
       }
     } catch (error, stackTrace) {
       List<int>? cached;
       try {
-        cached = await _recitationStore.readEditionCatalogue();
+        final readCatalogue = _readReciterCatalogue;
+        cached = readCatalogue != null
+            ? await readCatalogue()
+            : await _recitationStore.readEditionCatalogue();
       } catch (_) {
         // Preserve the original network/provider error when no cache is usable.
       }
