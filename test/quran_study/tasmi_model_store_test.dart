@@ -27,6 +27,7 @@ class _MemoryClient extends http.BaseClient {
 
 void main() {
   late Directory root;
+  final invalidDigest = List.filled(64, '0').join();
 
   setUp(() async {
     root = await Directory.systemTemp.createTemp('athaar-tasmi-model-test-');
@@ -89,8 +90,8 @@ void main() {
       directory: root,
       baseUrl: 'https://models.example.test/revision',
       client: client,
-      assets: const [
-        TasmiModelAsset(name: 'model.int8.onnx', sha256: '0' * 64),
+      assets: [
+        TasmiModelAsset(name: 'model.int8.onnx', sha256: invalidDigest),
       ],
     );
 
@@ -109,8 +110,8 @@ void main() {
       directory: root,
       baseUrl: 'https://models.example.test/revision',
       client: client,
-      assets: const [
-        TasmiModelAsset(name: 'tokens.txt', sha256: '0' * 64),
+      assets: [
+        TasmiModelAsset(name: 'tokens.txt', sha256: invalidDigest),
       ],
     );
 
