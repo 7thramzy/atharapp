@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
+import 'package:athaar/features/quran_study/data/offline_recitation_store_io.dart';
 import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -263,6 +264,51 @@ void main() {
 
       final editions = await repository.getAudioEditions();
 
+      expect(editions, hasLength(1));
+      expect(editions.single.identifier, 'ar.husary');
+      expect(editions.single.displayName, 'محمود خليل الحصري');
+    });
+
+    test('reuses the saved reciter catalogue after restart without network', () async {
+      final root = await Directory.systemTemp.createTemp(
+        'athaar-reciter-catalogue-test-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final payload = jsonEncode({
+        'code': 200,
+        'status': 'OK',
+        'data': [
+          {
+            'identifier': 'ar.husary',
+            'name': 'محمود خليل الحصري',
+            'englishName': 'Husary',
+            'format': 'audio',
+            'type': 'versebyverse',
+          },
+        ],
+      });
+      final firstRepository = QuranStudyRepository(
+        client: MockClient((request) async => http.Response(payload, 200)),
+        recitationStore: OfflineRecitationStore(
+          client: MockClient((request) async => http.Response('', 500)),
+          supportDirectory: () async => root,
+        ),
+      );
+      await firstRepository.getAudioEditions();
+      firstRepository.close();
+
+      final offlineRepository = QuranStudyRepository(
+        client: MockClient((request) async {
+          fail('A saved reciter catalogue must be served without network.');
+        }),
+        recitationStore: OfflineRecitationStore(
+          client: MockClient((request) async => http.Response('', 500)),
+          supportDirectory: () async => root,
+        ),
+      );
+      addTearDown(offlineRepository.close);
+
+      final editions = await offlineRepository.getAudioEditions();
       expect(editions, hasLength(1));
       expect(editions.single.identifier, 'ar.husary');
       expect(editions.single.displayName, 'محمود خليل الحصري');
