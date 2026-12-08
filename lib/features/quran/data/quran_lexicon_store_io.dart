@@ -109,7 +109,12 @@ class QuranLexiconStore {
   }
 
   Future<QuranLexiconEntry> _lookup(String term, String key) async {
-    final cached = await _read(key);
+    List<int>? cached;
+    try {
+      cached = await _read(key);
+    } catch (_) {
+      // Storage trouble must not prevent a live lookup.
+    }
     if (cached != null) return _decodeEntry(cached, term);
 
     try {
@@ -142,10 +147,19 @@ class QuranLexiconStore {
         );
       }
       final entry = _decodeEntry(response.bodyBytes, term);
-      await _write(key, response.bodyBytes);
+      try {
+        await _write(key, response.bodyBytes);
+      } catch (_) {
+        // A cache write failure must not discard a valid live dictionary entry.
+      }
       return entry;
     } catch (error, stackTrace) {
-      final fallback = await _read(key);
+      List<int>? fallback;
+      try {
+        fallback = await _read(key);
+      } catch (_) {
+        // Preserve the original request error if local storage is unavailable.
+      }
       if (fallback != null) return _decodeEntry(fallback, term);
       Error.throwWithStackTrace(error, stackTrace);
     }
