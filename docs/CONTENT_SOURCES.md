@@ -50,7 +50,7 @@ Do not combine the Tanzil offline dataset with Quran Foundation data unless a se
 
 ## 2. Translations of meanings
 
-**Status: APPROVED FOR LIVE DISPLAY THROUGH QURANENC API, PER-EDITION ATTRIBUTION REQUIRED.**
+**Status: APPROVED FOR LIVE DISPLAY AND SELECTED-EDITION PRIVATE OFFLINE DOWNLOAD, SUBJECT TO THE PUBLISHER'S SEVEN CONDITIONS AND EXACT EDITION METADATA.**
 
 - QuranEnc provides a live translation catalogue and individual ayah/footnote endpoints.
 - The app displays translation title, language, version, edition description, direction and publisher-provided footnotes.
