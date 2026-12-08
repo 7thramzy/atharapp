@@ -295,10 +295,15 @@ void main() {
         'draft',
       );
 
-      final allChip = find.widgetWithText(ChoiceChip, 'الكل');
-      await tester.scrollUntilVisible(allChip, 200, scrollable: listScrollable);
-      await tester.ensureVisible(allChip);
-      await tester.tap(allChip);
+      await tester.scrollUntilVisible(
+        statusFilter,
+        200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(statusFilter);
+      await tester.tap(statusFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('الكل').last);
       await tester.pumpAndSettle();
 
       // Scroll back to composer, enter title & body, and toggle preview.
