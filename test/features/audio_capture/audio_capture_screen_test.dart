@@ -30,12 +30,12 @@ void main() {
       // cannot finish. Advance the initial frame without waiting for idle.
       await tester.pump(const Duration(milliseconds: 500));
 
-      final entry = find.text('تسجيل صوتي خاص');
-      await tester.scrollUntilVisible(
-        entry,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // The refreshed home screen labels the recording shortcut as
+      // "التسميع" inside its feature grid. The Wrap builds its cards eagerly,
+      // so ensureVisible can reveal the off-screen card without guessing
+      // which nested Scrollable owns the viewport.
+      final entry = find.text('التسميع');
+      await tester.ensureVisible(entry);
       await tester.tap(entry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
