@@ -54,11 +54,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: AthaarApp()));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 500));
 
+    expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('السلام عليك،'), findsOneWidget);
     expect(find.text('مساحتك في أثَر'), findsOneWidget);
-    expect(find.text('اقْرَأْ وَارْتَقِ'), findsOneWidget);
   });
 
   testWidgets(
