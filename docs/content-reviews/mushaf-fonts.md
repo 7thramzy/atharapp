@@ -122,3 +122,25 @@ The MIT file in the package repository is a software licence. It does not, by it
 The upstream Cairo repository's OFL.txt and AUTHORS.txt were inspected. Cairo is cleared for app bundling under SIL Open Font License 1.1; the licence permits embedding and redistribution with software, prohibits selling the font by itself, and requires the copyright/licence notice to accompany copies. The exact variable TTF has not yet been acquired, pinned, hashed or added to Athaar. The content manifest therefore records Cairo as **approved but not integrated**, not blocked and not currently shipped.
 
 Upstream: https://github.com/Gue3bara/Cairo
+
+
+## 4. Bundled open-font fallback — implemented 2026-12-09
+
+Two exact Google Fonts assets are now committed in `assets/fonts/` and declared in `pubspec.yaml`:
+
+| Family | Use in Athaar | Version | Licence | Exact binary Git blob SHA-1 |
+|---|---|---:|---|---|
+| Cairo | Global interface typography | 3.130 | SIL OFL 1.1 | `25641b1c828857698457bcd9f5a102616b4e8033` |
+| Amiri | Plain-text Quran reading view | 1.002 | SIL OFL 1.1 | `14dfa0d6c80db50460d23daa306a7ac92e74676f` |
+
+The full upstream OFL notices are stored beside the binaries as `OFL-Cairo.txt` and `OFL-Amiri.txt`. Cairo is set as the app theme font; Amiri is explicitly applied to the plain-text ayah reader. Both assets are bundled, so these text surfaces do not need a network connection to render.
+
+Google Fonts metadata pins Cairo to upstream commit `73d16933c6a0f341c27a69e401da83dcb0d53114` and Amiri to `04d40ee68cc6b8cb6870eca81a8a7451165aa95a`. The package's QCF page fonts remain separate: Amiri is not a drop-in replacement for QCF's private-use glyph/page mapping. Do not describe it as a replacement for the 604-page Madinah Mushaf renderer.
+
+| Check | Result |
+|---|---|
+| Exact font binaries committed | PASS |
+| Full OFL notices committed | PASS |
+| Flutter theme and plain-text Quran fallback wired | PASS — CI pending |
+| Arabic shaping / line-wrap QA on physical Android and iOS devices | PENDING |
+| QCF package per-file redistribution rights | PENDING — not cleared by these fallback fonts |
