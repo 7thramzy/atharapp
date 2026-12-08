@@ -360,7 +360,9 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
         : (isDark ? AthaarColors.darkWarning : AthaarColors.warning);
 
     return Scaffold(
-      appBar: AppBar(title: Text(strings.screenTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),title: Text(strings.screenTitle)),
       body: AthaarPageBody(
         maxWidth: 760,
         child: _loading
