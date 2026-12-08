@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -128,7 +129,7 @@ class QuranEncTranslationPackStore {
       await task;
     } finally {
       if (identical(_editionTasks[taskKey], task)) {
-        _editionTasks.remove(taskKey);
+        unawaited(_editionTasks.remove(taskKey));
       }
     }
   }
