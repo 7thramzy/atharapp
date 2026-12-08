@@ -14,6 +14,19 @@ void main() {
       expect(SurahBasmalaHeader.shouldDisplay(9), isFalse);
     });
 
+    test('removes the exact Tanzil Uthmani basmala prefix in Ar-Rum', () {
+      const firstAyah =
+          'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ الرَّحِيمِ الٓمٓ';
+      expect(
+        SurahBasmalaHeader.displayAyahText(
+          surahNumber: 30,
+          ayahNumber: 1,
+          text: firstAyah,
+        ),
+        'الٓمٓ',
+      );
+    });
+
     test('removes a basmala prefix from the displayed first ayah', () {
       const firstAyah =
           'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ المر تِلْكَ آيَاتُ الْكِتَابِ';
