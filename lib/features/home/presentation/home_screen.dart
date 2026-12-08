@@ -245,7 +245,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
       ),
-      bottomNavigationBar: const AthaarNavigationBar(selectedIndex: 0),
     );
   }
 }
