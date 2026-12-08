@@ -37,6 +37,7 @@ class QuranEncTranslationPackStore {
 
   bool _closed = false;
   final Map<String, Future<void>> _editionTasks = {};
+  final Set<String> _readyEditions = {};
 
   void close() {
     _closed = true;
@@ -88,6 +89,7 @@ class QuranEncTranslationPackStore {
     );
     final partial = File('${file.path}.part');
     await partial.writeAsBytes(bytes, flush: true);
+    if (await file.exists()) await file.delete();
     await partial.rename(file.path);
   }
 
@@ -109,6 +111,7 @@ class QuranEncTranslationPackStore {
     final safeKey = _safePart(key, 'key');
     final safeVersion = _safePart(version, 'version');
     final taskKey = '$safeKey@$safeVersion';
+    if (_readyEditions.contains(taskKey)) return;
     final pending = _editionTasks[taskKey];
     if (pending != null) {
       await pending;
@@ -139,7 +142,7 @@ class QuranEncTranslationPackStore {
     var completed = 0;
     for (var start = 1; start <= 114; start += maxConcurrentDownloads) {
       if (_closed) throw StateError('Translation pack store is closed.');
-      final end = (start + maxConcurrentDownloads - 1).clamp(1, 114);
+      final end = (start + maxConcurrentDownloads - 1).clamp(1, 114).toInt();
       await Future.wait([
         for (var surah = start; surah <= end; surah++)
           _ensureSurah(
@@ -156,6 +159,7 @@ class QuranEncTranslationPackStore {
           }),
       ]);
     }
+    _readyEditions.add('$key@$version');
   }
 
   Future<File> _surahFile(Directory directory, int surah) async {
