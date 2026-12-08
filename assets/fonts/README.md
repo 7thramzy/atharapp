@@ -6,10 +6,9 @@ Athaar now bundles two fonts so core Arabic typography remains available without
 
 - File: `Cairo-Variable.ttf`
 - Family: Cairo, variable weight/slant
-- Version: 3.130
+- Google Fonts source commit: `73d16933c6a0f341c27a69e401da83dcb0d53114`
 - Designer: Mohamed Gaber / The Cairo Project Authors
 - Source: https://github.com/google/fonts/tree/main/ofl/cairo
-- Upstream source commit recorded by Google Fonts: `73d16933c6a0f341c27a69e401da83dcb0d53114`
 - License: SIL Open Font License 1.1; full notice: [OFL-Cairo.txt](OFL-Cairo.txt)
 - Git object SHA-1 for the exact committed binary: `25641b1c828857698457bcd9f5a102616b4e8033`
 
