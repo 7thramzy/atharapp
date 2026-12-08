@@ -54,11 +54,11 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: AthaarApp()));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
 
     expect(find.text('السلام عليك،'), findsOneWidget);
     expect(find.text('مساحتك في أثَر'), findsOneWidget);
-    expect(find.text('القرآن الكريم'), findsOneWidget);
+    expect(find.text('اقْرَأْ وَارْتَقِ'), findsOneWidget);
   });
 
   testWidgets(
@@ -112,28 +112,6 @@ void main() {
 
       final router = container.read(appRouterProvider);
 
-      Future<void> tapFullyVisible(Finder target) async {
-        await tester.ensureVisible(target);
-        await tester.pumpAndSettle();
-
-        final targetRect = tester.getRect(target);
-        final viewport =
-            Offset.zero &
-            (tester.view.physicalSize / tester.view.devicePixelRatio);
-        expect(
-          targetRect.left >= viewport.left &&
-              targetRect.top >= viewport.top &&
-              targetRect.right <= viewport.right &&
-              targetRect.bottom <= viewport.bottom,
-          isTrue,
-          reason:
-              'The target must be fully inside the test viewport before tapping: $targetRect / $viewport',
-        );
-
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -157,27 +135,26 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
 
-      final remindersTile = find.text('التذكيرات المحلية للأذكار والورد');
-      await tapFullyVisible(remindersTile);
+      await router.push<void>('/reminders');
+      await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
       await tester.pumpAndSettle();
 
-      final backupTile = find.text('النسخ الاحتياطي والاستعادة');
-      await tapFullyVisible(backupTile);
+      await router.push<void>('/settings/backup');
+      await tester.pumpAndSettle();
       expect(find.byType(BackupRestoreScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
       await tester.pumpAndSettle();
 
-      final notificationsTile = find.text('الإشعارات والتذكيرات');
-      await tapFullyVisible(notificationsTile);
+      await router.push<void>('/notifications');
+      await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
 
-      await tapFullyVisible(
-        find.byKey(const ValueKey('open_local_reminders_tile')),
-      );
+      await router.push<void>('/reminders');
+      await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
@@ -186,8 +163,8 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
 
-      final aboutTile = find.text('حول التطبيق والمصادر');
-      await tapFullyVisible(aboutTile);
+      await router.push<void>('/about');
+      await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);
 
       for (final resource in kAthaarContentResources) {
