@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
+import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 
 final quranStudyRepositoryProvider = Provider<QuranStudyRepository>((ref) {
   final repository = QuranStudyRepository();
@@ -16,14 +17,17 @@ class QuranStudyRepository {
     http.Client? client,
     WajizTafsirPackStore? tafsirPackStore,
     QuranEncTranslationPackStore? translationPackStore,
+    OfflineRecitationStore? recitationStore,
   }) : _client = client ?? http.Client(),
        _tafsirPackStore = tafsirPackStore ?? WajizTafsirPackStore(),
        _translationPackStore =
-           translationPackStore ?? QuranEncTranslationPackStore();
+           translationPackStore ?? QuranEncTranslationPackStore(),
+       _recitationStore = recitationStore ?? OfflineRecitationStore();
 
   final http.Client _client;
   final WajizTafsirPackStore _tafsirPackStore;
   final QuranEncTranslationPackStore _translationPackStore;
+  final OfflineRecitationStore _recitationStore;
 
   static const _quranEncHost = 'quranenc.com';
   static const _audioHost = 'api.alquran.cloud';
@@ -33,6 +37,7 @@ class QuranStudyRepository {
     _client.close();
     _tafsirPackStore.close();
     _translationPackStore.close();
+    _recitationStore.close();
   }
 
   Future<List<QuranTranslationEdition>> getTranslations({
@@ -149,24 +154,48 @@ class QuranStudyRepository {
   }
 
   Future<List<QuranAudioEdition>> getAudioEditions() async {
-    final response = await _client
-        .get(
-          Uri.https(_audioHost, '/v1/edition', {
-            'format': 'audio',
-            'language': 'ar',
-            'type': 'versebyverse',
-          }),
-          headers: const {'Accept': 'application/json'},
-        )
-        .timeout(_requestTimeout);
-    final decoded = _decodeMap(response, 'recitation catalogue');
-    final rows = decoded['data'];
-    if (rows is! List) {
+    List<int> bytes;
+    try {
+      final response = await _client
+          .get(
+            Uri.https(_audioHost, '/v1/edition', {
+              'format': 'audio',
+              'language': 'ar',
+              'type': 'versebyverse',
+            }),
+            headers: const {'Accept': 'application/json'},
+          )
+          .timeout(_requestTimeout);
+      final decoded = _decodeMap(response, 'recitation catalogue');
+      if (decoded['data'] is! List) {
+        throw const FormatException(
+          'AlQuran Cloud returned an invalid recitation catalogue.',
+        );
+      }
+      bytes = response.bodyBytes;
+      try {
+        await _recitationStore.saveEditionCatalogue(bytes);
+      } catch (_) {
+        // A cache write failure must not block the live catalogue response.
+      }
+    } catch (error, stackTrace) {
+      List<int>? cached;
+      try {
+        cached = await _recitationStore.readEditionCatalogue();
+      } catch (_) {
+        // Preserve the original network/provider error when no cache is usable.
+      }
+      if (cached == null) Error.throwWithStackTrace(error, stackTrace);
+      bytes = cached;
+    }
+
+    final decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map || decoded['data'] is! List) {
       throw const FormatException(
         'AlQuran Cloud returned an invalid recitation catalogue.',
       );
     }
-    return rows
+    return (decoded['data'] as List)
         .whereType<Map<dynamic, dynamic>>()
         .map(
           (row) => QuranAudioEdition.fromJson(Map<String, dynamic>.from(row)),
