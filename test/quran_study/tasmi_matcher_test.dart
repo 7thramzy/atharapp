@@ -58,5 +58,34 @@ void main() {
       expect(result.recognizedWordCount, 0);
       expect(result.words, isEmpty);
     });
+
+    test('ignores punctuation and common Uthmani marks', () {
+      expect(
+        TasmiMatcher.normalizeArabic('﴿ٱلْحَمْدُ لِلَّٰهِ﴾،'),
+        TasmiMatcher.normalizeArabic('الحمد لله'),
+      );
+    });
+
+    test('reports substitutions separately from omissions and additions', () {
+      final result = TasmiMatcher.compare(
+        expectedText: 'الحمد لله رب العالمين',
+        recognizedText: 'الحمد لله ملك العالمين',
+      );
+
+      expect(result.substitutions, 1);
+      expect(result.omissions, 0);
+      expect(result.additions, 0);
+      expect(result.words.map((word) => word.kind), contains(TasmiWordMatchKind.substituted));
+    });
+
+    test('keeps the similarity bounded for longer noisy recognition', () {
+      final result = TasmiMatcher.compare(
+        expectedText: 'قل هو الله احد',
+        recognizedText: 'قل هو الله احد ثم كلام اضافي كثير',
+      );
+
+      expect(result.similarity, inInclusiveRange(0, 1));
+      expect(result.additions, greaterThan(0));
+    });
   });
 }
