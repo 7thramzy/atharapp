@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      ATHAAR_KEYSTORE_PATH: ${{ runner.temp }}/athaar-upload.jks
+      ATHAAR_KEYSTORE_PATH: ${{ github.workspace }}/athaar-upload.jks
       ATHAAR_REQUIRE_PRODUCTION_SIGNING: "true"
       ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
       ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -28,6 +28,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
+      - name: Acquire and stage official Tanzil Uthmani v1.1 source
+        run: |
+          python3 tooling/content/quran/download_source.py
+          python3 tooling/content/quran/build_dataset.py
+          test -s build/tanzil-acquisition/tanzil-uthmani-v1.1.json
+          mkdir -p assets/content/quran
+          cp build/tanzil-acquisition/tanzil-uthmani-v1.1.json assets/content/quran/
 
       - name: Validate and import production keystore
         shell: bash
@@ -55,15 +63,12 @@ jobs:
           flutter --version
           dart --version
           flutter pub get
-          dart run build_runner build
+          dart run build_runner build --delete-conflicting-outputs
 
-      - name: Run release acceptance tests
+      - name: Run full release acceptance tests
         run: |
           flutter analyze --fatal-infos
-          flutter test test/core/database --reporter expanded --timeout 60s
-          flutter test test/app/athaar_app_test.dart --reporter expanded --timeout 60s
-          flutter test test/quran --reporter expanded --timeout 90s
-          flutter test test/quran_study --reporter expanded --timeout 90s
+          flutter test --reporter expanded --timeout 90s
 
       - name: Build signed Android App Bundle
         run: flutter build appbundle --release
@@ -85,7 +90,7 @@ jobs:
           "$APKSIGNER" verify --verbose --print-certs "$APK"
           jarsigner -verify -verbose -certs "$AAB"
           "$AAPT" dump permissions "$APK" | grep -F "android.permission.INTERNET"
-          sha256sum "$APK" "$AAB"
+          sha256sum "$APK" "$AAB" | tee build/app/outputs/SHA256SUMS
 
       - name: Upload signed release files
         uses: actions/upload-artifact@v4
@@ -94,6 +99,7 @@ jobs:
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
 

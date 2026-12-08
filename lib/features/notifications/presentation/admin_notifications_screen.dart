@@ -67,8 +67,9 @@ class FirebaseAdminNotificationsGateway implements AdminNotificationsGateway {
   Future<AdminSessionState> _fetchRoles(User user) async {
     final token = await user.getIdTokenResult(true);
     final claims = token.claims;
-    final roles = claims?['roles'];
-    final isAdmin = roles is List && roles.contains('admin');
+    // Individual-device targeting is intentionally disabled. Campaigns only
+    // address the shared opt-in FCM topic, without a user/device directory.
+    const isAdmin = false;
     return AdminSessionState(
       uid: user.uid,
       canManage: canManageNotificationUi(claims),
@@ -679,6 +680,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     'scheduled' => 'مجدول',
     'queued' => 'قيد الانتظار',
     'sending' => 'جارٍ الإرسال',
+    'delivery_unknown' => 'نتيجة الإرسال غير مؤكدة',
     'completed' => 'اكتمل قبول الإرسال',
     'completed_with_errors' => 'اكتمل مع أخطاء',
     'failed' => 'فشل',
@@ -688,7 +690,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Color _statusColor(String? value, {required bool dark}) => switch (value) {
     'completed' => dark ? AthaarColors.darkSuccess : AthaarColors.success,
-    'completed_with_errors' =>
+    'completed_with_errors' || 'delivery_unknown' =>
       dark ? AthaarColors.darkWarning : AthaarColors.warning,
     'failed' => dark ? const Color(0xFFFF8A80) : AthaarColors.error,
     'scheduled' ||
@@ -711,6 +713,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
       title: const Text('إدارة إشعارات أثَر'),
       actions: [
         if (_authorized)
@@ -830,6 +834,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
         'done' =>
           st == 'completed' ||
               st == 'completed_with_errors' ||
+              st == 'delivery_unknown' ||
               st == 'failed' ||
               st == 'cancelled',
         _ => true,
@@ -837,6 +842,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
     }).toList();
 
     return ListView(
+      key: const ValueKey('admin_notifications_list'),
       padding: const EdgeInsets.all(16),
       children: [
         AthaarSectionCard(
@@ -1055,23 +1061,34 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             ),
           ],
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final entry in const <({String id, String label})>[
-              (id: 'all', label: 'الكل'),
-              (id: 'draft', label: 'مسودة'),
-              (id: 'scheduled', label: 'مجدول'),
-              (id: 'queued', label: 'قيد الانتظار'),
-              (id: 'done', label: 'مكتمل/منتهٍ'),
-            ])
-              ChoiceChip(
-                label: Text(entry.label),
-                selected: _statusFilter == entry.id,
-                onSelected: (_) => setState(() => _statusFilter = entry.id),
-              ),
-          ],
+        DropdownButtonFormField<String>(
+          initialValue: _statusFilter,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'تصفية حسب حالة الإرسال',
+            prefixIcon: Icon(Icons.filter_list_rounded),
+            border: OutlineInputBorder(),
+          ),
+          items:
+              const <({String id, String label})>[
+                    (id: 'all', label: 'الكل'),
+                    (id: 'draft', label: 'مسودة'),
+                    (id: 'scheduled', label: 'مجدول'),
+                    (id: 'queued', label: 'قيد الانتظار'),
+                    (id: 'done', label: 'مكتمل/منتهٍ'),
+                  ]
+                  .map(
+                    (entry) => DropdownMenuItem<String>(
+                      value: entry.id,
+                      child: Text(entry.label),
+                    ),
+                  )
+                  .toList(),
+          onChanged: (value) {
+            if (value != null) {
+              setState(() => _statusFilter = value);
+            }
+          },
         ),
         const SizedBox(height: 10),
         if (filteredCampaigns.isEmpty)
@@ -1120,6 +1137,17 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
                       item['body'].toString(),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if ((item['resultNote']?.toString() ?? '').isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      item['resultNote'].toString(),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: status == 'delivery_unknown'
+                            ? statusColor
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 6),

@@ -23,6 +23,10 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
   List<Map<String, Object?>> _surahs = [];
   Map<String, Object?>? _sourceManifest;
   bool _loading = true;
+  bool _searchStarted = false;
+  bool _searchLoading = false;
+  bool _searchError = false;
+  int _searchRequestId = 0;
   String? _error;
 
   @override
@@ -52,7 +56,11 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = e.toString();
+          _error = _t(
+            context,
+            'تعذر تحميل بيانات القرآن. تحقق من توفر المحتوى ثم حاول مرة أخرى.',
+            'Could not load Quran data. Check that content is available and try again.',
+          );
           _loading = false;
         });
       }
@@ -88,23 +96,43 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     );
   }
 
-  Future<void> _openDownloadedText() async {
-    final position = await ref
-        .read(athaarFeatureStoreProvider)
-        .getReadingPosition();
-    if (!mounted) return;
-    await context.push<void>(
-      QuranReaderRoutes.downloadedText(
-        surahNumber: position?.surahNumber ?? 1,
-        ayahNumber: position?.ayahNumber ?? 1,
-      ),
-    );
-  }
-
   Future<void> _find(String value) async {
-    final rows = await ref.read(athaarFeatureStoreProvider).searchAyahs(value);
-    if (mounted) {
-      setState(() => _results = rows);
+    final query = value.trim();
+    final requestId = ++_searchRequestId;
+    if (query.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _results = [];
+          _searchStarted = false;
+          _searchLoading = false;
+          _searchError = false;
+        });
+      }
+      return;
+    }
+    setState(() {
+      _searchStarted = true;
+      _searchLoading = true;
+      _searchError = false;
+    });
+    try {
+      final rows = await ref
+          .read(athaarFeatureStoreProvider)
+          .searchAyahs(query);
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _results = rows;
+          _searchLoading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted && requestId == _searchRequestId) {
+        setState(() {
+          _results = [];
+          _searchLoading = false;
+          _searchError = true;
+        });
+      }
     }
   }
 
@@ -113,6 +141,8 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
     final store = ref.read(athaarFeatureStoreProvider);
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: Text(_t(context, 'القرآن الكريم', 'The Quran')),
         actions: [
           IconButton(
@@ -129,81 +159,56 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-          ? Center(child: Text(_error!))
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(_error!, textAlign: TextAlign.center),
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () {
+                        setState(() {
+                          _loading = true;
+                          _error = null;
+                        });
+                        unawaited(_load());
+                      },
+                      icon: const Icon(Icons.refresh),
+                      label: Text(_t(context, 'إعادة المحاولة', 'Try again')),
+                    ),
+                  ],
+                ),
+              ),
+            )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF087C83), Color(0xFF004D5C)],
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment<String>(
+                      value: 'mushaf',
+                      icon: Icon(Icons.menu_book_rounded),
+                      label: Text('صفحات المصحف'),
                     ),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(20),
-                    onTap: () => context.push<void>('/quran/mushaf'),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 66,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .12),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: const Icon(
-                            Icons.menu_book_rounded,
-                            color: Color(0xFFE1C78E),
-                            size: 42,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'فتح المصحف المعتمد — حفص عن عاصم',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 17,
-                                ),
-                              ),
-                              SizedBox(height: 7),
-                              Text(
-                                'المصحف المرجعي في أثَر · 604 صفحات · تجويد وتظليل',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.chevron_left_rounded,
-                          color: Colors.white,
-                        ),
-                      ],
+                    ButtonSegment<String>(
+                      value: 'text',
+                      icon: Icon(Icons.format_list_bulleted_rounded),
+                      label: Text('قائمة الآيات'),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.article_outlined),
-                    title: const Text('قراءة النص المحلي — وضع مساعد'),
-                    subtitle: Text(
-                      'Tanzil Uthmani 1.1 · استئناف آخر موضع محفوظ',
-                    ),
-                    trailing: const Icon(Icons.chevron_left_rounded),
-                    onTap: _openDownloadedText,
-                  ),
+                  ],
+                  selected: const {'text'},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selection) async {
+                    if (!selection.contains('mushaf')) return;
+                    await store.db.saveMetadata(
+                      key: 'quran_display_mode',
+                      value: 'mushaf',
+                    );
+                    if (!context.mounted) return;
+                    await context.push<void>('/quran/mushaf');
+                  },
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -211,6 +216,16 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                   onChanged: _find,
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: _t(context, 'مسح البحث', 'Clear search'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () async {
+                              _search.clear();
+                              await _find('');
+                            },
+                          ),
                     hintText: _t(
                       context,
                       'ابحث في الآيات بعد استيراد النص',
@@ -219,6 +234,32 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                     border: const OutlineInputBorder(),
                   ),
                 ),
+                const SizedBox(height: 8),
+                if (_searchLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(12),
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                if (_searchStarted && !_searchLoading && _results.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 18),
+                    child: Text(
+                      _searchError
+                          ? _t(
+                              context,
+                              'تعذر تنفيذ البحث. تحقق من المحتوى ثم حاول مرة أخرى.',
+                              'Search failed. Check the content and try again.',
+                            )
+                          : _t(
+                              context,
+                              'لا توجد نتائج لهذا البحث.',
+                              'No results found.',
+                            ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 if (_sourceManifest != null)
                   Card(
@@ -271,7 +312,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                       ),
                     ),
                   ),
-                if (_surahs.isNotEmpty && _results.isEmpty)
+                if (_surahs.isNotEmpty && !_searchStarted)
                   ..._surahs.map(
                     (s) => Card(
                       child: ListTile(
@@ -417,7 +458,11 @@ class _AdhkarScreenState extends ConsumerState<AdhkarScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_t(context, 'الأذكار', 'Adhkar'))),
+    appBar: AppBar(
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
+      title: Text(_t(context, 'الأذكار', 'Adhkar')),
+    ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _add,
       icon: const Icon(Icons.add),
@@ -533,7 +578,11 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = error.toString();
+        _error = _t(
+          context,
+          'تعذر تحميل بيانات الحفظ. حاول إعادة المحاولة.',
+          'Could not load memorization data. Please try again.',
+        );
       });
     }
   }
@@ -591,6 +640,8 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
         (_summary['stable'] ?? 0);
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: Text(_t(context, 'الحفظ والمراجعة', 'Memorization')),
       ),
       body: _loading
@@ -731,6 +782,25 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
+                  onPressed: _surahs.isEmpty
+                      ? null
+                      : () => context.push<void>(
+                          QuranReaderRoutes.downloadedText(
+                            surahNumber: _selectedSurah,
+                            ayahNumber: _startAyah,
+                          ),
+                        ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    _t(
+                      context,
+                      'ابدأ ممارسة الآيات المحددة',
+                      'Practice selected ayahs',
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                FilledButton.icon(
                   onPressed: _saving || _surahs.isEmpty ? null : _saveSession,
                   icon: _saving
                       ? const SizedBox(
@@ -818,6 +888,8 @@ class PersonalImpactScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
       title: Text(_t(context, 'أثري الشخصي', 'My personal impact')),
     ),
     body: FutureBuilder<Map<String, int>>(

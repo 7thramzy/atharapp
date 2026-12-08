@@ -155,3 +155,19 @@ No real financial transaction before legal operating status, payment-provider el
 - Features that cannot pass rights, safety, privacy, or technical validation remain blocked and must use an approved alternative; they must not be represented as complete.
 - Donations remain excluded under D-014 until all legal and financial gates pass. Public communities/family features require a separate safeguarding, moderation, authentication, and privacy decision.
 - Release requires passing the acceptance matrix, physical-device QA where applicable, exact-head CI, production signing, and explicit project-owner authorization.
+
+## D-019 — Local-only user data and simultaneous Android/iOS launch
+
+**Status: ACCEPTED — 2026-12-04; supersedes any earlier proposal for accounts or cloud sync in the first release**
+
+- The first public release targets Android and iOS together. Neither platform is a follow-on release.
+- Athaar does not provide user accounts, anonymous Firebase identities, sign-in, cloud profiles, remote user-data storage, or cross-device synchronization for ordinary users in the first release. Separately provisioned administrators may sign in to the protected campaign console.
+- Drift + SQLite is the sole source of truth for user-owned data: bookmarks, notes, reading position, adhkar counters, memorization progress, settings, local reminders, and achievements.
+- User data remains on the device. Backup/export and restore are user-initiated local file operations; no automatic cloud backup is permitted.
+- Core reading, adhkar, saved progress, reminders, and sharing must work after a fresh install with the device offline. No network request may block startup or a core local workflow.
+- Optional online reference downloads may remain only when explicitly requested by the user, with a clear source disclosure, local caching, and a fully usable offline state after download. No background collection or upload of user activity is allowed.
+- Remote push is permitted only as an optional, separate broadcast transport: opted-in installations subscribe to one FCM topic without Firebase Auth identities, anonymous accounts, Firestore user profiles, or server-side recipient lists. Admin campaigns are stored separately and sent to that topic. FCM technical tokens/topic membership are not Athaar user accounts or personal-data sync. Local reminders continue to use OS notification scheduling.
+- The app must not silently fall back to a cloud account, sync queue, analytics identifier, or remote backup. Tests must assert that core workflows make no network calls.
+- Android and iOS each require exact-head CI builds, signing readiness, clean-install/upgrade checks, and physical-device acceptance before either store submission. A successful simulator build is not a substitute for device QA.
+
+**Compatibility note:** Existing installations may contain legacy notification preferences or cached remote content. Migration must preserve local Drift data, disable remote registrations without requiring sign-in, and avoid deleting user-owned records.

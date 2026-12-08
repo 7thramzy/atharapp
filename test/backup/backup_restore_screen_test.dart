@@ -69,7 +69,14 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const ValueKey('restore_backup_button')));
+      final restoreButton = find.byKey(const ValueKey('restore_backup_button'));
+      await tester.ensureVisible(restoreButton);
+      await tester.pumpAndSettle();
+      await tester.tap(restoreButton);
+      await tester.pumpAndSettle();
+      // The status card is the first item in the lazy list; return to the top
+      // before asserting it after interacting with the lower restore section.
+      await tester.drag(find.byType(ListView).first, const Offset(0, 1200));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('backup_status_card')), findsOneWidget);
       expect(
@@ -82,8 +89,10 @@ void main() {
       expect(find.byKey(const ValueKey('copy_backup_button')), findsOneWidget);
       expect(find.byKey(const ValueKey('share_backup_button')), findsOneWidget);
 
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.byKey(const ValueKey('wipe_data_button')),
+        260,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(find.byKey(const ValueKey('wipe_data_button')));
       await tester.pumpAndSettle();

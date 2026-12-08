@@ -172,6 +172,8 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: const Text('الأذكار والأوراد'),
         actions: [
           IconButton(
@@ -247,28 +249,34 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('الكل'),
-                      selected: _selectedCategory == 'all',
-                      onSelected: (_) =>
-                          setState(() => _selectedCategory = 'all'),
+                DropdownButtonFormField<String>(
+                  initialValue: _selectedCategory,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'اختر قسم الأذكار',
+                    prefixIcon: Icon(Icons.category_outlined),
+                    border: OutlineInputBorder(),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String>(
+                      value: 'all',
+                      child: Text('كل الأذكار'),
                     ),
                     ..._categories.map((category) {
                       final id = category['id'] as String;
-                      return ChoiceChip(
-                        label: Text(category['name'] as String),
-                        selected: _selectedCategory == id,
-                        onSelected: (_) => setState(() {
-                          _selectedCategory = id;
-                          _favoritesOnly = false;
-                        }),
+                      return DropdownMenuItem<String>(
+                        value: id,
+                        child: Text(category['name'] as String),
                       );
                     }),
                   ],
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      _selectedCategory = value;
+                      if (value != 'all') _favoritesOnly = false;
+                    });
+                  },
                 ),
                 const SizedBox(height: 12),
                 if (_favoritesOnly)

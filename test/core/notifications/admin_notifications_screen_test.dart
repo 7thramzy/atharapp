@@ -189,7 +189,7 @@ void main() {
         ..session = const AdminSessionState(
           uid: 'admin-1',
           canManage: true,
-          isAdmin: true,
+          isAdmin: false,
         )
         ..campaigns.addAll([
           {
@@ -245,15 +245,20 @@ void main() {
       );
       expect(find.textContaining('ADMIN_DAILY_LIMIT_EXCEEDED'), findsOneWidget);
 
-      // Verify status filter chips hide non-matching campaigns and reset cleanly.
-      final draftChip = find.widgetWithText(ChoiceChip, 'مسودة');
+      // Verify the compact status dropdown hides non-matching campaigns.
+      final statusFilter = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'تصفية حسب حالة الإرسال',
+      );
       await tester.scrollUntilVisible(
-        draftChip,
+        statusFilter,
         -200,
         scrollable: listScrollable,
       );
-      await tester.ensureVisible(draftChip);
-      await tester.tap(draftChip);
+      await tester.ensureVisible(statusFilter);
+      await tester.tap(statusFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('مسودة').last);
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('campaign_card_camp-existing-completed')),
@@ -290,10 +295,15 @@ void main() {
         'draft',
       );
 
-      final allChip = find.widgetWithText(ChoiceChip, 'الكل');
-      await tester.scrollUntilVisible(allChip, 200, scrollable: listScrollable);
-      await tester.ensureVisible(allChip);
-      await tester.tap(allChip);
+      await tester.scrollUntilVisible(
+        statusFilter,
+        200,
+        scrollable: listScrollable,
+      );
+      await tester.ensureVisible(statusFilter);
+      await tester.tap(statusFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('الكل').last);
       await tester.pumpAndSettle();
 
       // Scroll back to composer, enter title & body, and toggle preview.
@@ -442,6 +452,69 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الحملة'));
       await tester.pumpAndSettle();
       expect(gateway.campaigns.first['status'], 'cancelled');
+    },
+  );
+  testWidgets(
+    'shows uncertain FCM outcomes in completed filter with manual review note',
+    (tester) async {
+      final gateway = _FakeAdminGateway()
+        ..session = const AdminSessionState(
+          uid: 'manager-1',
+          canManage: true,
+          isAdmin: false,
+        )
+        ..campaigns.add({
+          'id': 'camp-uncertain',
+          'title': 'إعلان تجريبي',
+          'body': 'نص الإعلان',
+          'status': 'delivery_unknown',
+          'targetCount': 0,
+          'acceptedByFcm': 0,
+          'failedAtFcm': 0,
+          'errorCode': 'FCM_TIMEOUT',
+          'resultNote':
+              'تعذر تأكيد نتيجة الإرسال. يلزم تحقق إداري قبل إعادة الإرسال.',
+        });
+
+      await tester.pumpWidget(wrap(gateway));
+      await tester.pumpAndSettle();
+
+      final campaignCard = find.byKey(
+        const ValueKey('campaign_card_camp-uncertain'),
+      );
+      final adminScrollable = find
+          .descendant(
+            of: find.byKey(const ValueKey('admin_notifications_list')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        campaignCard,
+        240,
+        scrollable: adminScrollable,
+      );
+      await tester.ensureVisible(campaignCard);
+      await tester.pumpAndSettle();
+
+      expect(find.text('نتيجة الإرسال غير مؤكدة'), findsOneWidget);
+      expect(
+        find.textContaining('يلزم تحقق إداري قبل إعادة الإرسال'),
+        findsOneWidget,
+      );
+
+      final completedFilter = find.widgetWithText(
+        DropdownButtonFormField<String>,
+        'تصفية حسب حالة الإرسال',
+      );
+      await tester.ensureVisible(completedFilter);
+      await tester.tap(completedFilter);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('مكتمل/منتهٍ').last);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(campaignCard);
+      await tester.pumpAndSettle();
+      expect(campaignCard, findsOneWidget);
     },
   );
 }

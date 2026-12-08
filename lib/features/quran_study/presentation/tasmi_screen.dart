@@ -304,6 +304,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     if (_loadingAyahs) {
       return Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: const AthaarBackButton(),
           title: Text(
             _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
           ),
@@ -314,6 +316,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     final count = _ayahs.length;
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: Text(
           _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
         ),

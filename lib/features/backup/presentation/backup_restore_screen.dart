@@ -261,6 +261,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: const AthaarBackButton(),
           title: Text(
             _t('النسخ الاحتياطي والاستعادة', 'Backup & Restore'),
             style: const TextStyle(fontWeight: FontWeight.w900),

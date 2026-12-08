@@ -1364,6 +1364,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       length: 3,
       child: Scaffold(
         appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leading: const AthaarBackButton(),
           title: Text(_studyText(context, 'دراسة الآية', 'Study this ayah')),
           actions: [
             IconButton(

@@ -1,37 +1,40 @@
-# Athaar notification administration operations
+# Athaar — administrator push notifications
 
-## In-app administration
+## Delivery model
 
-Open Settings → إدارة إشعارات أثَر on Android or iOS. Administrators sign in using an account provisioned by a trusted operator. The app does not provide public admin registration.
+Athaar keeps all personal reading, memorization, adhkar, notes, and progress data in Drift/SQLite on the user's device. Ordinary users do not create accounts and are never signed in anonymously.
 
-The panel supports:
-- Immediate broadcast to all installations that opted in.
-- Immediate notification to one Firebase Auth UID.
-- Campaign history for the latest 50 sends, including queue status, target count, FCM-accepted count and FCM failures.
+Live administrator broadcasts are restored through Firebase Cloud Messaging (FCM) topic delivery:
+- Users explicitly enable or disable administrator announcements in Notifications & Reminders settings.
+- Opted-in Android/iOS installations subscribe to the shared `athaar_admin_broadcasts` FCM topic.
+- No end-user Firebase Auth identity, Firestore profile, recipient directory, or per-device token record is created by Athaar.
+- Admins authenticate separately with provisioned Firebase Email/Password accounts and server-assigned custom claims.
+- The admin console creates campaigns in Firestore; a GitHub Actions worker sends queued or scheduled campaigns to the FCM topic.
+- FCM acceptance is not proof that every device received or read the notification. Devices offline at send time may not display it.
 
-## Roles and authorization
+## Admin workflow
 
-- `admin`: create campaigns, read history, and target a specific Firebase Auth UID or all opted-in devices.
-- `notification_manager`: create all-opted-in broadcasts and read history; the server rejects individual-user targeting for this role.
-- All privileged calls verify Firebase Auth custom claims on the server.
-- Firestore client access to notification collections is denied by security rules.
-- Roles are assigned only by a trusted operator using the Admin SDK script described in `firebase-cloud-messaging-setup.md`.
+1. Provision a dedicated Firebase Auth account for each administrator; do not expose public registration.
+2. Assign the `admin` or `notification_manager` custom claim from a trusted operator environment using `functions/scripts/set-admin-claims.mjs`.
+3. Open Settings → إدارة إشعارات أثَر and sign in with the provisioned admin account.
+4. Create, preview, save, schedule, publish, cancel, and review campaigns.
+5. The worker polls every five minutes and processes up to five campaigns per run. Scheduling is best-effort and can be delayed.
 
-## Delivery and audit
+The current first-release UI sends broadcasts to all opted-in installations only. It does not offer individual-user targeting because Athaar does not maintain user identities or a recipient list.
 
-The server stores each campaign with its creator UID, audience, timestamp, status, target count, FCM result counts and bounded error information. FCM-accepted is not a device-delivery confirmation. Device tokens are stored server-side under a SHA-256 document identifier and are never returned to the app.
+## User controls and local reminders
 
-Opt-out marks all registered devices for that UID disabled. Re-enabling registers the current FCM token again. Invalid registration tokens are removed after FCM reports them as invalid.
+- Push announcements are optional and can be disabled at any time from notification settings.
+- Local adhkar/wird reminders remain independently scheduled on-device and work without internet.
+- Denying push permission must not block reading or other core features.
+- Push delivery requires internet and the Firebase/APNs platform configuration. It is not available while a device is offline.
+- FCM handles technical delivery tokens and topic membership. Athaar does not use them as an app account or link them to personal reading activity.
 
-## Operational safeguards
+## Security and operations
 
-- Do not send confidential personal data in notification text.
-- Preview Arabic title and body before sending.
-- Avoid sending duplicate or unnecessary announcements.
-- Firestore rules enforce title/body length and administrator roles. The worker enforces the daily campaign limit and 10,000-device ceiling.
-- Keep Firebase project access restricted, enable MFA for console users, and monitor billing alerts.
-- Never commit Firebase Admin SDK keys, APNs keys, or other server-side secrets.
-
-## Not included yet
-
-No scheduled campaigns, audience segments beyond all-opted-in and one UID, cancellation UI, per-device delivery/read receipts, in-app role assignment, or full analytics dashboard. FCM accepted/failed counts are the strongest delivery result represented in this release slice.
+- Firestore rules allow campaign reads/writes only to accounts with server-assigned admin roles.
+- No Firebase Admin SDK private key, FCM server key, or APNs private key is shipped in Flutter or committed to the repository.
+- GitHub Actions authenticates to Google Cloud through Workload Identity Federation using short-lived credentials.
+- The worker accepts only the `all_opted_in` audience and sends to the fixed FCM topic.
+- Keep notification text free of personal or sensitive user data.
+- Test opt-in/out, foreground display, background/terminated delivery, Android 13+ permission handling, and iOS APNs on physical devices.

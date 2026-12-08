@@ -8,67 +8,19 @@ service cloud.firestore {
       return signedIn() && request.auth.token.roles is list &&
         role in request.auth.token.roles;
     }
-    function isAdmin() {
-      return hasRole('admin');
-    }
-    function isNotificationManager() {
-      return hasRole('notification_manager');
-    }
     function canManageNotifications() {
-      return isAdmin() || isNotificationManager();
+      return hasRole('admin') || hasRole('notification_manager');
     }
     function isValidAudience(audience) {
-      return audience is map
-        && (
-          (audience.type == 'all_opted_in')
-          || (isAdmin()
-            && audience.type == 'user'
-            && audience.uid is string
-            && audience.uid.size() > 0
-            && audience.uid.size() <= 128)
-        );
+      return audience is map && audience.type == 'all_opted_in';
     }
     function isValidSchedule(data) {
-      return (data.status != 'scheduled'
-          && (!('scheduledFor' in data) || data.scheduledFor == null))
-        || (data.status == 'scheduled'
-          && 'scheduledFor' in data
-          && data.scheduledFor is timestamp
-          && data.scheduledFor > request.time);
-    }
-
-    match /pushPreferences/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow create, update: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['enabled', 'updatedAt'])
-        && request.resource.data.enabled is bool
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if signedIn() && request.auth.uid == uid;
-    }
-
-    match /pushDevices/{deviceId} {
-      allow read: if signedIn() && resource.data.userUid == request.auth.uid;
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
-        && request.resource.data.userUid == request.auth.uid
-        && request.resource.data.token is string
-        && request.resource.data.token.size() >= 20
-        && request.resource.data.token.size() <= 4096
-        && request.resource.data.enabled is bool
-        && request.resource.data.platform in ['android', 'iOS', 'unknown']
-        && request.resource.data.updatedAt == request.time;
-      allow update: if signedIn()
-        && resource.data.userUid == request.auth.uid
-        && request.resource.data.userUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['token', 'userUid', 'enabled', 'platform', 'updatedAt'])
-        && request.resource.data.token is string
-        && request.resource.data.token.size() >= 20
-        && request.resource.data.token.size() <= 4096
-        && request.resource.data.enabled is bool
-        && request.resource.data.platform in ['android', 'iOS', 'unknown']
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if signedIn() && resource.data.userUid == request.auth.uid;
+      return (data.status != 'scheduled' &&
+          (!('scheduledFor' in data) || data.scheduledFor == null))
+        || (data.status == 'scheduled' &&
+          'scheduledFor' in data &&
+          data.scheduledFor is timestamp &&
+          data.scheduledFor > request.time);
     }
 
     match /notificationCampaigns/{campaignId} {
@@ -115,15 +67,6 @@ service cloud.firestore {
             && isValidSchedule(request.resource.data))
         );
       allow delete: if false;
-    }
-
-    match /notificationRecipients/{uid} {
-      allow read: if canManageNotifications();
-      allow write: if false;
-    }
-
-    match /notificationAdminThrottle/{uid} {
-      allow read, write: if false;
     }
 
     match /{document=**} {

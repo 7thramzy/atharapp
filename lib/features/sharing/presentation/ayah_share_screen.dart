@@ -161,7 +161,11 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('مشاركة آية')),
+    appBar: AppBar(
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
+      title: const Text('مشاركة آية'),
+    ),
     body: _loading
         ? const Center(child: CircularProgressIndicator())
         : _ayah == null

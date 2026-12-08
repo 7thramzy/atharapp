@@ -1,17 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:http/http.dart' as http;
-
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/core/database/app_database.dart';
-import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/firebase/athaar_firebase.dart';
+import 'package:athaar/core/notifications/athaar_push_notifications.dart';
+import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/theme_mode_controller.dart';
 import 'package:athaar/core/localization/locale_controller.dart';
-import 'package:athaar/core/notifications/athaar_notifications.dart';
-import 'package:athaar/core/notifications/athaar_push_notifications.dart';
 import 'package:athaar/features/reminders/data/local_reminders_repository.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/foundation.dart';
@@ -23,6 +20,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Optional administrator broadcasts: initialize Firebase/FCM on mobile,
+  // without requesting permission or creating an account for ordinary users.
+  // The shared-topic subscription remains controlled by the user's local opt-in.
+  if (!kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS)) {
+    try {
+      if (await AthaarFirebase.initialize()) {
+        await AthaarPushNotifications.initialize();
+      }
+    } catch (error) {
+      debugPrint('Administrator push initialization skipped: $error');
+    }
+  }
 
   // Android/iOS background playback uses one app-scoped just_audio player.
   // Desktop and Web retain their existing foreground playback implementation.
@@ -44,8 +56,6 @@ Future<void> main() async {
   await database.initializeDefaults();
   await _ensureBundledQuran(database);
   await _ensureBundledAdhkar(database);
-  await AthaarFirebase.initialize();
-  await AthaarPushNotifications.initialize();
   final storedSettings = await database.getLocalSettings();
 
   final initialLocale = Locale(storedSettings?.locale ?? 'ar');
@@ -72,14 +82,33 @@ Future<void> main() async {
     ),
   );
 
-  // Ask only after the first real app frame is on screen, reschedule any
-  // persisted offline reminders, and sync optional remote OpenDua catalogue
-  // in the background without blocking startup.
+  // Restore local reminders after the first frame. Push reception uses only
+  // an opt-in FCM topic; user accounts and activity uploads remain disabled.
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(_requestNotificationsOnFirstLaunch(database));
     unawaited(_rescheduleLocalReminders(database, initialLocale.languageCode));
-    unawaited(_syncOpenDuaCatalogue(database));
+    unawaited(_syncAdminBroadcastPreference(database));
   });
+}
+
+Future<void> _syncAdminBroadcastPreference(AppDatabase database) async {
+  try {
+    final raw = await database.readMetadata('notifications.preferences.v1');
+    var enabled = false;
+    if (raw != null && raw.isNotEmpty) {
+      final decoded = jsonDecode(raw);
+      enabled = decoded is Map && decoded['adminBroadcastsEnabled'] == true;
+    }
+
+    // Reconcile a saved opt-in/opt-out after every launch. This is best-effort
+    // and never blocks offline reading or the first frame.
+    if (enabled) {
+      await AthaarPushNotifications.registerIfPermissionGranted();
+    } else {
+      await AthaarPushNotifications.setBroadcastEnabledDetailed(false);
+    }
+  } catch (error) {
+    debugPrint('Administrator broadcast preference sync skipped: $error');
+  }
 }
 
 Future<void> _rescheduleLocalReminders(
@@ -123,92 +152,4 @@ Future<void> _ensureBundledAdhkar(AppDatabase database) async {
   final sourceJson = await rootBundle.loadString(assetPath);
   final store = AthaarFeatureStore(database);
   await store.importBundledAdhkar(sourceJson);
-}
-
-Future<void> _syncOpenDuaCatalogue(AppDatabase database) async {
-  const version = '0.0.4-r2';
-  if (await database.readMetadata('opendua_version') == version) return;
-
-  // First online launch downloads the complete, version-pinned catalogue.
-  // Drift keeps it locally so the library remains available offline afterward.
-  try {
-    final response = await http
-        .get(Uri.parse('https://opendua.org/v0.0.4/catalogue.json'))
-        .timeout(const Duration(seconds: 8));
-    if (response.statusCode != 200) {
-      throw FormatException('OpenDua returned HTTP ${response.statusCode}.');
-    }
-    final decoded =
-        jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-    final store = AthaarFeatureStore(database);
-    await store.importOpenDuaCatalogue(decoded);
-    await database.saveMetadata(key: 'opendua_version', value: version);
-  } catch (error) {
-    // Keep startup available offline; retry the import on the next launch.
-    debugPrint(
-      'OpenDua import deferred until an internet connection is available: $error',
-    );
-  }
-}
-
-/// Ask once after the first frame. Later launches restore the registration
-/// silently, without showing another OS permission dialog.
-Future<void> _requestNotificationsOnFirstLaunch(AppDatabase database) =>
-    handleFirstLaunchNotificationPermission(database);
-
-@visibleForTesting
-Future<void> handleFirstLaunchNotificationPermission(
-  AppDatabase database, {
-  bool? pushReady,
-  Future<bool> Function()? requestPushPermission,
-  Future<bool> Function()? hasPushPermission,
-  Future<bool> Function()? registerPushIfGranted,
-  Future<bool> Function()? requestLocalPermission,
-}) async {
-  const handledKey = 'notifications.startupPermissionHandled.v1';
-  const prefsKey = 'notifications.preferences.v1';
-  final isPushReady = pushReady ?? AthaarPushNotifications.isReady;
-
-  Map<String, dynamic> preferences = <String, dynamic>{};
-  try {
-    final raw = await database.readMetadata(prefsKey);
-    if (raw != null && raw.isNotEmpty) {
-      final decoded = jsonDecode(raw);
-      if (decoded is Map) {
-        preferences = Map<String, dynamic>.from(decoded);
-      }
-    }
-  } catch (_) {
-    // Ignore corrupted local preference JSON and continue safely.
-  }
-
-  final handled = await database.readMetadata(handledKey) == 'true';
-  if (handled) {
-    if (isPushReady && preferences['adminBroadcastsEnabled'] == true) {
-      await (registerPushIfGranted ??
-          AthaarPushNotifications.registerIfPermissionGranted)();
-    }
-    return;
-  }
-
-  bool permissionGranted;
-  if (isPushReady) {
-    final registered =
-        await (requestPushPermission ??
-            AthaarPushNotifications.requestPermissionAndEnableBroadcast)();
-    permissionGranted =
-        registered ||
-        await (hasPushPermission ??
-            AthaarPushNotifications.hasNotificationPermission)();
-  } else {
-    // Offline / unconfigured Firebase fallback: request local notification
-    // permission once so the prompt never repeats on future launches.
-    permissionGranted =
-        await (requestLocalPermission ??
-            AthaarNotifications.requestPermission)();
-  }
-
-  preferences['adminBroadcastsEnabled'] = permissionGranted;
-  await database.saveMetadata(key: prefsKey, value: jsonEncode(preferences));
-  await database.saveMetadata(key: handledKey, value: 'true');
 }

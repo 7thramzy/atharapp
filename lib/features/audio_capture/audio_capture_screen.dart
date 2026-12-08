@@ -1,3 +1,5 @@
+import 'package:athaar/core/design_system/athaar_components.dart';
+
 import 'dart:async';
 
 import 'package:athaar/features/audio_capture/audio_capture_controller.dart';
@@ -47,7 +49,11 @@ class _AudioCaptureScreenState extends ConsumerState<AudioCaptureScreen>
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.audioCaptureTitle)),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
+        title: Text(l10n.audioCaptureTitle),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),

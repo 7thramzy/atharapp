@@ -18,19 +18,30 @@ class SurahBasmalaHeader extends StatelessWidget {
 
   /// Removes a basmala prefix from the displayed first ayah only.
   ///
-  /// The canonical stored ayah is never modified. Some surah-opening ayahs
-  /// contain the basmala in the imported Tanzil text; when it is rendered as
-  /// a separate heading, remove that exact prefix from the presentation copy
-  /// to avoid showing it twice. Surah 27 and other ayahs without the prefix
-  /// remain unchanged.
+  /// Tanzil Uthmani writes alif wasla (ٱ) in places where the display heading
+  /// uses ordinary alif (ا). Match that orthographic difference without
+  /// changing the canonical stored ayah, then slice the original string so
+  /// every remaining Quran character is preserved exactly.
   static String displayAyahText({
     required int surahNumber,
     required int ayahNumber,
     required String text,
   }) {
     if (!shouldDisplay(surahNumber) || ayahNumber != 1) return text;
-    if (!text.startsWith(SurahBasmalaHeader.text)) return text;
-    return text.substring(SurahBasmalaHeader.text.length).trimLeft();
+
+    final normalizedBasmala = SurahBasmalaHeader.text.replaceAll('ٱ', 'ا');
+    final matchedPrefix = StringBuffer();
+    var consumed = 0;
+
+    while (consumed < text.length &&
+        matchedPrefix.length < normalizedBasmala.length) {
+      final character = text[consumed];
+      matchedPrefix.write(character == 'ٱ' ? 'ا' : character);
+      consumed++;
+    }
+
+    if (matchedPrefix.toString() != normalizedBasmala) return text;
+    return text.substring(consumed).trimLeft();
   }
 
   @override

@@ -46,10 +46,20 @@ class AboutScreen extends StatelessWidget {
         color: onlineColor,
         icon: Icons.download_for_offline_outlined,
       ),
+      ContentDistributionClass.onlineOnly => (
+        label: 'عبر الإنترنت فقط — لا يوجد حفظ دون اتصال',
+        color: warningColor,
+        icon: Icons.cloud_outlined,
+      ),
       ContentDistributionClass.onlineWithLocalCache => (
         label: 'عبر الإنترنت مع حفظ مؤقت محدد',
         color: warningColor,
         icon: Icons.cloud_outlined,
+      ),
+      ContentDistributionClass.approvedNotIntegrated => (
+        label: 'الحقوق واضحة — لم يُدمج الملف بعد',
+        color: warningColor,
+        icon: Icons.verified_outlined,
       ),
       ContentDistributionClass.blocked => (
         label: 'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
@@ -68,7 +78,11 @@ class AboutScreen extends StatelessWidget {
         Localizations.maybeLocaleOf(context)?.languageCode == 'en';
 
     return Scaffold(
-      appBar: AppBar(title: const Text('حول أثَر ومصادره')),
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
+        title: const Text('حول أثَر ومصادره'),
+      ),
       body: AthaarPageBody(
         maxWidth: 860,
         child: ListView(

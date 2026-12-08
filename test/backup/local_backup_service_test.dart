@@ -78,6 +78,12 @@ void main() {
 
   test('export excludes Quran text and OpenDua reference content', () async {
     await seedUserData();
+    const reminderJson =
+        '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
+    await db.saveMetadata(
+      key: LocalBackupService.localReminderMetadataKey,
+      value: reminderJson,
+    );
 
     final exported = await backupService.exportBackupJson();
     final decoded = jsonDecode(exported) as Map<String, dynamic>;
@@ -93,6 +99,7 @@ void main() {
     expect(payload.containsKey('quran_surahs'), isFalse);
     expect(payload.containsKey('quran_ayahs'), isFalse);
     expect(payload.containsKey('quran_content_manifest'), isFalse);
+    expect(payload['local_reminder_configs_json'], reminderJson);
 
     expect(
       exported,
@@ -111,8 +118,14 @@ void main() {
     );
   });
 
-  test('restore recovers settings, bookmarks, notes, memorization, adhkar, and points', () async {
+  test('restore recovers settings, bookmarks, notes, memorization, adhkar, reminders, and points', () async {
     await seedUserData();
+    const reminderJson =
+        '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
+    await db.saveMetadata(
+      key: LocalBackupService.localReminderMetadataKey,
+      value: reminderJson,
+    );
     final exported = await backupService.exportBackupJson();
 
     final freshDb = AppDatabase.forTesting(NativeDatabase.memory());
@@ -132,6 +145,11 @@ void main() {
     expect(summary.favoriteAdhkarCount, 2);
     expect(summary.adhkarProgressCount, 2);
     expect(summary.activityPointsCount, 2);
+
+    expect(
+      await freshDb.readMetadata(LocalBackupService.localReminderMetadataKey),
+      reminderJson,
+    );
 
     final settings = await freshDb.getLocalSettings();
     expect(settings?.locale, 'en');
@@ -225,6 +243,10 @@ void main() {
     'wipeUserData deletes user data and preserves Quran and OpenDua',
     () async {
       await seedUserData();
+      await db.saveMetadata(
+        key: LocalBackupService.localReminderMetadataKey,
+        value: '[{"id":"morning_adhkar"}]',
+      );
 
       await backupService.wipeUserData();
 
@@ -252,6 +274,10 @@ void main() {
         isEmpty,
       );
       expect((await store.activityPointsSummary())['points'], 0);
+      expect(
+        await db.readMetadata(LocalBackupService.localReminderMetadataKey),
+        isNull,
+      );
 
       // Quran reference data remains intact
       expect(await store.hasQuranDataset, isTrue);

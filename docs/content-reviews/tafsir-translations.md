@@ -1,6 +1,6 @@
 # Tafsir and translation source review
 
-**Review date:** 2026-12-01  
+**Review date:** 2026-12-06  
 **GitHub issue:** #3  
 **Scope:** Exact translation and tafsir editions for in-app display, online retrieval, offline storage, redistribution, commercial use and attribution. No tafsir or translation text is copied into this dossier.
 
@@ -11,7 +11,7 @@
 | QuranEnc translations catalogue and per-ayah API | **APPROVED FOR LIVE END-USER DISPLAY, subject to its publication terms and exact edition metadata.** | Continue fetching one selected translation/ayah at a time, show QuranEnc and the exact edition metadata, and preserve the published translation and footnotes verbatim. |
 | QuranEnc downloaded/offline translation files | **CONDITIONALLY PERMITTED BY PUBLISHED REPUBLICATION TERMS; not yet an Athaar offline bundle.** | The publisher explicitly permits downloads and republication subject to seven conditions. An exact edition must be selected, fully attributed, kept current, unchanged and accompanied by its version and transcript/source information. Obtain written clarification before relying on commercial reuse. |
 | QuranEnc Arabic tafsir | **NOT APPROVED by the translation terms alone.** | The public API documentation describes translations, not a general tafsir endpoint or a licence for an arbitrary tafsir text. Review each exact tafsir edition and rights holder separately; link externally until cleared. |
-| Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz — Sheikh Dr. Ayman Fathih Al-Amer | **APPROVED FOR VERBATIM IN-APP DISPLAY UNDER CC BY-ND 4.0.** | Author's own repository gives an explicit licence allowing redistribution in any medium and for any purpose, including commercial, subject to attribution and no derivatives. Preserve the text unchanged and credit the author with the licence link. |
+| Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz — Sheikh Dr. Ayman Fathih Al-Amer | **APPROVED FOR VERBATIM REDISTRIBUTION, INCLUDING OFFLINE COPIES, UNDER CC BY-ND 4.0. Athaar's current runtime remains online-only.** | Author's own repository gives an explicit licence allowing redistribution in any medium and for any purpose, including commercial, subject to attribution and no derivatives. Preserve the text unchanged and credit the author with the licence link. |
 | QUL Tafsir Muyassar Arabic (resource 38) | **BLOCKED** | Its resource-specific licence page states that copyright information is not available. |
 | QUL Tafseer Al-Saadi Arabic (resource 24) | **BLOCKED** | The prior resource-level review found no copyright information on its licence page. QUL's general commercial-use FAQ does not override that missing resource-specific rights evidence. |
 | QUL Arabic Al-Mukhtasar (resource 251) | **BLOCKED** | Its resource-specific licence page states that copyright information is not available. |
@@ -105,7 +105,7 @@ The study screen attributes the author, names the edition and licence, and links
 6. If an ayah is missing or the source is unavailable, show an explicit unavailable state; do not insert generated tafsir.
 7. Recheck the author's licence and the pinned source release before changing the version or using another mirror.
 
-**Current permission decision:** in-app verbatim display is approved under the author's explicit CC BY-ND 4.0 grant, including the licence's stated commercial permission. This is not approval to create a modified/abridged tafsir, to redistribute an altered text, or to assume rights in unrelated tafsir editions hosted by spa5k.
+**Final permission decision (2026-12-06):** the exact Al-Jami' Al-Wajiz tafsir text is approved for verbatim redistribution and offline copies under the author's explicit CC BY-ND 4.0 grant, including the licence's stated commercial permission. The permission requires author attribution and a licence link, and prohibits distributing modified material. Athaar's current implementation still fetches one ayah online and does not persist an offline copy; legal clearance does not mean the offline feature is already implemented. Any future offline cache must preserve the returned tafsir text unchanged, retain work/author/source/version/licence attribution, and keep the tafsir separate from canonical Tanzil Quran text. Do not bundle a transformed, shortened, paraphrased or normalized tafsir. This clearance does not extend to unrelated tafsir editions hosted by spa5k.
 
 ## 4. QUL tafsir resources — each item needs its own rights evidence
 
@@ -172,3 +172,12 @@ All public pages cited in this dossier were checked on **2026-12-01**. Exact res
 - QUL Arabic Al-Mukhtasar resource 251 licence: https://qul.tarteel.ai/resources/translation/251/licence
 - Al-Jami' Al-Wajiz author source and licence: https://github.com/yamanamr/quran-tafsir-jami-wajiz and https://github.com/yamanamr/quran-tafsir-jami-wajiz/blob/main/LICENSE
 - spa5k distribution repository and v1.2.3: https://github.com/spa5k/tafsir_api and https://github.com/spa5k/tafsir_api/tree/v1.2.3
+
+
+## 6. Final offline-rights disposition — 2026-12-06
+
+- **Al-Jami' Al-Wajiz:** the author's exact repository LICENSE confirms CC BY-ND 4.0 and expressly permits redistribution in any medium/format for any purpose, including commercial use. Offline copies are legally permitted if the text remains unmodified and attribution/licence conditions are preserved. Athaar has not yet implemented persistent offline storage for tafsir; the UI must not claim that it has.
+- **QuranEnc translations:** offline republication is conditional on the exact edition and all publisher terms; no blanket offline bundle is approved until a specific edition and its update process are selected.
+- **Quran Foundation tafsir/word-by-word resources:** if an item is available through Content Sync, Content Sync is the only permitted route for offline copies and must be refreshed at least every seven days when connectivity permits. Ordinary API responses must not be used to build offline copies. See https://api-docs.quran.com/legal/developer-terms/ and https://api-docs.quran.foundation/docs/tutorials/content-sync/getting-started/.
+- **QUL Tafsir Muyassar Arabic, Al-Saadi Arabic and Arabic Al-Mukhtasar:** remain blocked because their resource-specific rights records do not establish a redistribution licence.
+- **Arabic word-by-word meanings:** no approved edition identified. Quran Foundation's currently published word-by-word translation language list does not include Arabic; QAC is morphology/English gloss and is not an Arabic lexical dictionary. Do not substitute generated glosses.

@@ -1,0 +1,74 @@
+name: Athaar release feature suites
+
+on:
+  push:
+    branches:
+      - feat/offline-only-android-ios-launch
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "tooling/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/athaar-release-feature-suites.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athaar-release-feature-suites-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.50.0"
+
+jobs:
+  adhkar:
+    name: Offline adhkar library tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter test test/adhkar --reporter expanded --timeout 90s
+
+  tafsir:
+    name: Tafsir data and offline-pack tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: python3 -m unittest discover -s tooling/content/tafsir -p 'test_*.py' -v
+      - run: flutter test test/features/tafsir --reporter expanded --timeout 90s
+
+  sharing:
+    name: Quran sharing image tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter test test/sharing --reporter expanded --timeout 60s

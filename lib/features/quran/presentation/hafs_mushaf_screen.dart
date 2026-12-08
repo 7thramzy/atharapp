@@ -1,3 +1,5 @@
+import 'package:athaar/core/design_system/athaar_components.dart';
+
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
@@ -61,6 +63,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
       final store = ref.read(athaarFeatureStoreProvider);
       final savedPosition = await store.getReadingPosition();
+      await store.db.saveMetadata(key: 'quran_display_mode', value: 'mushaf');
       final requestedSurah = widget.initialSurahNumber;
       final requestedAyah = widget.initialAyahNumber ?? 1;
       final requestedPage = requestedSurah == null
@@ -357,6 +360,8 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: const Text('المصحف المعتمد — حفص عن عاصم'),
         actions: [
           IconButton(
@@ -396,6 +401,27 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment<String>(
+                              value: 'mushaf',
+                              icon: Icon(Icons.menu_book_rounded),
+                              label: Text('صفحات المصحف'),
+                            ),
+                            ButtonSegment<String>(
+                              value: 'text',
+                              icon: Icon(Icons.format_list_bulleted_rounded),
+                              label: Text('قائمة الآيات'),
+                            ),
+                          ],
+                          selected: const {'mushaf'},
+                          showSelectedIcon: false,
+                          onSelectionChanged: (selection) {
+                            if (selection.contains('text')) {
+                              unawaited(_openDownloadedText());
+                            }
+                          },
+                        ),
                         FilterChip(
                           selected: _tajweedEnabled,
                           avatar: const Icon(Icons.palette_outlined, size: 18),

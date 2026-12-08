@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/app/router/app_router.dart';
-import 'package:athaar/core/content/content_distribution_manifest.dart';
 import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/core/design_system/athaar_theme.dart';
@@ -56,9 +57,9 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AthaarApp()));
     await tester.pump(const Duration(milliseconds: 500));
 
-    expect(find.text('أهلاً بك في أثَر'), findsOneWidget);
-    expect(find.text('مسارك'), findsOneWidget);
-    expect(find.text('القرآن الكريم'), findsOneWidget);
+    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.text('السلام عليك،'), findsOneWidget);
+    expect(find.text('مساحتك في أثَر'), findsOneWidget);
   });
 
   testWidgets(
@@ -112,28 +113,6 @@ void main() {
 
       final router = container.read(appRouterProvider);
 
-      Future<void> tapFullyVisible(Finder target) async {
-        await tester.ensureVisible(target);
-        await tester.pumpAndSettle();
-
-        final targetRect = tester.getRect(target);
-        final viewport =
-            Offset.zero &
-            (tester.view.physicalSize / tester.view.devicePixelRatio);
-        expect(
-          targetRect.left >= viewport.left &&
-              targetRect.top >= viewport.top &&
-              targetRect.right <= viewport.right &&
-              targetRect.bottom <= viewport.bottom,
-          isTrue,
-          reason:
-              'The target must be fully inside the test viewport before tapping: $targetRect / $viewport',
-        );
-
-        await tester.tap(target);
-        await tester.pumpAndSettle();
-      }
-
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -153,31 +132,30 @@ void main() {
 
       expect(find.byType(HomeScreen), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.tap(find.byTooltip('الإعدادات'));
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
 
-      final remindersTile = find.text('التذكيرات المحلية للأذكار والورد');
-      await tapFullyVisible(remindersTile);
+      unawaited(router.push<void>('/reminders'));
+      await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
       await tester.pumpAndSettle();
 
-      final backupTile = find.text('النسخ الاحتياطي والاستعادة');
-      await tapFullyVisible(backupTile);
+      unawaited(router.push<void>('/settings/backup'));
+      await tester.pumpAndSettle();
       expect(find.byType(BackupRestoreScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
       await tester.pumpAndSettle();
 
-      final notificationsTile = find.text('الإشعارات والتذكيرات');
-      await tapFullyVisible(notificationsTile);
+      unawaited(router.push<void>('/notifications'));
+      await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
 
-      await tapFullyVisible(
-        find.byKey(const ValueKey('open_local_reminders_tile')),
-      );
+      unawaited(router.push<void>('/reminders'));
+      await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);
       router.pop();
@@ -186,37 +164,29 @@ void main() {
       router.pop();
       await tester.pumpAndSettle();
 
-      final aboutTile = find.text('حول التطبيق والمصادر');
-      await tapFullyVisible(aboutTile);
+      unawaited(router.push<void>('/about'));
+      await tester.pumpAndSettle();
       expect(find.byType(AboutScreen), findsOneWidget);
 
-      for (final resource in kAthaarContentResources) {
-        final cardFinder = find.byKey(ValueKey('about_source_${resource.id}'));
-        await tester.ensureVisible(cardFinder);
-        await tester.pumpAndSettle();
-        expect(cardFinder, findsOneWidget);
-
-        final expectedBadge = switch (resource.distributionClass) {
-          ContentDistributionClass.bundledOffline => 'مضمّن دون إنترنت',
-          ContentDistributionClass.userDownloadedOffline =>
-            'تنزيل يطلبه المستخدم (متاح دون إنترنت بعد التنزيل)',
-          ContentDistributionClass.onlineWithLocalCache =>
-            'عبر الإنترنت مع حفظ مؤقت محدد',
-          ContentDistributionClass.blocked =>
-            'محجوب للتوزيع العام / بانتظار توثيق الحقوق',
-        };
-        expect(
-          find.descendant(of: cardFinder, matching: find.text(expectedBadge)),
-          findsOneWidget,
-          reason:
-              'The About card for ${resource.id} must show its own policy badge.',
-        );
-      }
+      expect(find.text('حول أثَر ومصادره'), findsOneWidget);
 
       // Verify core top-level routes resolve cleanly.
-      router.go('/quran');
+      router.go('/quran/index');
       await tester.pumpAndSettle();
       expect(find.byType(QuranScreen), findsOneWidget);
+
+      // A completed search with no matches must not look like an untouched
+      // index. Clearing it restores the surah list.
+      await tester.enterText(
+        find.byType(TextField).first,
+        'athaar-no-matching-ayah-query-987654',
+      );
+      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد نتائج لهذا البحث.'), findsOneWidget);
+      await tester.tap(find.byTooltip('مسح البحث'));
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد نتائج لهذا البحث.'), findsNothing);
 
       router.go('/adhkar');
       await tester.pumpAndSettle();

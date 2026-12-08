@@ -126,6 +126,79 @@ void main() {
       },
     );
 
+    test(
+      'creates, persists, enables and deletes a custom reminder offline',
+      () async {
+        final added = await repository.addCustomReminder(
+          titleAr: 'ورد المراجعة',
+          bodyAr: 'حان وقت المراجعة',
+          hour: 19,
+          minute: 15,
+          daysOfWeek: const {DateTime.monday, DateTime.friday},
+        );
+        expect(added.isSuccess, isTrue);
+        final custom = added.reminders.singleWhere(
+          (reminder) => reminder.id.startsWith('custom_'),
+        );
+        expect(custom.enabled, isFalse);
+        expect(custom.hour, 19);
+        expect(custom.minute, 15);
+        expect(custom.daysOfWeek, {DateTime.monday, DateTime.friday});
+
+        final reopened = LocalRemindersRepository(
+          database,
+          scheduler: scheduler,
+        );
+        expect(
+          (await reopened.loadReminders()).any((item) => item.id == custom.id),
+          isTrue,
+        );
+
+        final enabled = await reopened.setReminderEnabled(
+          id: custom.id,
+          enabled: true,
+        );
+        expect(enabled.isSuccess, isTrue);
+        expect(scheduler.activeSchedules.keys.toSet(), {
+          custom.notificationId * 10 + DateTime.monday,
+          custom.notificationId * 10 + DateTime.friday,
+        });
+
+        final deleted = await reopened.deleteCustomReminder(id: custom.id);
+        expect(deleted.isSuccess, isTrue);
+        expect(deleted.reminders, hasLength(3));
+        expect(deleted.reminders.any((item) => item.id == custom.id), isFalse);
+        expect(
+          scheduler.activeSchedules.keys.any(
+            (id) =>
+                id == custom.notificationId ||
+                id == custom.notificationId * 10 + DateTime.monday ||
+                id == custom.notificationId * 10 + DateTime.friday,
+          ),
+          isFalse,
+        );
+      },
+    );
+
+    test(
+      'rejects empty custom reminder content and protects built-in reminders',
+      () async {
+        await expectLater(
+          repository.addCustomReminder(
+            titleAr: ' ',
+            bodyAr: 'نص',
+            hour: 8,
+            minute: 0,
+          ),
+          throwsA(isA<ArgumentError>()),
+        );
+        await expectLater(
+          repository.deleteCustomReminder(id: 'morning_adhkar'),
+          throwsA(isA<ArgumentError>()),
+        );
+      },
+    );
+
     test('saves and restores settings in Drift in-memory DB across repository re-instantiation without network', () async {
       await repository.setReminderEnabled(id: 'morning_adhkar', enabled: true);
       await repository.updateReminderTime(

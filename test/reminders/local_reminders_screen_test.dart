@@ -101,14 +101,24 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('التذكيرات المحلية'), findsOneWidget);
-    expect(find.text('أذكار الصباح'), findsOneWidget);
-    expect(find.text('أذكار المساء'), findsOneWidget);
-    expect(find.text('ورد القرآن اليومي'), findsOneWidget);
     expect(find.text('غير ممنوح'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('request_permission_button')),
       findsOneWidget,
     );
+    expect(find.text('أذكار الصباح'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('أذكار المساء'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('أذكار المساء'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('ورد القرآن اليومي'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('ورد القرآن اليومي'), findsOneWidget);
   });
 
   testWidgets('renders English LTR reminders and permission controls', (
@@ -118,11 +128,21 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Local Reminders'), findsOneWidget);
-    expect(find.text('Morning Adhkar'), findsOneWidget);
-    expect(find.text('Evening Adhkar'), findsOneWidget);
-    expect(find.text('Daily Quran Wird'), findsOneWidget);
     expect(find.text('Not granted'), findsOneWidget);
     expect(find.text('Request permission'), findsOneWidget);
+    expect(find.text('Morning Adhkar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Evening Adhkar'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Evening Adhkar'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Daily Quran Wird'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Daily Quran Wird'), findsOneWidget);
   });
 
   testWidgets('requests permission and allows toggling reminder cleanly', (
@@ -157,14 +177,53 @@ void main() {
 
     // Unselecting Friday schedules the remaining 6 weekday slots.
     scheduler.scheduledIds.clear();
-    await tester.tap(
-      find.byKey(
-        const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}'),
-      ),
+    final fridayChip = find.byKey(
+      const ValueKey('reminder_day_morning_adhkar_${DateTime.friday}'),
     );
+    await tester.ensureVisible(fridayChip);
+    await tester.pumpAndSettle();
+    await tester.tap(fridayChip);
     await tester.pumpAndSettle();
     expect(scheduler.scheduledIds, hasLength(6));
     expect(scheduler.scheduledIds, isNot(contains(42015)));
+  });
+
+  testWidgets('creates and deletes a custom local reminder', (tester) async {
+    await tester.pumpWidget(buildTestApp(locale: const Locale('ar')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('add_custom_reminder_button')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).at(0), 'ورد المراجعة');
+    await tester.enterText(find.byType(TextField).at(1), 'حان وقت المراجعة');
+    await tester.tap(find.text('إضافة'));
+    await tester.pumpAndSettle();
+
+    final timePicker = find.byType(TimePickerDialog);
+    expect(timePicker, findsOneWidget);
+    await tester.tap(
+      find.descendant(of: timePicker, matching: find.byType(TextButton)).last,
+    );
+    await tester.pumpAndSettle();
+
+    final customCard = find.byKey(const ValueKey('reminder_card_custom_4204'));
+    await tester.scrollUntilVisible(
+      customCard,
+      260,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(customCard, findsOneWidget);
+    expect(find.text('ورد المراجعة'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('حذف'));
+    await tester.pumpAndSettle();
+    expect(find.text('حذف التذكير المخصص؟'), findsOneWidget);
+    await tester.tap(find.text('حذف'));
+    await tester.pumpAndSettle();
+
+    expect(customCard, findsNothing);
+    expect(find.text('ورد المراجعة'), findsNothing);
   });
 
   testWidgets(

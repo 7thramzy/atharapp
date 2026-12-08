@@ -26,18 +26,23 @@ void main() {
           child: const AthaarApp(),
         ),
       );
-      await tester.pumpAndSettle();
+      // The home screen contains a repeating animation, so pumpAndSettle
+      // cannot finish. Advance the initial frame without waiting for idle.
+      await tester.pump(const Duration(milliseconds: 500));
 
-      final entry = find.text('تسجيل صوتي خاص');
-      await tester.scrollUntilVisible(
-        entry,
-        300,
-        scrollable: find.byType(Scrollable).first,
-      );
+      // Reveal the shortcut through all of its ancestor scrollables, then
+      // advance the scroll animation before attempting the hit test.
+      final entry = find.text('التسميع');
+      await tester.ensureVisible(entry);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(tester.getCenter(entry).dy, lessThan(600));
       await tester.tap(entry);
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
-      expect(find.text('تسجيل صوتي محلي'), findsOneWidget);
+      // Assert the destination screen itself rather than a translated
+      // title string, so this remains stable across copy improvements.
+      expect(find.byType(AudioCaptureScreen), findsOneWidget);
     });
 
     testWidgets('shows accessible record, playback, and delete controls', (
