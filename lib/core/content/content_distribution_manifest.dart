@@ -167,8 +167,8 @@ kAthaarContentResources = <ContentResourcePolicy>[
     id: 'al-jami-al-wajiz-tafsir',
     titleAr: 'تفسير الجامع الوجيز في تفسير آي الكتاب العزيز',
     titleEn: "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz",
-    distributionClass: ContentDistributionClass.onlineOnly,
-    sourceName: 'Author repository yamanamr/quran-tafsir-jami-wajiz; mirrored unchanged by spa5k/tafsir_api',
+    distributionClass: ContentDistributionClass.userDownloadedOffline,
+    sourceName: 'Author repository yamanamr/quran-tafsir-jami-wajiz; pinned source revision',
     authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
     editionOrVersion: 'v1.2.3 (ar-tafsir-al-jami-al-wajiz)',
     licenseIdentifier: 'CC BY-ND 4.0 — verbatim redistribution permitted, including commercial use',
@@ -179,20 +179,20 @@ kAthaarContentResources = <ContentResourcePolicy>[
     limitations:
         'The author license permits redistribution of the original tafsir '
         'verbatim, including commercial use, with attribution and a license '
-        'link. The current Athaar runtime still fetches one ayah online and '
-        'does not persist an offline tafsir copy. Any future offline cache '
-        'must store the returned tafsir text unchanged, preserve author, '
-        'edition, version and license attribution, and never paraphrase, '
-        'normalize, abridge or modify the text. Other bundled fields such as '
-        'Quran ayah text retain their own source rights.',
+        'link. Athaar downloads the complete pinned corpus on first tafsir '
+        'use, verifies immutable Git blob hashes and exact file sizes, then '
+        'keeps the original JSON files in app-private storage for offline '
+        'reading. Preserve author, edition, version and license attribution; '
+        'never paraphrase, normalize, abridge or modify the text. Other '
+        'bundled fields such as Quran ayah text retain their own source rights.',
     offlineAvailableByDefault: false,
-    userDownloadSupported: false,
+    userDownloadSupported: true,
   ),
   ContentResourcePolicy(
     id: 'quranenc-translations',
     titleAr: 'ترجمات معاني القرآن الكريم — QuranEnc',
     titleEn: 'QuranEnc Translations of Meanings',
-    distributionClass: ContentDistributionClass.onlineOnly,
+    distributionClass: ContentDistributionClass.userDownloadedOffline,
     sourceName: 'QuranEnc',
     authorOrRightsHolder:
         'Per-edition translators and publishers via QuranEnc.com',
@@ -204,12 +204,14 @@ kAthaarContentResources = <ContentResourcePolicy>[
         'QuranEnc.com — Display translation title, language, version, '
         'edition description, direction, and publisher-provided footnotes.',
     limitations:
-        'Online live display only; no persistent local cache or offline translation '
-        'corpus bundled without an edition-specific rights review. Keep '
-        'publisher text and footnotes unchanged, keep editions updated, '
-        'and do not display inappropriate advertisements.',
+        'The selected exact edition is downloaded as 114 original surah API '
+        'responses on first use and retained in app-private storage. Preserve '
+        'all translation text and footnotes unchanged, retain publisher and '
+        'edition/version metadata, refresh when the catalogue version changes, '
+        'and do not display inappropriate advertisements. Do not bundle '
+        'translation data in the installer.',
     offlineAvailableByDefault: false,
-    userDownloadSupported: false,
+    userDownloadSupported: true,
   ),
   ContentResourcePolicy(
     id: 'qcf-mushaf-font-page-assets',
