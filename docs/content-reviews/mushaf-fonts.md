@@ -133,7 +133,7 @@ Two exact Google Fonts assets are now committed in `assets/fonts/` and declared 
 
 | Family | Use in Athaar | Version | Licence | Exact binary Git blob SHA-1 |
 |---|---|---:|---|---|
-| Cairo | Global interface typography | 3.130 | SIL OFL 1.1 | `25641b1c828857698457bcd9f5a102616b4e8033` |
+| Cairo | Global interface typography | Google Fonts snapshot | SIL OFL 1.1 | `25641b1c828857698457bcd9f5a102616b4e8033` |
 | Amiri | Plain-text Quran reading view | 1.002 | SIL OFL 1.1 | `14dfa0d6c80db50460d23daa306a7ac92e74676f` |
 
 The full upstream OFL notices are stored beside the binaries as `OFL-Cairo.txt` and `OFL-Amiri.txt`. Cairo is set as the app theme font; Amiri is explicitly applied to the plain-text ayah reader. Both assets are bundled, so these text surfaces do not need a network connection to render.
