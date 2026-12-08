@@ -59,6 +59,10 @@ class OfflineRecitationStore {
     );
   }
 
+  Future<void> saveEditionCatalogue(List<int> bytes) async {}
+
+  Future<List<int>?> readEditionCatalogue() async => null;
+
   Future<void> deleteSurah({
     required String edition,
     required int surah,
