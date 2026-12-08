@@ -61,6 +61,7 @@ abstract final class AthaarTheme {
   }) {
     final base = ThemeData(
       useMaterial3: true,
+      fontFamily: 'Cairo',
       colorScheme: colorScheme,
       scaffoldBackgroundColor: scaffoldBackgroundColor,
       dividerColor: colorScheme.outlineVariant,
