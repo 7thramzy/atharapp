@@ -21,8 +21,12 @@ class WajizTafsirPackStore {
     http.Client? client,
     Future<Directory> Function()? supportDirectory,
     this.requestTimeout = const Duration(minutes: 4),
+    String? sourceBaseUrl,
+    List<WajizTafsirPackAsset>? assets,
   }) : _client = client ?? http.Client(),
-       _supportDirectory = supportDirectory ?? getApplicationSupportDirectory;
+       _supportDirectory = supportDirectory ?? getApplicationSupportDirectory,
+       _sourceBaseUrl = sourceBaseUrl ?? _baseUrl,
+       _assets = assets ?? defaultAssets;
 
   final http.Client _client;
   final Future<Directory> Function() _supportDirectory;
@@ -33,8 +37,8 @@ class WajizTafsirPackStore {
   static const String _baseUrl =
       'https://raw.githubusercontent.com/yamanamr/quran-tafsir-jami-wajiz/$sourceRevision';
 
-  static const List<_WajizAsset> _assets = [
-    _WajizAsset(
+  static const List<WajizTafsirPackAsset> defaultAssets = [
+    WajizTafsirPackAsset(
       name: 'ayah_tafsir_db_surah_001-020.json',
       bytes: 15308197,
       gitBlobSha1: '91f4aac318a5de88caffe910f00970a126ba4d60',
@@ -65,6 +69,8 @@ class WajizTafsirPackStore {
     ),
   ];
 
+  final String _sourceBaseUrl;
+  final List<WajizTafsirPackAsset> _assets;
   Future<void>? _downloadTask;
   final Map<String, List<Map<String, dynamic>>> _decodedFiles = {};
   bool _closed = false;
@@ -113,7 +119,7 @@ class WajizTafsirPackStore {
       final partial = File('${target.path}.part');
       if (await partial.exists()) await partial.delete();
 
-      final uri = Uri.parse('$_baseUrl/${asset.name}');
+      final uri = Uri.parse('$_sourceBaseUrl/${asset.name}');
       final request = http.Request('GET', uri)
         ..headers['Accept'] = 'application/json';
       final response = await _client.send(request).timeout(requestTimeout);
@@ -128,7 +134,7 @@ class WajizTafsirPackStore {
       final sink = partial.openWrite();
       var received = 0;
       try {
-        await for (final chunk in response.stream) {
+        await for (final chunk in response.stream.timeout(requestTimeout)) {
           if (_closed) throw StateError('Tafsir pack store is closed.');
           sink.add(chunk);
           received += chunk.length;
@@ -153,6 +159,32 @@ class WajizTafsirPackStore {
         );
       }
       await partial.rename(target.path);
+    }
+    var tafsirRecordCount = 0;
+    final seenAyahs = <String>{};
+    for (final asset in _assets.where((item) => !item.isSurahInfo)) {
+      final rows = await _readRows(asset);
+      tafsirRecordCount += rows.length;
+      for (final row in rows) {
+        final key = '${row['surah_number']}:${row['ayah_number']}';
+        if (!seenAyahs.add(key)) {
+          throw FormatException('Duplicate tafsir coordinate: $key.');
+        }
+      }
+    }
+    if (tafsirRecordCount != 6228) {
+      throw FormatException(
+        'The Wajiz pack is incomplete: expected 6228 ayah records, '
+        'received $tafsirRecordCount.',
+      );
+    }
+    final surahInfo = await _readRows(
+      _assets.firstWhere((asset) => asset.isSurahInfo),
+    );
+    if (surahInfo.length != 114) {
+      throw const FormatException(
+        'The Wajiz pack must contain all 114 surah introductions.',
+      );
     }
   }
 
@@ -188,7 +220,7 @@ class WajizTafsirPackStore {
     }
   }
 
-  _WajizAsset _assetForSurah(int surah) {
+  WajizTafsirPackAsset _assetForSurah(int surah) {
     if (surah < 1 || surah > 114) {
       throw RangeError.range(surah, 1, 114, 'surah');
     }
@@ -224,7 +256,7 @@ class WajizTafsirPackStore {
     return null;
   }
 
-  Future<List<Map<String, dynamic>>> _readRows(_WajizAsset asset) async {
+  Future<List<Map<String, dynamic>>> _readRows(WajizTafsirPackAsset asset) async {
     final cached = _decodedFiles[asset.name];
     if (cached != null) return cached;
     final directory = await _directory();
@@ -247,8 +279,8 @@ class WajizTafsirPackStore {
   }
 }
 
-class _WajizAsset {
-  const _WajizAsset({
+class WajizTafsirPackAsset {
+  const WajizTafsirPackAsset({
     required this.name,
     required this.bytes,
     required this.gitBlobSha1,
