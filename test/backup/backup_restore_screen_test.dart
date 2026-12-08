@@ -94,8 +94,10 @@ void main() {
       expect(find.byKey(const ValueKey('copy_backup_button')), findsOneWidget);
       expect(find.byKey(const ValueKey('share_backup_button')), findsOneWidget);
 
-      await tester.ensureVisible(
+      await tester.scrollUntilVisible(
         find.byKey(const ValueKey('wipe_data_button')),
+        260,
+        scrollable: find.byType(Scrollable).first,
       );
       await tester.tap(find.byKey(const ValueKey('wipe_data_button')));
       await tester.pumpAndSettle();
