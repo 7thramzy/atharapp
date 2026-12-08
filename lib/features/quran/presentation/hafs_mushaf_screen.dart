@@ -481,6 +481,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                     _SelectedAyahPanel(
                       selection: _selectedAyah!,
                       onBookmark: _bookmarkSelectedAyah,
+                      onDictionary: _lookupSelectedWord,
                       onShare: () => context.push<void>(
                         '/share-ayah/${_selectedAyah!.surahNumber}/${_selectedAyah!.ayahNumber}',
                       ),
