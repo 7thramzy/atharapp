@@ -714,6 +714,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
       title: const Text('إدارة إشعارات أثَر'),
       actions: [
         if (_authorized)
