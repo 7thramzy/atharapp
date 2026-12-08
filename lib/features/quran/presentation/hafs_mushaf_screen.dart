@@ -1,3 +1,4 @@
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
@@ -361,6 +362,8 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
+        leading: const AthaarBackButton(),
         title: const Text('المصحف المعتمد — حفص عن عاصم'),
         actions: [
           IconButton(
