@@ -78,7 +78,8 @@ void main() {
 
   test('export excludes Quran text and OpenDua reference content', () async {
     await seedUserData();
-    const reminderJson = '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
+    const reminderJson =
+        '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
     await db.saveMetadata(
       key: LocalBackupService.localReminderMetadataKey,
       value: reminderJson,
@@ -119,7 +120,8 @@ void main() {
 
   test('restore recovers settings, bookmarks, notes, memorization, adhkar, reminders, and points', () async {
     await seedUserData();
-    const reminderJson = '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
+    const reminderJson =
+        '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
     await db.saveMetadata(
       key: LocalBackupService.localReminderMetadataKey,
       value: reminderJson,

@@ -690,8 +690,7 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
 
   Color _statusColor(String? value, {required bool dark}) => switch (value) {
     'completed' => dark ? AthaarColors.darkSuccess : AthaarColors.success,
-    'completed_with_errors' ||
-    'delivery_unknown' =>
+    'completed_with_errors' || 'delivery_unknown' =>
       dark ? AthaarColors.darkWarning : AthaarColors.warning,
     'failed' => dark ? const Color(0xFFFF8A80) : AthaarColors.error,
     'scheduled' ||
@@ -714,8 +713,8 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
       title: const Text('إدارة إشعارات أثَر'),
       actions: [
         if (_authorized)
@@ -1070,16 +1069,21 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             prefixIcon: Icon(Icons.filter_list_rounded),
             border: OutlineInputBorder(),
           ),
-          items: const <({String id, String label})>[
-            (id: 'all', label: 'الكل'),
-            (id: 'draft', label: 'مسودة'),
-            (id: 'scheduled', label: 'مجدول'),
-            (id: 'queued', label: 'قيد الانتظار'),
-            (id: 'done', label: 'مكتمل/منتهٍ'),
-          ].map((entry) => DropdownMenuItem<String>(
-                value: entry.id,
-                child: Text(entry.label),
-              )).toList(),
+          items:
+              const <({String id, String label})>[
+                    (id: 'all', label: 'الكل'),
+                    (id: 'draft', label: 'مسودة'),
+                    (id: 'scheduled', label: 'مجدول'),
+                    (id: 'queued', label: 'قيد الانتظار'),
+                    (id: 'done', label: 'مكتمل/منتهٍ'),
+                  ]
+                  .map(
+                    (entry) => DropdownMenuItem<String>(
+                      value: entry.id,
+                      child: Text(entry.label),
+                    ),
+                  )
+                  .toList(),
           onChanged: (value) {
             if (value != null) {
               setState(() => _statusFilter = value);

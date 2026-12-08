@@ -482,10 +482,12 @@ void main() {
       final campaignCard = find.byKey(
         const ValueKey('campaign_card_camp-uncertain'),
       );
-      final adminScrollable = find.descendant(
-        of: find.byKey(const ValueKey('admin_notifications_list')),
-        matching: find.byType(Scrollable),
-      ).first;
+      final adminScrollable = find
+          .descendant(
+            of: find.byKey(const ValueKey('admin_notifications_list')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       await tester.scrollUntilVisible(
         campaignCard,
         240,
@@ -515,5 +517,4 @@ void main() {
       expect(campaignCard, findsOneWidget);
     },
   );
-
 }

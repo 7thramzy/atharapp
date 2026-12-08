@@ -1,4 +1,5 @@
 import 'package:athaar/core/design_system/athaar_components.dart';
+
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
@@ -62,10 +63,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
       final store = ref.read(athaarFeatureStoreProvider);
       final savedPosition = await store.getReadingPosition();
-      await store.db.saveMetadata(
-        key: 'quran_display_mode',
-        value: 'mushaf',
-      );
+      await store.db.saveMetadata(key: 'quran_display_mode', value: 'mushaf');
       final requestedSurah = widget.initialSurahNumber;
       final requestedAyah = widget.initialAyahNumber ?? 1;
       final requestedPage = requestedSurah == null

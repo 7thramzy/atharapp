@@ -4,7 +4,11 @@ import 'package:material_ui/material_ui.dart';
 /// Shared application frame: secondary routes retain access to primary
 /// navigation without duplicating a navigation bar in each feature screen.
 class AthaarAppShell extends StatelessWidget {
-  const AthaarAppShell({required this.child, required this.location, super.key});
+  const AthaarAppShell({
+    required this.child,
+    required this.location,
+    super.key,
+  });
 
   final Widget child;
   final String location;

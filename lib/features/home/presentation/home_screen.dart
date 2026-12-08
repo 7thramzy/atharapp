@@ -55,10 +55,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       return;
     }
     final route = _lastReadingMode == 'hafs_mushaf'
-        ? QuranReaderRoutes.hafsMushaf(
-            surahNumber: surah,
-            ayahNumber: ayah,
-          )
+        ? QuranReaderRoutes.hafsMushaf(surahNumber: surah, ayahNumber: ayah)
         : QuranReaderRoutes.downloadedText(
             surahNumber: surah,
             ayahNumber: ayah,
@@ -70,7 +67,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final surah = _lastSurah;
     final ayah = _lastAyah;
     if (surah == null || ayah == null) {
-      return _t(context, 'ابدأ رحلتك مع القرآن الكريم', 'Begin your Quran journey');
+      return _t(
+        context,
+        'ابدأ رحلتك مع القرآن الكريم',
+        'Begin your Quran journey',
+      );
     }
     return _t(
       context,
@@ -99,7 +100,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 color: colors.primary.withValues(alpha: 0.10),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(Icons.auto_awesome_rounded, color: colors.primary, size: 21),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: colors.primary,
+                size: 21,
+              ),
             ),
             const SizedBox(width: 10),
             const Text('أثَر'),
@@ -151,13 +156,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 24),
               AthaarSectionHeader(
                 title: _t(context, 'مساحتك في أثَر', 'Your space in Athaar'),
-                subtitle: _t(context, 'كل ما تحتاجه في مكان واضح', 'Your daily tools, neatly organized'),
+                subtitle: _t(
+                  context,
+                  'كل ما تحتاجه في مكان واضح',
+                  'Your daily tools, neatly organized',
+                ),
               ),
               LayoutBuilder(
                 builder: (context, constraints) {
                   final columns = constraints.maxWidth >= 650 ? 3 : 2;
                   final spacing = 12.0;
-                  final cardWidth = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+                  final cardWidth =
+                      (constraints.maxWidth - spacing * (columns - 1)) /
+                      columns;
                   return Wrap(
                     spacing: spacing,
                     runSpacing: spacing,
@@ -166,7 +177,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         width: cardWidth,
                         icon: Icons.menu_book_rounded,
                         title: _t(context, 'القرآن الكريم', 'The Quran'),
-                        subtitle: _t(context, 'قراءة وتدبّر', 'Read and reflect'),
+                        subtitle: _t(
+                          context,
+                          'قراءة وتدبّر',
+                          'Read and reflect',
+                        ),
                         tint: const Color(0xFF2D7657),
                         onTap: () => context.push<void>('/quran'),
                       ),
@@ -174,7 +189,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         width: cardWidth,
                         icon: Icons.spa_rounded,
                         title: _t(context, 'الأذكار', 'Adhkar'),
-                        subtitle: _t(context, 'وردك اليومي', 'Daily remembrance'),
+                        subtitle: _t(
+                          context,
+                          'وردك اليومي',
+                          'Daily remembrance',
+                        ),
                         tint: const Color(0xFF8A7952),
                         onTap: () => context.push<void>('/adhkar'),
                       ),
@@ -190,7 +209,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         width: cardWidth,
                         icon: Icons.graphic_eq_rounded,
                         title: _t(context, 'التسميع', 'Recitation practice'),
-                        subtitle: _t(context, 'تدرّب وسجّل', 'Practice and record'),
+                        subtitle: _t(
+                          context,
+                          'تدرّب وسجّل',
+                          'Practice and record',
+                        ),
                         tint: const Color(0xFF826A91),
                         onTap: () => context.push<void>('/audio-capture'),
                       ),
@@ -198,7 +221,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         width: cardWidth,
                         icon: Icons.insights_rounded,
                         title: _t(context, 'أثري الشخصي', 'My impact'),
-                        subtitle: _t(context, 'تابع استمراريتك', 'Track your journey'),
+                        subtitle: _t(
+                          context,
+                          'تابع استمراريتك',
+                          'Track your journey',
+                        ),
                         tint: const Color(0xFF9A715B),
                         onTap: () => context.push<void>('/impact'),
                       ),
@@ -206,7 +233,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         width: cardWidth,
                         icon: Icons.notifications_active_outlined,
                         title: _t(context, 'التذكيرات', 'Reminders'),
-                        subtitle: _t(context, 'نظّم أوقاتك', 'Set your routine'),
+                        subtitle: _t(
+                          context,
+                          'نظّم أوقاتك',
+                          'Set your routine',
+                        ),
                         tint: const Color(0xFF6B866B),
                         onTap: () => context.push<void>('/reminders'),
                       ),
@@ -217,29 +248,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               const SizedBox(height: 18),
               Card(
                 child: ListTile(
-                  contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
+                  contentPadding: const EdgeInsetsDirectional.fromSTEB(
+                    16,
+                    8,
+                    16,
+                    8,
+                  ),
                   leading: CircleAvatar(
                     backgroundColor: colors.primary.withValues(alpha: 0.10),
                     child: Icon(Icons.grid_view_rounded, color: colors.primary),
                   ),
                   title: Text(
-                    _t(context, 'كل الأدوات والخدمات', 'All tools and services'),
+                    _t(
+                      context,
+                      'كل الأدوات والخدمات',
+                      'All tools and services',
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   subtitle: Text(
-                    _t(context, 'الإشعارات، المشاركة، النسخ الاحتياطي والمزيد', 'Notifications, sharing, backup and more'),
+                    _t(
+                      context,
+                      'الإشعارات، المشاركة، النسخ الاحتياطي والمزيد',
+                      'Notifications, sharing, backup and more',
+                    ),
                   ),
-                  trailing: Icon(isArabic ? Icons.chevron_left_rounded : Icons.chevron_right_rounded),
+                  trailing: Icon(
+                    isArabic
+                        ? Icons.chevron_left_rounded
+                        : Icons.chevron_right_rounded,
+                  ),
                   onTap: () => showAthaarMoreSheet(context),
                 ),
               ),
               const SizedBox(height: 12),
               Text(
-                _t(context, 'أثَر — رفيق رحلتك اليومية', 'Athaar — a companion for your daily journey'),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+                _t(
+                  context,
+                  'أثَر — رفيق رحلتك اليومية',
+                  'Athaar — a companion for your daily journey',
                 ),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colors.onSurfaceVariant),
               ),
             ],
           ),
@@ -290,14 +341,25 @@ class _ContinueReadingCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.menu_book_rounded, color: AthaarColors.sand, size: 22),
+                      const Icon(
+                        Icons.menu_book_rounded,
+                        color: AthaarColors.sand,
+                        size: 22,
+                      ),
                       const SizedBox(width: 8),
                       Text(
                         label,
-                        style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                       const Spacer(),
-                      const Icon(Icons.arrow_outward_rounded, color: AthaarColors.sand, size: 19),
+                      const Icon(
+                        Icons.arrow_outward_rounded,
+                        color: AthaarColors.sand,
+                        size: 19,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -325,7 +387,11 @@ class _ContinueReadingCard extends StatelessWidget {
                         foregroundColor: AthaarColors.forestDeep,
                       ),
                       icon: loading
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
                           : const Icon(Icons.play_arrow_rounded),
                       label: Text(actionLabel),
                     ),
@@ -381,11 +447,20 @@ class _FeatureCard extends StatelessWidget {
                   child: Icon(icon, color: tint, size: 23),
                 ),
                 const Spacer(),
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w900)),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(fontWeight: FontWeight.w900),
+                ),
                 const SizedBox(height: 3),
-                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
             ),
           ),

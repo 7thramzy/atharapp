@@ -140,10 +140,7 @@ void main() {
 
         final wajiz = findAthaarContentResource('al-jami-al-wajiz-tafsir');
         expect(wajiz, isNotNull);
-        expect(
-          wajiz!.distributionClass,
-          ContentDistributionClass.onlineOnly,
-        );
+        expect(wajiz!.distributionClass, ContentDistributionClass.onlineOnly);
         expect(wajiz.licenseIdentifier, contains('CC BY-ND 4.0'));
         expect(wajiz.licenseIdentifier, contains('verbatim redistribution'));
         expect(wajiz.limitations, contains('does not persist an offline'));
@@ -161,7 +158,10 @@ void main() {
 
         final cairo = findAthaarContentResource('cairo-ui-font');
         expect(cairo, isNotNull);
-        expect(cairo!.distributionClass, ContentDistributionClass.approvedNotIntegrated);
+        expect(
+          cairo!.distributionClass,
+          ContentDistributionClass.approvedNotIntegrated,
+        );
         expect(cairo.licenseIdentifier, contains('OFL'));
         expect(cairo.limitations, contains('OFL 1.1'));
         expect(cairo.isAllowedForDistribution, isTrue);

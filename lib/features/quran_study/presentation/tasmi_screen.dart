@@ -304,8 +304,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     if (_loadingAyahs) {
       return Scaffold(
         appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),
+          automaticallyImplyLeading: false,
+          leading: const AthaarBackButton(),
           title: Text(
             _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
           ),

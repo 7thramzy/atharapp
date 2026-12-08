@@ -55,7 +55,9 @@ class LocalBackupService {
   Future<String> exportBackupJson() async {
     final settings = await db.getLocalSettings();
     final position = await db.getReadingPosition();
-    final localReminderConfigs = await db.readMetadata(localReminderMetadataKey);
+    final localReminderConfigs = await db.readMetadata(
+      localReminderMetadataKey,
+    );
 
     final bookmarks = await db
         .customSelect(
@@ -320,19 +322,22 @@ class LocalBackupService {
         final reminderConfigs = jsonDecode(rawReminderConfigs);
         if (reminderConfigs is! List<Object?> ||
             reminderConfigs.any((entry) => entry is! Map<Object?, Object?>)) {
-          throw const FormatException('Reminder configuration must be a JSON list of objects.');
+          throw const FormatException(
+            'Reminder configuration must be a JSON list of objects.',
+          );
         }
       } on FormatException {
-        throw const FormatException('Invalid local reminder configuration JSON.');
+        throw const FormatException(
+          'Invalid local reminder configuration JSON.',
+        );
       }
     }
 
     await db.transaction(() async {
       if (rawReminderConfigs == null) {
-        await db.customStatement(
-          'DELETE FROM app_metadata WHERE key = ?',
-          [localReminderMetadataKey],
-        );
+        await db.customStatement('DELETE FROM app_metadata WHERE key = ?', [
+          localReminderMetadataKey,
+        ]);
       } else {
         await db.saveMetadata(
           key: localReminderMetadataKey,
@@ -571,10 +576,9 @@ class LocalBackupService {
       await db.customStatement('DELETE FROM memorization_sessions');
       await db.customStatement('DELETE FROM adhkar_progress');
       await db.customStatement('DELETE FROM activity_events');
-      await db.customStatement(
-        'DELETE FROM app_metadata WHERE key = ?',
-        [localReminderMetadataKey],
-      );
+      await db.customStatement('DELETE FROM app_metadata WHERE key = ?', [
+        localReminderMetadataKey,
+      ]);
 
       await db.customStatement('''DELETE FROM adhkar_items
            WHERE (id LIKE 'custom-%'

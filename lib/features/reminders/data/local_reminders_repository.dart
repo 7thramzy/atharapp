@@ -484,10 +484,10 @@ class LocalRemindersRepository {
       enabled: false,
       daysOfWeek: daysOfWeek ?? LocalReminderConfig.allWeekdays,
     );
-    return saveReminders(
-      <LocalReminderConfig>[...current, reminder],
-      localeCode: localeCode,
-    );
+    return saveReminders(<LocalReminderConfig>[
+      ...current,
+      reminder,
+    ], localeCode: localeCode);
   }
 
   /// Deletes only user-created reminders; built-in reminders remain protected.
@@ -496,7 +496,11 @@ class LocalRemindersRepository {
     String localeCode = 'ar',
   }) async {
     if (!id.startsWith('custom_')) {
-      throw ArgumentError.value(id, 'id', 'Only custom reminders can be deleted.');
+      throw ArgumentError.value(
+        id,
+        'id',
+        'Only custom reminders can be deleted.',
+      );
     }
     final current = await loadReminders();
     final index = current.indexWhere((reminder) => reminder.id == id);

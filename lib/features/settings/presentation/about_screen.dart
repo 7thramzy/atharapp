@@ -80,7 +80,9 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),title: const Text('حول أثَر ومصادره')),
+        leading: const AthaarBackButton(),
+        title: const Text('حول أثَر ومصادره'),
+      ),
       body: AthaarPageBody(
         maxWidth: 860,
         child: ListView(

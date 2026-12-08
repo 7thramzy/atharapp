@@ -459,8 +459,10 @@ class _AdhkarScreenState extends ConsumerState<AdhkarScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),title: Text(_t(context, 'الأذكار', 'Adhkar'))),
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
+      title: Text(_t(context, 'الأذكار', 'Adhkar')),
+    ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _add,
       icon: const Icon(Icons.add),
@@ -790,7 +792,11 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                         ),
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: Text(
-                    _t(context, 'ابدأ ممارسة الآيات المحددة', 'Practice selected ayahs'),
+                    _t(
+                      context,
+                      'ابدأ ممارسة الآيات المحددة',
+                      'Practice selected ayahs',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -882,8 +888,8 @@ class PersonalImpactScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),
+      automaticallyImplyLeading: false,
+      leading: const AthaarBackButton(),
       title: Text(_t(context, 'أثري الشخصي', 'My personal impact')),
     ),
     body: FutureBuilder<Map<String, int>>(

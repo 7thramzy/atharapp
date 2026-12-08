@@ -326,7 +326,9 @@ class _LocalRemindersScreenState extends ConsumerState<LocalRemindersScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),title: Text(strings.screenTitle)),
+        leading: const AthaarBackButton(),
+        title: Text(strings.screenTitle),
+      ),
       body: AthaarPageBody(
         maxWidth: 760,
         child: _loading
@@ -625,15 +627,24 @@ class _RemindersStrings {
 
   String get screenTitle => isArabic ? 'التذكيرات المحلية' : 'Local Reminders';
 
-  String get addCustomReminderButton => isArabic ? 'إضافة تذكير مخصص' : 'Add custom reminder';
+  String get addCustomReminderButton =>
+      isArabic ? 'إضافة تذكير مخصص' : 'Add custom reminder';
   String get addCustomReminderTitle => isArabic ? 'تذكير جديد' : 'New reminder';
   String get customTitleLabel => isArabic ? 'عنوان التذكير' : 'Reminder title';
   String get customBodyLabel => isArabic ? 'نص التذكير' : 'Reminder message';
-  String get customReminderFieldsRequired => isArabic ? 'أدخل عنوان التذكير ونصه.' : 'Enter a reminder title and message.';
-  String get customReminderAdded => isArabic ? 'تمت إضافة التذكير. يمكنك تفعيله عند رغبتك.' : 'Reminder added. Enable it whenever you are ready.';
-  String get customReminderDeleted => isArabic ? 'تم حذف التذكير المخصص.' : 'Custom reminder deleted.';
-  String get deleteCustomReminderTitle => isArabic ? 'حذف التذكير المخصص؟' : 'Delete custom reminder?';
-  String get deleteCustomReminderBody => isArabic ? 'سيتم حذف هذا التذكير وإلغاء جدوله المحلي.' : 'This reminder and its local schedule will be removed.';
+  String get customReminderFieldsRequired => isArabic
+      ? 'أدخل عنوان التذكير ونصه.'
+      : 'Enter a reminder title and message.';
+  String get customReminderAdded => isArabic
+      ? 'تمت إضافة التذكير. يمكنك تفعيله عند رغبتك.'
+      : 'Reminder added. Enable it whenever you are ready.';
+  String get customReminderDeleted =>
+      isArabic ? 'تم حذف التذكير المخصص.' : 'Custom reminder deleted.';
+  String get deleteCustomReminderTitle =>
+      isArabic ? 'حذف التذكير المخصص؟' : 'Delete custom reminder?';
+  String get deleteCustomReminderBody => isArabic
+      ? 'سيتم حذف هذا التذكير وإلغاء جدوله المحلي.'
+      : 'This reminder and its local schedule will be removed.';
   String get addLabel => isArabic ? 'إضافة' : 'Add';
   String get cancelLabel => isArabic ? 'إلغاء' : 'Cancel';
   String get deleteLabel => isArabic ? 'حذف' : 'Delete';
@@ -808,10 +819,8 @@ class _CustomReminderDialogState extends State<_CustomReminderDialog> {
           child: Text(strings.cancelLabel),
         ),
         FilledButton(
-          onPressed: () => Navigator.of(context).pop([
-            _titleController.text.trim(),
-            _bodyController.text.trim(),
-          ]),
+          onPressed: () => Navigator.of(context)
+              .pop([_titleController.text.trim(), _bodyController.text.trim()]),
           child: Text(strings.addLabel),
         ),
       ],

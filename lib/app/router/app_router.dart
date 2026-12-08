@@ -22,10 +22,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     routes: [
       ShellRoute(
-        builder: (context, state, child) => AthaarAppShell(
-          location: state.uri.path,
-          child: child,
-        ),
+        builder: (context, state, child) =>
+            AthaarAppShell(location: state.uri.path, child: child),
         routes: [
           GoRoute(
             path: '/',
@@ -61,7 +59,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   surahNumber:
                       int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
                   initialAyahNumber:
-                      int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+                      int.tryParse(state.uri.queryParameters['ayah'] ?? '') ??
+                      1,
                 ),
               ),
               GoRoute(
@@ -100,7 +99,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: '/share-ayah/:surah/:ayah',
             name: 'share-ayah',
             builder: (context, state) => AyahShareScreen(
-              surahNumber: int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
+              surahNumber:
+                  int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
               ayahNumber: int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
             ),
           ),

@@ -298,7 +298,9 @@ class AthaarNavigationBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => NavigationBar(
-    selectedIndex: selectedIndex < 0 ? 0 : (selectedIndex > 2 ? 2 : selectedIndex),
+    selectedIndex: selectedIndex < 0
+        ? 0
+        : (selectedIndex > 2 ? 2 : selectedIndex),
     onDestinationSelected: (index) {
       if (index == 0) {
         context.go('/');
@@ -354,9 +356,8 @@ void showAthaarMoreSheet(BuildContext context) {
           children: [
             Text(
               'كل أدوات أثَر',
-              style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
+              style: Theme.of(sheetContext).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w900),
             ),
             const SizedBox(height: 12),
             GridView.builder(
@@ -393,9 +394,8 @@ void showAthaarMoreSheet(BuildContext context) {
                             textAlign: TextAlign.center,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ],
                       ),

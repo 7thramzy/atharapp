@@ -154,7 +154,8 @@ kAthaarContentResources = <ContentResourcePolicy>[
     distributionClass: ContentDistributionClass.userDownloadedOffline,
     sourceName: 'Abdou/quran-asr-small (Hugging Face)',
     authorOrRightsHolder: 'Model author: Abdou; training-data rights remain with their respective owners',
-    editionOrVersion: 'Pinned revision 0c2744b9b05c9a9f50f9c0eab4f6c7f9e2a1a9d7',
+    editionOrVersion:
+        'Pinned revision 0c2744b9b05c9a9f50f9c0eab4f6c7f9e2a1a9d7',
     licenseIdentifier: 'MIT (model weights); upstream training datasets retain separate terms (tlog: CC-BY-4.0)',
     sourceUrl: 'https://huggingface.co/Abdou/quran-asr-small/tree/0c2744b9b05c9a9f50f9c0eab4f6c7f9e2a1a9d7',
     attribution: 'Quran ASR Small by Abdou, Hugging Face revision 0c2744b9b05c9a9f50f9c0eab4f6c7f9e2a1a9d7; model weights licensed MIT.',
@@ -167,8 +168,7 @@ kAthaarContentResources = <ContentResourcePolicy>[
     titleAr: 'تفسير الجامع الوجيز في تفسير آي الكتاب العزيز',
     titleEn: "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz",
     distributionClass: ContentDistributionClass.onlineOnly,
-    sourceName:
-        'Author repository yamanamr/quran-tafsir-jami-wajiz; mirrored unchanged by spa5k/tafsir_api',
+    sourceName: 'Author repository yamanamr/quran-tafsir-jami-wajiz; mirrored unchanged by spa5k/tafsir_api',
     authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
     editionOrVersion: 'v1.2.3 (ar-tafsir-al-jami-al-wajiz)',
     licenseIdentifier: 'CC BY-ND 4.0 — verbatim redistribution permitted, including commercial use',

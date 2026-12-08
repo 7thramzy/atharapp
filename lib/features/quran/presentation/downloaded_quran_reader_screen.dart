@@ -1,4 +1,5 @@
 import 'package:athaar/core/design_system/athaar_components.dart';
+
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
@@ -64,10 +65,7 @@ class _DownloadedQuranReaderScreenState
         safeAyah,
         readingMode: 'downloaded_text',
       );
-      await store.db.saveMetadata(
-        key: 'quran_display_mode',
-        value: 'text',
-      );
+      await store.db.saveMetadata(key: 'quran_display_mode', value: 'text');
 
       if (!mounted) return;
       setState(() {

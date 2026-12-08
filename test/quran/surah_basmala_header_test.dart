@@ -15,8 +15,7 @@ void main() {
     });
 
     test('removes the exact Tanzil Uthmani basmala prefix in Ar-Rum', () {
-      const firstAyah =
-          'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ الرَّحِيمِ الٓمٓ';
+      const firstAyah = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ الرَّحِيمِ الٓمٓ';
       expect(
         SurahBasmalaHeader.displayAyahText(
           surahNumber: 30,

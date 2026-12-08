@@ -197,7 +197,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        leading: const AthaarBackButton(),title: const Text('الإشعارات والتذكيرات')),
+        leading: const AthaarBackButton(),
+        title: const Text('الإشعارات والتذكيرات'),
+      ),
       body: AthaarPageBody(
         maxWidth: 760,
         child: ListView(
