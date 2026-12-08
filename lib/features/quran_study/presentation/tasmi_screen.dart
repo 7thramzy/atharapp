@@ -465,8 +465,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             )
                           : _tasmiText(
                               context,
-                              'تنزيل أولي لنموذج التعرف (نحو 36 ميغابايت).',
-                              'Initial model download (about 36 MB).',
+                              'تنزيل أولي لمرة واحدة (نحو 36 ميغابايت)؛ يُحفظ على الجهاز ويعمل لاحقاً دون إنترنت.',
+                              'One-time model download (about 36 MB); saved on device for offline use.',
                             ),
                     ),
                     if (_preparing) ...[
@@ -488,8 +488,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
                             : _tasmiText(
                                 context,
-                                'تنزيل وتجهيز المحرك',
-                                'Download and prepare engine',
+                                'تنزيل المحرك وحفظه',
+                                'Download and save engine',
                               ),
                       ),
                     ),
