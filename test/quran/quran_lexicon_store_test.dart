@@ -74,7 +74,9 @@ void main() {
           200,
         )),
         readCache: (key) async => cache[key],
-        writeCache: (key, bytes) async => cache[key] = bytes,
+        writeCache: (key, bytes) async {
+          cache[key] = List<int>.from(bytes);
+        },
       );
       await expectLater(store.lookup('غيرموجود'), throwsStateError);
       expect(cache, isEmpty);
