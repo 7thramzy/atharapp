@@ -310,10 +310,11 @@ class LocalBackupService {
     final favoriteMetadata = _requireMapList(payload, 'adhkar_item_metadata');
     final adhkarProgress = _requireMapList(payload, 'adhkar_progress');
     final activityPoints = _requireMapList(payload, 'activity_points');
-    final rawReminderConfigs = payload['local_reminder_configs_json'];
-    if (rawReminderConfigs != null && rawReminderConfigs is! String) {
+    final rawReminderConfigsValue = payload['local_reminder_configs_json'];
+    if (rawReminderConfigsValue != null && rawReminderConfigsValue is! String) {
       throw const FormatException('Invalid local reminder configuration data.');
     }
+    final String? rawReminderConfigs = rawReminderConfigsValue as String?;
     if (rawReminderConfigs is String) {
       try {
         final reminderConfigs = jsonDecode(rawReminderConfigs);
