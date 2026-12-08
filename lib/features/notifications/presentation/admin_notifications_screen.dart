@@ -1060,23 +1060,29 @@ class _AdminNotificationsScreenState extends State<AdminNotificationsScreen> {
             ),
           ],
         ),
-        Wrap(
-          spacing: 8,
-          runSpacing: 6,
-          children: [
-            for (final entry in const <({String id, String label})>[
-              (id: 'all', label: 'الكل'),
-              (id: 'draft', label: 'مسودة'),
-              (id: 'scheduled', label: 'مجدول'),
-              (id: 'queued', label: 'قيد الانتظار'),
-              (id: 'done', label: 'مكتمل/منتهٍ'),
-            ])
-              ChoiceChip(
-                label: Text(entry.label),
-                selected: _statusFilter == entry.id,
-                onSelected: (_) => setState(() => _statusFilter = entry.id),
-              ),
-          ],
+        DropdownButtonFormField<String>(
+          initialValue: _statusFilter,
+          isExpanded: true,
+          decoration: const InputDecoration(
+            labelText: 'تصفية حسب حالة الإرسال',
+            prefixIcon: Icon(Icons.filter_list_rounded),
+            border: OutlineInputBorder(),
+          ),
+          items: const <({String id, String label})>[
+            (id: 'all', label: 'الكل'),
+            (id: 'draft', label: 'مسودة'),
+            (id: 'scheduled', label: 'مجدول'),
+            (id: 'queued', label: 'قيد الانتظار'),
+            (id: 'done', label: 'مكتمل/منتهٍ'),
+          ].map((entry) => DropdownMenuItem<String>(
+                value: entry.id,
+                child: Text(entry.label),
+              )).toList(),
+          onChanged: (value) {
+            if (value != null) {
+              setState(() => _statusFilter = value);
+            }
+          },
         ),
         const SizedBox(height: 10),
         if (filteredCampaigns.isEmpty)
