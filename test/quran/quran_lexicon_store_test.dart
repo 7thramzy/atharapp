@@ -40,9 +40,10 @@ Directory _lexiconDirectory(Directory support) => Directory(
   '${Platform.pathSeparator}wiktionary_ar',
 );
 
-File _cacheFile(Directory support) =>
-    File('${_lexiconDirectory(support).path}'
-        '${Platform.pathSeparator}$_cacheKey.json');
+File _cacheFile(Directory support) => File(
+  '${_lexiconDirectory(support).path}'
+  '${Platform.pathSeparator}$_cacheKey.json',
+);
 
 Future<void> _expectNoTemporaryFiles(Directory support) async {
   final directory = _lexiconDirectory(support);
@@ -108,60 +109,68 @@ void main() {
       }
     });
 
-    test('deletes corrupt JSON and fetches a fresh dictionary response', () async {
-      final support = await _createSupportDirectory();
-      final file = _cacheFile(support);
-      await file.parent.create(recursive: true);
-      await file.writeAsString('{not valid json');
-      var requests = 0;
-      final payload = _payloadBytes();
-      final store = QuranLexiconStore(
-        client: MockClient((request) async {
-          requests++;
-          return http.Response.bytes(
-            payload,
-            200,
-            headers: const {'content-type': 'application/json; charset=utf-8'},
-          );
-        }),
-        supportDirectory: () async => support,
-      );
-
-      try {
-        final entry = await store.lookup(_word);
-        expect(entry.text, contains('ما يُكتب فيه'));
-        expect(requests, 1);
-        expect(await file.readAsBytes(), payload);
-        await _expectNoTemporaryFiles(support);
-      } finally {
-        store.close();
-        await support.delete(recursive: true);
-      }
-    });
-
-    test('removes corrupt cache and preserves network error when offline', () async {
-      final support = await _createSupportDirectory();
-      final file = _cacheFile(support);
-      await file.parent.create(recursive: true);
-      await file.writeAsString('{broken cache');
-      final store = QuranLexiconStore(
-        client: MockClient((request) async {
-          throw const SocketException('offline');
-        }),
-        supportDirectory: () async => support,
-      );
-
-      try {
-        await expectLater(
-          store.lookup(_word),
-          throwsA(isA<SocketException>()),
+    test(
+      'deletes corrupt JSON and fetches a fresh dictionary response',
+      () async {
+        final support = await _createSupportDirectory();
+        final file = _cacheFile(support);
+        await file.parent.create(recursive: true);
+        await file.writeAsString('{not valid json');
+        var requests = 0;
+        final payload = _payloadBytes();
+        final store = QuranLexiconStore(
+          client: MockClient((request) async {
+            requests++;
+            return http.Response.bytes(
+              payload,
+              200,
+              headers: const {
+                'content-type': 'application/json; charset=utf-8',
+              },
+            );
+          }),
+          supportDirectory: () async => support,
         );
-        expect(await file.exists(), isFalse);
-      } finally {
-        store.close();
-        await support.delete(recursive: true);
-      }
-    });
+
+        try {
+          final entry = await store.lookup(_word);
+          expect(entry.text, contains('ما يُكتب فيه'));
+          expect(requests, 1);
+          expect(await file.readAsBytes(), payload);
+          await _expectNoTemporaryFiles(support);
+        } finally {
+          store.close();
+          await support.delete(recursive: true);
+        }
+      },
+    );
+
+    test(
+      'removes corrupt cache and preserves network error when offline',
+      () async {
+        final support = await _createSupportDirectory();
+        final file = _cacheFile(support);
+        await file.parent.create(recursive: true);
+        await file.writeAsString('{broken cache');
+        final store = QuranLexiconStore(
+          client: MockClient((request) async {
+            throw const SocketException('offline');
+          }),
+          supportDirectory: () async => support,
+        );
+
+        try {
+          await expectLater(
+            store.lookup(_word),
+            throwsA(isA<SocketException>()),
+          );
+          expect(await file.exists(), isFalse);
+        } finally {
+          store.close();
+          await support.delete(recursive: true);
+        }
+      },
+    );
 
     test('leaves no part or backup files after a successful write', () async {
       final support = await _createSupportDirectory();
@@ -210,7 +219,9 @@ void main() {
         await expectLater(store.lookup('غيرموجود'), throwsStateError);
         final directory = _lexiconDirectory(support);
         expect(
-          await directory.exists() ? await directory.list().toList() : <FileSystemEntity>[],
+          await directory.exists()
+              ? await directory.list().toList()
+              : <FileSystemEntity>[],
           isEmpty,
         );
       } finally {
