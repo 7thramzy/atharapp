@@ -36,12 +36,15 @@ Amiri is used for the plain-text Quran reading view only. It does not replace QC
 - Device rendering and shaping still require Android/iOS visual QA.
 
 
-## Amiri Quran — Quran/Mushaf text renderer (in progress)
+## Amiri Quran — Quran/Mushaf text renderer (bundled offline)
 
-- Intended file: `AmiriQuran-Regular.ttf` (Amiri Quran Regular 1.003; not `Amiri-Regular.ttf`).
+- File: `AmiriQuran-Regular.ttf` (Amiri Quran Regular 1.003; not `Amiri-Regular.ttf`).
 - Project: https://github.com/aliftype/amiri
-- Distribution metadata: `@fontsource/amiri-quran` 5.3.1, upstream revision `2e572a5271`.
+- Upstream release: `1.003`, signed tag: https://github.com/aliftype/amiri/releases/tag/1.003.
 - License: SIL Open Font License 1.1; complete notice: [OFL-AmiriQuran.txt](OFL-AmiriQuran.txt).
 - Attribution: Copyright 2010-2022 The Amiri Project Authors and The Amiri Quran Project Authors.
 
-The font is the selected replacement for the QCF glyph fonts. The binary must be pinned and checksum-recorded before the family is registered in `pubspec.yaml`; this entry does not claim that the renderer migration is complete.
+- SHA-256: `5594121cfcd33d05ea4635b7908d15c0eced0c91aa06469a95354b3369ca2949`.
+- Flutter family: `AmiriQuran` in `pubspec.yaml`.
+
+The font is bundled offline and used by the Tanzil reflowable reader. Tanzil page numbers are logical navigation groups; the reader does not reproduce the Madinah Mushaf line breaks or glyph layout.
