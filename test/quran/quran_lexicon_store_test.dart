@@ -67,15 +67,18 @@ void main() {
     test('does not cache empty or missing dictionary pages', () async {
       final cache = <String, List<int>>{};
       final store = QuranLexiconStore(
-        client: MockClient((request) async => http.Response(
-          jsonEncode({
-            'query': {
-              'pages': [
-                {'pageid': -1, 'title': 'غيرموجود', 'missing': true},
-              ],
-            },
-          }),
+        client: MockClient((request) async => http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'query': {
+                'pages': [
+                  {'pageid': -1, 'title': 'غيرموجود', 'missing': true},
+                ],
+              },
+            }),
+          ),
           200,
+          headers: const {'content-type': 'application/json; charset=utf-8'},
         )),
         readCache: (key) async => cache[key],
         writeCache: (key, bytes) async {
