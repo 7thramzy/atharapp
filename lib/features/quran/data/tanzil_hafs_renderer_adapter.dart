@@ -162,8 +162,9 @@ class TanzilHafsRendererAdapter implements HafsRendererAdapter {
 
   @override
   HafsPageStart? pageStart(int pageNumber) {
-    final first = _pages[pageNumber]?.firstOrNull;
-    if (first == null) return null;
+    final ayahs = _pages[pageNumber];
+    if (ayahs == null || ayahs.isEmpty) return null;
+    final first = ayahs.first;
     return HafsPageStart(
       surahNumber: first.surahNumber,
       ayahNumber: first.ayahNumber,
