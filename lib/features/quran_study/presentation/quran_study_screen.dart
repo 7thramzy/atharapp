@@ -201,7 +201,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     try {
       await repository.downloadTafsirPack(
         cancellation: cancellation,
-        onProgress: (fileName, received, __) {
+        onProgress: (fileName, received, _) {
           if (!mounted) return;
           setState(() {
             _tafsirProgressByFile[fileName] = received;
@@ -226,7 +226,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       });
     } on TafsirPackDownloadCancelled {
       if (mounted) {
-        setState(() => _tafsirDownloadError = 'أُلغي التنزيل. يمكنك إعادة المحاولة لاحقاً.');
+        setState(
+          () => _tafsirDownloadError = 'أُلغي التنزيل. يمكنك إعادة المحاولة لاحقاً.',
+        );
       }
     } catch (error) {
       if (mounted) setState(() => _tafsirDownloadError = error.toString());
