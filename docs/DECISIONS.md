@@ -171,3 +171,14 @@ No real financial transaction before legal operating status, payment-provider el
 - Android and iOS each require exact-head CI builds, signing readiness, clean-install/upgrade checks, and physical-device acceptance before either store submission. A successful simulator build is not a substitute for device QA.
 
 **Compatibility note:** Existing installations may contain legacy notification preferences or cached remote content. Migration must preserve local Drift data, disable remote registrations without requiring sign-in, and avoid deleting user-owned records.
+
+
+## D-020 — Replace QCF glyph renderer with licensed Tanzil text renderer
+
+**Status: ACCEPTED**
+
+The QCF package's embedded font/page assets lacked verified file-level redistribution provenance. Remove the package and its page-specific assets rather than attempt to relicense them. Keep Tanzil Uthmani v1.1 as the immutable canonical Quran text and render it as reflowable RTL text using Amiri Quran Regular 1.003 (SIL OFL 1.1).
+
+The bundled Tanzil ayah records carry the source metadata fingerprint and a page number for every ayah. Use those page numbers for logical navigation across 604 groups, while explicitly not claiming the line layout or visual composition of the Madinah Mushaf. Keep verse/word interaction, Drift bookmarks and reading position, study/lexicon navigation, and audio/tasmi position synchronization behind Athaar-owned interfaces.
+
+The QCF package remains recorded as blocked and excluded. Android+iOS, offline-first operation without accounts, and FCM/admin notifications remain product invariants.
