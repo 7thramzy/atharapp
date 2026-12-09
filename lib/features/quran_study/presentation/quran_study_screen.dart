@@ -1043,11 +1043,13 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   ),
                 )
                 .toList(),
-            onChanged: (item) {
-              if (item == null) return;
-              setState(() => _selectedTranslation = item);
-              unawaited(_loadTranslation(item));
-            },
+            onChanged: _downloadingTranslationPack
+                ? null
+                : (item) {
+                    if (item == null) return;
+                    setState(() => _selectedTranslation = item);
+                    unawaited(_loadTranslation(item));
+                  },
           ),
         const SizedBox(height: 12),
         if (_downloadingTranslationPack)
