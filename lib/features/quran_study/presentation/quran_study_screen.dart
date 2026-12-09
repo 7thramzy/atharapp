@@ -98,7 +98,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
       (_) {},
       onError: (Object error, StackTrace _) {
-        if (!mounted) return;
+        if (!mounted) {
+        return;
+      }
         setState(() {
           _loadingAudio = false;
           _audioError = error.toString();
@@ -142,7 +144,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           'The selected ayah is not present in the local Quran dataset.',
         );
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _surahName = matchingSurah.isEmpty
             ? 'السورة ${widget.surahNumber}'
@@ -151,7 +155,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         _loadingAyah = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _ayahError = error.toString();
         _loadingAyah = false;
@@ -163,7 +169,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     try {
       final repository = ref.read(quranStudyRepositoryProvider);
       final available = await repository.isTafsirPackAvailable();
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _tafsirPackAvailable = available;
         _loadingTafsir = false;
@@ -174,10 +182,14 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         surah: widget.surahNumber,
         ayah: widget.ayahNumber,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _tafsir = text);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _tafsirError = error.toString());
     } finally {
       if (mounted) setState(() => _loadingTafsir = false);
@@ -185,10 +197,14 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   }
 
   Future<void> _downloadTafsirPack() async {
-    if (_downloadingTafsirPack) return;
+    if (_downloadingTafsirPack) {
+      return;
+    }
     final repository = ref.read(quranStudyRepositoryProvider);
     final alreadyDownloaded = await repository.downloadedTafsirBytes();
-    if (!mounted) return;
+    if (!mounted) {
+        return;
+      }
     final cancellation = TafsirPackDownloadCancellation();
     _tafsirCancellation = cancellation;
     setState(() {
@@ -202,7 +218,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       await repository.downloadTafsirPack(
         cancellation: cancellation,
         onProgress: (fileName, received, _) {
-          if (!mounted) return;
+          if (!mounted) {
+        return;
+      }
           setState(() {
             _tafsirProgressByFile[fileName] = received;
             _tafsirReceivedBytes = _tafsirInitialBytes +
@@ -214,12 +232,16 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         },
       );
       final available = await repository.isTafsirPackAvailable();
-      if (!available) throw StateError('تعذر التحقق من اكتمال حزمة التفسير.');
+      if (!available) {
+        throw StateError('تعذر التحقق من اكتمال حزمة التفسير.');
+      }
       final text = await repository.getTafsir(
         surah: widget.surahNumber,
         ayah: widget.ayahNumber,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _tafsirPackAvailable = true;
         _tafsir = text;
@@ -231,10 +253,16 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         );
       }
     } catch (error) {
-      if (mounted) setState(() => _tafsirDownloadError = error.toString());
+      if (mounted) {
+        setState(() => _tafsirDownloadError = error.toString());
+      }
     } finally {
-      if (identical(_tafsirCancellation, cancellation)) _tafsirCancellation = null;
-      if (mounted) setState(() => _downloadingTafsirPack = false);
+      if (identical(_tafsirCancellation, cancellation)) {
+        _tafsirCancellation = null;
+      }
+      if (mounted) {
+        setState(() => _downloadingTafsirPack = false);
+      }
     }
   }
 
@@ -254,7 +282,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           : items.isNotEmpty
           ? items.first
           : null;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _translations = items;
         _selectedTranslation = selected;
@@ -264,7 +294,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         unawaited(_loadTranslation(selected));
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _translationsError = error.toString();
         _loadingTranslations = false;
@@ -285,7 +317,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         key: edition.key,
         version: edition.version,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _translationPackAvailable = available);
       if (!available) return;
       final text = await repository.getTranslation(
@@ -294,10 +328,14 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         surah: widget.surahNumber,
         ayah: widget.ayahNumber,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _translation = text);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _translationError = error.toString());
     } finally {
       if (mounted) setState(() => _loadingTranslation = false);
@@ -322,7 +360,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         version: edition.version,
         cancellation: cancellation,
         onProgress: (completed, _, downloadedBytes) {
-          if (!mounted) return;
+          if (!mounted) {
+        return;
+      }
           setState(() {
             _translationDownloadedSurahs = completed;
             _translationDownloadedBytes = downloadedBytes;
@@ -335,7 +375,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         surah: widget.surahNumber,
         ayah: widget.ayahNumber,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _translationPackAvailable = true;
         _translation = text;
@@ -367,7 +409,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           : items.isNotEmpty
           ? items.first
           : null;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _reciters = items;
         _selectedReciter = selected;
@@ -395,7 +439,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
             final selected = preferred.isNotEmpty
                 ? preferred.first
                 : items.first;
-            if (!mounted) return;
+            if (!mounted) {
+        return;
+      }
             setState(() {
               _reciters = items;
               _selectedReciter = selected;
@@ -410,7 +456,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           // Fall through to surface original catalogue error.
         }
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _recitersError = error.toString();
         _loadingReciters = false;
@@ -428,13 +476,17 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       final downloadedBytes = await _offlineStore.downloadedBytes(
         reciter.identifier,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _downloadedSurahs = downloaded;
         _downloadedBytes = downloadedBytes;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _offlineError = error.toString());
     }
   }
@@ -461,7 +513,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         surah: widget.surahNumber,
         cancellation: cancellation,
         onProgress: (receivedBytes, totalBytes) {
-          if (!mounted) return;
+          if (!mounted) {
+        return;
+      }
           final progress = totalBytes == null || totalBytes <= 0
               ? null
               : (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble();
@@ -555,11 +609,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           failures.add(surah);
         }
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _offlineProgress = surah);
     }
     await _refreshOfflineSurahs();
-    if (!mounted) return;
+    if (!mounted) {
+        return;
+      }
     if (identical(_activeDownloadCancellation, cancellation)) {
       _activeDownloadCancellation = null;
     }
@@ -612,11 +670,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       _isRangePlayback = false;
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = true;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _audioError = null);
       unawaited(_audioPlayer.play());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _audioError = error.toString());
     }
   }
@@ -714,11 +776,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       _isRangePlayback = false;
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = false;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _loadingAudio = false);
       unawaited(_audioPlayer.play());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _audioError = error.toString();
         _loadingAudio = false;
@@ -740,7 +806,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       final repository = ref.read(quranStudyRepositoryProvider);
       final sources = <AudioSource>[];
       for (var ayah = startAyah; ayah <= endAyah; ayah++) {
-        if (!mounted) return;
+        if (!mounted) {
+        return;
+      }
         final uri = await repository.getAyahAudioUri(
           surah: widget.surahNumber,
           ayah: ayah,
@@ -758,7 +826,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           ),
         );
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       await _audioPlayer.setAudioSources(
         sources,
         initialIndex: 0,
@@ -768,14 +838,18 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       await _audioPlayer.setLoopMode(_loopMode);
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = false;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _isRangePlayback = true;
         _loadingAudio = false;
       });
       unawaited(_audioPlayer.play());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _audioError = error.toString();
         _loadingAudio = false;
@@ -869,7 +943,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     try {
       await _audioPlayer.setSpeed(speed);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _playbackSpeed = previous;
         _audioError = error.toString();
