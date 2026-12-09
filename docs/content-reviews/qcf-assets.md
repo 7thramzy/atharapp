@@ -145,3 +145,14 @@ The bundled Tanzil ayah records include the page number for each ayah. The sourc
 The new font is bundled at `assets/fonts/AmiriQuran-Regular.ttf` (upstream release 1.003), SHA-256 `5594121cfcd33d05ea4635b7908d15c0eced0c91aa06469a95354b3369ca2949`. The complete SIL OFL 1.1 notice is retained in `assets/fonts/OFL-AmiriQuran.txt`.
 
 The legal blocker for distributing the former QCF package assets is closed by **excluding those assets entirely**, not by asserting rights over them. Historical review notes above remain as provenance of the decision. Android/iOS regression builds and the full application test suite remain the final integration gate.
+
+
+## Final migration disposition — 2026-12-10
+
+**The QCF renderer and its unverified embedded assets have been removed from the application build.** Athaar now renders the unchanged Tanzil Uthmani v1.1 text using the bundled Amiri Quran Regular 1.003 font (SIL OFL 1.1). The original QCF package was not relicensed and its 604 page-specific font files, additional TTFs and banner are not copied into Athaar.
+
+The bundled Tanzil ayah records include the page number for each ayah. The source manifest pins the metadata file SHA-256 to `8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a`; the renderer validates all 6,236 ayahs, 114 surahs, monotonic page order and coverage of pages 1–604. These are logical page groups in a reflowable text view, not a line-for-line reproduction of the Madinah Mushaf.
+
+The new font is bundled at `assets/fonts/AmiriQuran-Regular.ttf` (upstream release 1.003), SHA-256 `5594121cfcd33d05ea4635b7908d15c0eced0c91aa06469a95354b3369ca2949`. The complete SIL OFL 1.1 notice is retained in `assets/fonts/OFL-AmiriQuran.txt`.
+
+The legal blocker for distributing the former QCF package assets is closed by **excluding those assets entirely**, not by asserting rights over them. Historical review notes above remain as provenance. Android/iOS CI builds and the full application test suite remain the final integration gate.
