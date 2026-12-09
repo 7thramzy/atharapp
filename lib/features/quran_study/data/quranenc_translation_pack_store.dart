@@ -398,8 +398,7 @@ class QuranEncTranslationPackStore {
       await partial.delete();
       throw FormatException('بيانات ترجمة السورة $surah غير مكتملة.');
     }
-    // Keep a previous valid surah until the downloaded replacement is verified.
-    final backup = File('${file.path}.backup');
+    // Reuse the verified backup path declared during recovery.
     if (await backup.exists()) await backup.delete();
     final hadFile = await file.exists();
     if (hadFile) await file.rename(backup.path);
