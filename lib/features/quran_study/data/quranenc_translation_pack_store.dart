@@ -207,8 +207,7 @@ class QuranEncTranslationPackStore {
     );
     final partial = File('${file.path}.part');
     await partial.writeAsBytes(bytes, flush: true);
-    if (await file.exists()) await file.delete();
-    // Keep the previous file until the replacement has passed validation.
+    // Keep the previous catalogue until the staged replacement is committed.
     final backup = File('${file.path}.backup');
     if (await backup.exists()) await backup.delete();
     final hadFile = await file.exists();
