@@ -314,21 +314,12 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         key: edition.key,
         version: edition.version,
         cancellation: cancellation,
-        onProgress: (completed, _) {
+        onProgress: (completed, _, downloadedBytes) {
           if (!mounted) return;
-          setState(() => _translationDownloadedSurahs = completed);
-          unawaited(
-            repository
-                .downloadedTranslationBytes(
-                  key: edition.key,
-                  version: edition.version,
-                )
-                .then((bytes) {
-                  if (mounted) {
-                    setState(() => _translationDownloadedBytes = bytes);
-                  }
-                }),
-          );
+          setState(() {
+            _translationDownloadedSurahs = completed;
+            _translationDownloadedBytes = downloadedBytes;
+          });
         },
       );
       final text = await repository.getTranslation(
