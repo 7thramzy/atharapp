@@ -1,6 +1,6 @@
 # Athaar content sources and licensing register
 
-**Last reviewed:** 2026-12-06  
+**Last reviewed:** 2026-12-09  
 **Purpose:** Record which religious text, tafsir, translation, font, layout, audio, and other content sources may be used in Athaar.
 
 This document is a conservative engineering decision register, not legal advice. A source is not cleared merely because it is publicly downloadable, appears in a permissively licensed repository, or is used by another Quran app.
@@ -273,3 +273,42 @@ A changed file hash or source edition requires a new review. Unknown, disputed, 
 - Do not redistribute the training datasets or claim ownership/permission beyond the model-weight license.
 - Tasmi output is assistive and approximate. It must not be represented as a definitive tajwid judgement, religious ruling, or replacement for qualified teacher review.
 - Re-check the upstream model card and pinned revision before changing the model or shipping a new model artifact.
+
+
+## 6. Bundled Arabic fonts and lexicon alternatives
+
+### Cairo UI font and Amiri reading-text fallback
+
+**Status: APPROVED AND BUNDLED.**
+
+- Cairo variable font 3.130 is sourced from Google Fonts, with upstream commit `73d16933c6a0f341c27a69e401da83dcb0d53114`, under SIL OFL 1.1.
+- Amiri 1.002 is sourced from Google Fonts, with upstream commit `04d40ee68cc6b8cb6870eca81a8a7451165aa95a`, under SIL OFL 1.1.
+- Exact binary files and full OFL notices are included in `assets/fonts/`.
+- Cairo is the application UI family; Amiri is used only for the plain-text Quran reading surface.
+- Amiri is not a substitute for the QCF page-font encoding/layout and does not certify Madinah Mushaf fidelity.
+
+### Arabic lexicon — Wiktionary Arabic edition, on-demand cache
+
+**Status: IMPLEMENTED FOR USER-INITIATED PER-WORD LOOKUP AND PRIVATE OFFLINE REUSE.**
+
+- Source: https://ar.wiktionary.org/
+- Runtime API: MediaWiki Action API on `ar.wiktionary.org/w/api.php`.
+- Content license: Wiktionary text is available under CC BY-SA 4.0 and GFDL; Athaar displays source attribution and the CC BY-SA 4.0 licence link with every entry.
+- Athaar fetches a single word only after the user explicitly taps the dictionary action on a selected Quran word. It stores the original API response unchanged in app-private storage, keyed by a SHA-256 digest of the normalized lookup term.
+- The same word is served from local storage on subsequent requests and after app restart; no full dictionary archive is downloaded at launch.
+- The API response retains the source page title, revision ID and timestamp when provided. The UI links to the original Wiktionary page and identifies the source as community-contributed.
+- This is a general community lexicon, not tafsir, a fatwa, or an authoritative Quranic word-by-word explanation. Do not infer a Quran-specific meaning from a general dictionary entry.
+- Missing, ambiguous or empty entries are shown as unavailable. Athaar must not fabricate a definition or substitute generated text.
+- Wiktionary-derived content remains subject to attribution and share-alike obligations. Do not merge it into a separately relicensed proprietary dictionary.
+
+### Kaikki / Wiktextract bulk extraction — not installed
+
+- Source: https://kaikki.org/dictionary/Arabic/
+- The processed Arabic JSONL download is listed at approximately 827.9 MB and is extracted from Wiktionary.
+- The data inherits Wiktionary's CC BY-SA and GFDL terms.
+- Athaar does not bundle or automatically download this large archive. The per-word API cache above is the smaller, user-directed alternative.
+
+### Other candidates
+
+- Qabas: 58K lemmas and morphology; CC BY-ND 4.0. It can be considered only as an unmodified source dataset with prominent author/article credit. It does not copy the underlying copyrighted dictionary glosses; do not present it as a full definitions corpus.
+- The Ten Arabic Dictionaries Mendeley dataset is CC BY 4.0 but focuses on roots/derivations; it is supplementary morphology data, not a substitute for lexical definitions.

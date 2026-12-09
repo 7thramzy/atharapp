@@ -4,8 +4,11 @@ import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/quran/data/qcf_hafs_renderer_adapter.dart';
+import 'package:athaar/features/quran/data/quran_lexicon_entry.dart';
+import 'package:athaar/features/quran/data/quran_lexicon_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:qcf_quran_plus/qcf_quran_plus.dart';
 import 'package:go_router/go_router.dart';
 import 'package:athaar/features/quran/data/quran_reader_routes.dart';
@@ -37,10 +40,12 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
   bool _isWide = false;
   String? _error;
   _SelectedAyah? _selectedAyah;
+  late final QuranLexiconStore _lexiconStore;
 
   @override
   void initState() {
     super.initState();
+    _lexiconStore = QuranLexiconStore();
     unawaited(_initialize());
   }
 
@@ -53,6 +58,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
   @override
   void dispose() {
     _pageController?.dispose();
+    _lexiconStore.close();
     super.dispose();
   }
 
@@ -244,6 +250,18 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
         surahNumber: surahNumber,
         ayahNumber: ayahNumber,
       ),
+    );
+  }
+
+  Future<void> _lookupSelectedWord() async {
+    final word = _selectedAyah?.word;
+    if (word == null) return;
+    final lookup = _lexiconStore.lookup(word);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _LexiconLookupSheet(word: word, lookup: lookup),
     );
   }
 
@@ -463,6 +481,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                     _SelectedAyahPanel(
                       selection: _selectedAyah!,
                       onBookmark: _bookmarkSelectedAyah,
+                      onDictionary: _lookupSelectedWord,
                       onShare: () => context.push<void>(
                         '/share-ayah/${_selectedAyah!.surahNumber}/${_selectedAyah!.ayahNumber}',
                       ),
@@ -542,6 +561,7 @@ class _SelectedAyahPanel extends StatelessWidget {
   const _SelectedAyahPanel({
     required this.selection,
     required this.onBookmark,
+    required this.onDictionary,
     required this.onShare,
     required this.onStudy,
     required this.onClear,
@@ -549,6 +569,7 @@ class _SelectedAyahPanel extends StatelessWidget {
 
   final _SelectedAyah selection;
   final VoidCallback onBookmark;
+  final VoidCallback onDictionary;
   final VoidCallback onShare;
   final VoidCallback onStudy;
   final VoidCallback onClear;
@@ -584,6 +605,12 @@ class _SelectedAyahPanel extends StatelessWidget {
               onPressed: onStudy,
               icon: const Icon(Icons.menu_book_outlined),
             ),
+            if (selection.word != null)
+              IconButton.filledTonal(
+                tooltip: 'البحث عن معنى الكلمة',
+                onPressed: onDictionary,
+                icon: const Icon(Icons.translate_rounded),
+              ),
             IconButton.filledTonal(
               tooltip: 'مشاركة الآية',
               onPressed: onShare,
@@ -677,6 +704,94 @@ class _ErrorState extends StatelessWidget {
               label: const Text('العودة'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LexiconLookupSheet extends StatelessWidget {
+  const _LexiconLookupSheet({required this.word, required this.lookup});
+
+  final String word;
+  final Future<QuranLexiconEntry> lookup;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: FractionallySizedBox(
+        heightFactor: 0.78,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+          child: FutureBuilder<QuranLexiconEntry>(
+            future: lookup,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Text(
+                    'لم يتوفر مدخل لهذه الكلمة حالياً. إذا سبق تنزيله فسيظهر دون اتصال.\n${snapshot.error}',
+                    textAlign: TextAlign.center,
+                  ),
+                );
+              }
+              final entry = snapshot.data!;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    entry.term,
+                    textDirection: TextDirection.rtl,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontFamily: 'Amiri',
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      child: SelectableText(
+                        entry.text,
+                        textDirection: TextDirection.rtl,
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(height: 1.8),
+                      ),
+                    ),
+                  ),
+                  const Divider(),
+                  Text(
+                    'المصدر: ${QuranLexiconEntry.sourceName}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  Text(
+                    '${QuranLexiconEntry.licenseName} — ${QuranLexiconEntry.licenseUrl}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  if (entry.revisionId != null)
+                    Text(
+                      'مراجعة المصدر #${entry.revisionId}'
+                      '${entry.revisionTimestamp == null ? '' : ' · ${entry.revisionTimestamp}'}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(entry.sourceUrl)),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                      label: const Text('فتح صفحة المصدر'),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'هذا مدخل معجمي مجتمعي وليس تفسيراً للآية أو حكماً شرعياً. يُحفظ بعد أول جلب لاستخدامه دون اتصال.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

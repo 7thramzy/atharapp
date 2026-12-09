@@ -1,8 +1,8 @@
 # Quran and UI font rights dossier
 
-**Review date:** 2026-12-06  
+**Review date:** 2026-12-09  
 **GitHub issue:** #2  
-**Scope:** Official KFGQPC Quran-font resources and Cairo UI font. No font binaries were downloaded or committed in this task.
+**Scope:** Official KFGQPC Quran-font resources, Cairo UI font, and Amiri plain-text Quran fallback. Cairo and Amiri binaries and their full OFL notices are now committed; the separate QCF page-font package remains under review.
 
 ## 1. King Fahd Glorious Quran Printing Complex (KFGQPC)
 
@@ -46,7 +46,7 @@ The official KFGQPC digital developer platform announcement describes Unicode Qu
 
 ### Decision
 
-**APPROVED for bundling and embedding in Athaar as an interface font under SIL Open Font License 1.1**, subject to preserving the license and copyright notices. This approval does not make Cairo a Quran-script font; do not use it as the canonical Mushaf font without separate rendering validation.
+**APPROVED AND BUNDLED in Athaar as an interface font under SIL Open Font License 1.1**, with the complete notice preserved in `assets/fonts/OFL-Cairo.txt`. This approval does not make Cairo a Quran-script font; do not use it as the canonical Mushaf font.
 
 ### Exact upstream source
 
@@ -57,7 +57,10 @@ The official KFGQPC digital developer platform announcement describes Unicode Qu
 - Font designer/project: Mohamed Gaber / The Cairo Project Authors.
 - License: SIL Open Font License 1.1.
 - Google Fonts metadata identifies the variable TTF as `Cairo[slnt,wght].ttf`, with Arabic and Latin subsets, sourced from the upstream Cairo project.
-- Exact binary version, commit pinned for Athaar, byte count, retrieval date, and SHA-256: **PENDING acquisition**. No font binary was downloaded in this research-only issue.
+- Exact binary: `assets/fonts/Cairo-Variable.ttf` (Google Fonts variable TTF), version 3.130.
+- Google Fonts metadata upstream source commit: `73d16933c6a0f341c27a69e401da83dcb0d53114`.
+- Exact committed Git blob SHA-1: `25641b1c828857698457bcd9f5a102616b4e8033`.
+- Full SIL OFL 1.1 text is preserved in `assets/fonts/OFL-Cairo.txt`.
 
 ### License conditions
 
@@ -122,3 +125,25 @@ The MIT file in the package repository is a software licence. It does not, by it
 The upstream Cairo repository's OFL.txt and AUTHORS.txt were inspected. Cairo is cleared for app bundling under SIL Open Font License 1.1; the licence permits embedding and redistribution with software, prohibits selling the font by itself, and requires the copyright/licence notice to accompany copies. The exact variable TTF has not yet been acquired, pinned, hashed or added to Athaar. The content manifest therefore records Cairo as **approved but not integrated**, not blocked and not currently shipped.
 
 Upstream: https://github.com/Gue3bara/Cairo
+
+
+## 4. Bundled open-font fallback — implemented 2026-12-09
+
+Two exact Google Fonts assets are now committed in `assets/fonts/` and declared in `pubspec.yaml`:
+
+| Family | Use in Athaar | Version | Licence | Exact binary Git blob SHA-1 |
+|---|---|---:|---|---|
+| Cairo | Global interface typography | Google Fonts snapshot | SIL OFL 1.1 | `25641b1c828857698457bcd9f5a102616b4e8033` |
+| Amiri | Plain-text Quran reading view | 1.002 | SIL OFL 1.1 | `14dfa0d6c80db50460d23daa306a7ac92e74676f` |
+
+The full upstream OFL notices are stored beside the binaries as `OFL-Cairo.txt` and `OFL-Amiri.txt`. Cairo is set as the app theme font; Amiri is explicitly applied to the plain-text ayah reader. Both assets are bundled, so these text surfaces do not need a network connection to render.
+
+Google Fonts metadata pins Cairo to upstream commit `73d16933c6a0f341c27a69e401da83dcb0d53114` and Amiri to `04d40ee68cc6b8cb6870eca81a8a7451165aa95a`. The package's QCF page fonts remain separate: Amiri is not a drop-in replacement for QCF's private-use glyph/page mapping. Do not describe it as a replacement for the 604-page Madinah Mushaf renderer.
+
+| Check | Result |
+|---|---|
+| Exact font binaries committed | PASS |
+| Full OFL notices committed | PASS |
+| Flutter theme and plain-text Quran fallback wired | PASS — CI pending |
+| Arabic shaping / line-wrap QA on physical Android and iOS devices | PENDING |
+| QCF package per-file redistribution rights | PENDING — not cleared by these fallback fonts |
