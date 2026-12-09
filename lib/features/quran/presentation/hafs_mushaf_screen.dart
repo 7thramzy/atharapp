@@ -30,10 +30,9 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
   PageController? _pageController;
   int _currentPage = 1;
-  int _loadGeneration = 0;
   bool _initializing = true;
-  bool _loadingPage = false;
   String? _error;
+  bool _userInteracted = false;
   _SelectedAyah? _selectedAyah;
   late final QuranLexiconStore _lexiconStore;
 
@@ -55,50 +54,25 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     try {
       final adapter = ref.read(hafsRendererAdapterProvider);
       await adapter.initialize();
-      final store = ref.read(athaarFeatureStoreProvider);
-      final savedPosition = await store.getReadingPosition();
-      await store.db.saveMetadata(key: 'quran_display_mode', value: 'mushaf');
       final requestedSurah = widget.initialSurahNumber;
       final requestedAyah = widget.initialAyahNumber ?? 1;
       final requestedPage = requestedSurah == null
           ? null
           : adapter.pageForAyah(requestedSurah, requestedAyah);
-      final savedPage = savedPosition == null
-          ? null
-          : adapter.pageForAyah(
-              savedPosition.surahNumber,
-              savedPosition.ayahNumber,
-            );
-      final restoredPage = requestedPage ?? savedPage ?? 1;
-      final restoredPosition = requestedPage != null
-          ? _SelectedAyah(
-              surahNumber: requestedSurah!,
-              ayahNumber: requestedAyah,
-            )
-          : savedPosition != null && savedPage != null
-              ? _SelectedAyah(
-                  surahNumber: savedPosition.surahNumber,
-                  ayahNumber: savedPosition.ayahNumber,
-                )
-              : null;
-      final start = adapter.pageStart(restoredPage);
-      final position = restoredPosition ??
-          _SelectedAyah(
-            surahNumber: start?.surahNumber ?? 1,
-            ayahNumber: start?.ayahNumber ?? 1,
-          );
-      await adapter.ensurePageFonts(restoredPage);
+      _currentPage = requestedPage ?? 1;
+      _pageController = PageController(initialPage: _currentPage - 1);
       if (!mounted) return;
-      await store.saveReadingPosition(
-        position.surahNumber,
-        position.ayahNumber,
-        readingMode: 'hafs_mushaf',
-      );
-      if (!mounted) return;
-      _currentPage = restoredPage;
-      _selectedAyah = restoredPosition;
-      _pageController = PageController(initialPage: restoredPage - 1);
       setState(() => _initializing = false);
+
+      if (requestedPage != null) {
+        unawaited(ref.read(athaarFeatureStoreProvider).saveReadingPosition(
+          requestedSurah!,
+          requestedAyah,
+          readingMode: 'hafs_mushaf',
+        ));
+      } else {
+        unawaited(_restoreSavedPosition(adapter));
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -108,40 +82,40 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     }
   }
 
-  void _onPageChanged(int pageNumber) {
-    if (pageNumber < 1 || pageNumber > _totalPages) return;
-    if (pageNumber == _currentPage && !_loadingPage) return;
-    unawaited(_loadPage(pageNumber));
+  Future<void> _restoreSavedPosition(HafsRendererAdapter adapter) async {
+    try {
+      final saved = await ref.read(athaarFeatureStoreProvider).getReadingPosition();
+      if (!mounted || saved == null || _userInteracted) return;
+      final page = adapter.pageForAyah(saved.surahNumber, saved.ayahNumber);
+      if (page == null) return;
+      setState(() {
+        _currentPage = page;
+        _selectedAyah = _SelectedAyah(
+          surahNumber: saved.surahNumber,
+          ayahNumber: saved.ayahNumber,
+        );
+      });
+      if (page != 1) _pageController?.jumpToPage(page - 1);
+    } catch (_) {
+      // Restoring a previous position is best-effort; the reader remains usable.
+    }
   }
 
-  Future<void> _loadPage(int pageNumber) async {
-    final generation = ++_loadGeneration;
+  void _onPageChanged(int pageNumber) {
+    if (pageNumber < 1 || pageNumber > _totalPages) return;
+    if (pageNumber == _currentPage) return;
+    _userInteracted = true;
+    final start = ref.read(hafsRendererAdapterProvider).pageStart(pageNumber);
     setState(() {
       _currentPage = pageNumber;
       _selectedAyah = null;
-      _loadingPage = true;
-      _error = null;
     });
-    try {
-      final adapter = ref.read(hafsRendererAdapterProvider);
-      await adapter.ensurePageFonts(pageNumber);
-      if (!mounted || generation != _loadGeneration) return;
-      final start = adapter.pageStart(pageNumber);
-      if (start != null) {
-        await ref.read(athaarFeatureStoreProvider).saveReadingPosition(
-          start.surahNumber,
-          start.ayahNumber,
-          readingMode: 'hafs_mushaf',
-        );
-      }
-    } catch (error) {
-      if (mounted && generation == _loadGeneration) {
-        setState(() => _error = error.toString());
-      }
-    } finally {
-      if (mounted && generation == _loadGeneration) {
-        setState(() => _loadingPage = false);
-      }
+    if (start != null) {
+      unawaited(ref.read(athaarFeatureStoreProvider).saveReadingPosition(
+        start.surahNumber,
+        start.ayahNumber,
+        readingMode: 'hafs_mushaf',
+      ));
     }
   }
 
@@ -151,6 +125,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     int wordIndex,
     String rawWord,
   ) {
+    _userInteracted = true;
     setState(() {
       _selectedAyah = _SelectedAyah(
         surahNumber: surahNumber,
@@ -167,6 +142,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
   }
 
   void _onVerseTap(int surahNumber, int ayahNumber) {
+    _userInteracted = true;
     setState(() {
       _selectedAyah = _SelectedAyah(
         surahNumber: surahNumber,
@@ -378,13 +354,6 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                                 ),
                               ),
                             ),
-                            if (_loadingPage)
-                              const Positioned(
-                                top: 0,
-                                left: 0,
-                                right: 0,
-                                child: LinearProgressIndicator(minHeight: 2),
-                              ),
                           ],
                         ),
                       ),
