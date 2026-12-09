@@ -117,6 +117,18 @@ class WajizTafsirPackStore {
     return true;
   }
 
+  Future<int> downloadedBytes() async {
+    final directory = await _directory();
+    var total = 0;
+    for (final asset in _assets) {
+      final file = File(
+        '${directory.path}${Platform.pathSeparator}${asset.name}',
+      );
+      if (await _isValid(file, asset)) total += await file.length();
+    }
+    return total;
+  }
+
   /// Explicit, user-initiated installation of the pinned offline pack.
   Future<void> download({
     TafsirPackProgress? onProgress,
