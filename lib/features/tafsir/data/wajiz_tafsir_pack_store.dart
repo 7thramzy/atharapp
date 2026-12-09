@@ -220,8 +220,7 @@ class WajizTafsirPackStore {
           'تعذر التحقق من سلامة ملف التفسير: ${asset.name}.',
         );
       }
-      // Keep the last known-good file until the staged replacement is verified.
-      final backup = File('${target.path}.backup');
+      // Reuse the verified backup path declared during recovery.
       if (await backup.exists()) await backup.delete();
       final hadTarget = await target.exists();
       if (hadTarget) await target.rename(backup.path);
