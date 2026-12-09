@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 typedef QuranTranslationPackProgress = void Function(
   int completedSurahs,
   int totalSurahs,
+  int downloadedBytes,
 );
 
 class QuranTranslationDownloadCancellation {
@@ -301,28 +302,31 @@ class QuranEncTranslationPackStore {
   }) async {
     final directory = await _editionDirectory(key: key, version: version);
     var completed = 0;
+    var completedBytes = 0;
     for (var start = 1; start <= 114; start += maxConcurrentDownloads) {
       if (_closed) throw StateError('Translation pack store is closed.');
       if (cancellation?.isCancelled == true) {
         throw const QuranTranslationDownloadCancelled();
       }
       final end = (start + maxConcurrentDownloads - 1).clamp(1, 114).toInt();
-      await Future.wait([
+      final batchBytes = await Future.wait<int>([
         for (var surah = start; surah <= end; surah++)
           _ensureSurah(
             directory: directory,
             key: key,
             surah: surah,
             cancellation: cancellation,
-          ).then((_) {
+          ).then((bytes) {
             completed++;
-            try {
-              onProgress?.call(completed, 114);
-            } catch (_) {
-              // Presentation callbacks must not interrupt durable downloads.
-            }
+            return bytes;
           }),
       ]);
+      completedBytes += batchBytes.fold(0, (sum, bytes) => sum + bytes);
+      try {
+        onProgress?.call(completed, 114, completedBytes);
+      } catch (_) {
+        // Presentation callbacks must not interrupt durable downloads.
+      }
     }
     _readyEditions.add('$key@$version');
   }
@@ -337,7 +341,7 @@ class QuranEncTranslationPackStore {
     );
   }
 
-  Future<void> _ensureSurah({
+  Future<int> _ensureSurah({
     required Directory directory,
     required String key,
     required int surah,
@@ -347,7 +351,7 @@ class QuranEncTranslationPackStore {
       throw const QuranTranslationDownloadCancelled();
     }
     final file = await _surahFile(directory, surah);
-    if (await _isValidSurahFile(file, surah)) return;
+    if (await _isValidSurahFile(file, surah)) return file.length();
     final uri = Uri.https(
       'quranenc.com',
       '/api/v1/translation/sura/$key/$surah',
@@ -398,6 +402,7 @@ class QuranEncTranslationPackStore {
       rethrow;
     }
     if (await backup.exists()) await backup.delete();
+    return file.length();
   }
 
   void _validateSurahPayload(List<int> bytes, int surah) {
