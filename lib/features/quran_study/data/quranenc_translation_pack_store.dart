@@ -353,26 +353,39 @@ class QuranEncTranslationPackStore {
       'quranenc.com',
       '/api/v1/translation/sura/$key/$surah',
     );
-    final response = await _client
-        .get(uri, headers: const {'Accept': 'application/json'})
-        .timeout(requestTimeout);
+    final request = http.Request('GET', uri)
+      ..headers['Accept'] = 'application/json';
+    final response = await _client.send(request).timeout(requestTimeout);
     if (response.statusCode != 200) {
+      await response.stream.drain<void>();
       throw HttpException(
         'تعذر تنزيل ترجمة السورة $surah (HTTP ${response.statusCode}).',
         uri: uri,
       );
     }
 
-    if (cancellation?.isCancelled == true) {
-      throw const QuranTranslationDownloadCancelled();
-    }
-    _validateSurahPayload(response.bodyBytes, surah);
     final partial = File('${file.path}.part');
-    await partial.writeAsBytes(response.bodyBytes, flush: true);
+    if (await partial.exists()) await partial.delete();
+    final sink = partial.openWrite();
+    try {
+      await for (final chunk in response.stream.timeout(requestTimeout)) {
+        if (cancellation?.isCancelled == true) {
+          throw const QuranTranslationDownloadCancelled();
+        }
+        sink.add(chunk);
+      }
+      await sink.flush();
+      await sink.close();
+    } catch (_) {
+      await sink.close();
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    }
     if (!await _isValidSurahFile(partial, surah)) {
       await partial.delete();
       throw FormatException('بيانات ترجمة السورة $surah غير مكتملة.');
     }
+    // Keep a previous valid surah until the downloaded replacement is verified.
     final backup = File('${file.path}.backup');
     if (await backup.exists()) await backup.delete();
     final hadFile = await file.exists();
