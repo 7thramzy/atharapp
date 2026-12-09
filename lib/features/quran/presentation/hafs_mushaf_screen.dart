@@ -62,7 +62,15 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
       _currentPage = requestedPage ?? 1;
       _pageController = PageController(initialPage: _currentPage - 1);
       if (!mounted) return;
-      setState(() => _initializing = false);
+      setState(() {
+        _initializing = false;
+        if (requestedSurah != null) {
+          _selectedAyah = _SelectedAyah(
+            surahNumber: requestedSurah,
+            ayahNumber: requestedAyah,
+          );
+        }
+      });
 
       if (requestedPage != null) {
         unawaited(ref.read(athaarFeatureStoreProvider).saveReadingPosition(
