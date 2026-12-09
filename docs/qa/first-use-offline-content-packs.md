@@ -1,4 +1,4 @@
-# First-use offline content download behavior
+# Explicit offline content download behavior
 
 Athaar keeps the installer compact. Content packs are installed into app-private storage only after the user explicitly confirms a download while connected; opening a tab or selecting an edition never starts a large download.
 
