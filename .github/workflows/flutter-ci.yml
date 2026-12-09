@@ -118,9 +118,6 @@ jobs:
       - name: Resolve dependencies
         run: flutter pub get
 
-      - name: Report QCF package font footprint
-        run: python tooling/quran/report_qcf_package_footprint.py
-
       - name: Generate Drift code
         run: dart run build_runner build
 
@@ -163,7 +160,7 @@ jobs:
       - name: Widget tests
         run: flutter test test/app/athaar_app_test.dart --reporter expanded --timeout 60s
 
-      - name: QCF reader and adapter tests
+      - name: Tanzil reader and renderer adapter tests
         run: flutter test test/quran --reporter expanded --timeout 60s
       - name: Local Quran audio-evaluation metric tests
         run: python -m unittest discover -s tooling/audio_evaluation -p 'test_*.py' -v
