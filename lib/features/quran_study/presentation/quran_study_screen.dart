@@ -177,7 +177,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         _loadingTafsir = false;
         _tafsirError = null;
       });
-      if (!available) return;
+      if (!available) {
+        return;
+      }
       final text = await repository.getTafsir(
         surah: widget.surahNumber,
         ayah: widget.ayahNumber,
