@@ -263,6 +263,38 @@ void main() {
         expect(result.ayahNumber, 1);
         expect(again.text, tafsirText);
         expect(requestCount, 2);
+
+        final installedTafsir = File(
+          '${root.path}/athaar_content/jami_wajiz_${WajizTafsirPackStore.sourceRevision}/ayah-test.json',
+        );
+        final lastKnownGood = await installedTafsir.readAsBytes();
+        final failingReplacement = WajizTafsirPackStore(
+          client: MockClient((request) async => http.Response('[]', 200)),
+          supportDirectory: () async => root,
+          sourceBaseUrl: 'https://content.example.test',
+          expectedTafsirRecordCount: 1,
+          expectedSurahInfoCount: 1,
+          assets: [
+            WajizTafsirPackAsset(
+              name: 'ayah-test.json',
+              bytes: 2,
+              gitBlobSha1: '0000000000000000000000000000000000000000',
+              firstSurah: 1,
+              lastSurah: 114,
+            ),
+            WajizTafsirPackAsset(
+              name: 'surah-test.json',
+              bytes: surahInfoBytes.length,
+              gitBlobSha1: blobSha1(surahInfoBytes),
+              firstSurah: 1,
+              lastSurah: 114,
+              isSurahInfo: true,
+            ),
+          ],
+        );
+        await expectLater(failingReplacement.download(), throwsFormatException);
+        failingReplacement.close();
+        expect(await installedTafsir.readAsBytes(), lastKnownGood);
       },
     );
 
