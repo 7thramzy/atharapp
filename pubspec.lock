@@ -885,14 +885,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.7.0"
-  qcf_quran_plus:
-    dependency: "direct main"
-    description:
-      name: qcf_quran_plus
-      sha256: "335ec9188d8a35114d4c7d0f3a578d4b3fed478aaa6dc34b6bedeae05228f124"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.1.1"
   recase:
     dependency: transitive
     description:

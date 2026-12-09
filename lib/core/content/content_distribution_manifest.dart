@@ -225,22 +225,24 @@ kAthaarContentResources = <ContentResourcePolicy>[
     id: 'amiri-quran-font',
     titleAr: 'خط المصحف — Amiri Quran',
     titleEn: 'Amiri Quran Typeface',
-    distributionClass: ContentDistributionClass.approvedNotIntegrated,
-    sourceName: 'Amiri Project / Fontsource distribution',
+    distributionClass: ContentDistributionClass.bundledOffline,
+    sourceName: 'Amiri Project (upstream release 1.003)',
     authorOrRightsHolder: 'The Amiri Project Authors and The Amiri Quran Project Authors',
-    editionOrVersion: 'Amiri Quran Regular 1.003; Fontsource 5.3.1, upstream revision 2e572a5271',
+    editionOrVersion: 'Amiri Quran Regular 1.003; upstream tag 1.003',
     licenseIdentifier: 'SIL Open Font License 1.1 (OFL-1.1)',
-    sourceUrl: 'https://github.com/aliftype/amiri',
+    sourceUrl: 'https://github.com/aliftype/amiri/tree/1.003',
+    sha256: '5594121cfcd33d05ea4635b7908d15c0eced0c91aa06469a95354b3369ca2949',
     attribution:
         'Amiri Quran: Copyright 2010-2022 The Amiri Project Authors and '
         'The Amiri Quran Project Authors (https://github.com/aliftype/amiri); '
-        'licensed under SIL Open Font License 1.1.',
+        'licensed under SIL Open Font License 1.1. Full OFL notice: '
+        'assets/fonts/OFL-AmiriQuran.txt.',
     limitations:
-        'Approved font source and licence identified; the exact TTF binary '
-        'must be added to assets/fonts with its upstream revision and '
-        'checksum before marking as bundledOffline. Preserve the complete '
-        'OFL 1.1 notice. Font choice does not alter or normalize Tanzil text.',
-    offlineAvailableByDefault: false,
+        'Bundled as assets/fonts/AmiriQuran-Regular.ttf. The font binary is '
+        'redistributable under OFL 1.1 with the accompanying copyright and '
+        'licence notice. It changes typography only; the canonical Tanzil '
+        'Uthmani v1.1 text remains verbatim.',
+    offlineAvailableByDefault: true,
     userDownloadSupported: false,
   ),
   ContentResourcePolicy(
