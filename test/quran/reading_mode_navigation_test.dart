@@ -26,6 +26,15 @@ Future<AppDatabase> _createDatabase() async {
   return database;
 }
 
+Future<void> _pumpUi(WidgetTester tester) async {
+  // The app shell can retain an indeterminate Material animation; avoid
+  // pumpAndSettle so the test waits for the reader/router without waiting
+  // for unrelated perpetual tickers.
+  for (var frame = 0; frame < 6; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -66,13 +75,13 @@ void main() {
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
     expect(find.textContaining('السورة 2 · الآية 2'), findsOneWidget);
 
     await tester.tap(find.byTooltip('القراءة النصية المحلية — تنزيل'));
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     final saved = await database.getReadingPosition();
     expect(saved?.surahNumber, 2);
