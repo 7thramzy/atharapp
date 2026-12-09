@@ -13,6 +13,7 @@ typedef QuranLexiconCacheWrite = Future<void> Function(
   String key,
   List<int> bytes,
 );
+typedef QuranLexiconCacheDelete = Future<void> Function(String key);
 
 /// On-demand Arabic Wiktionary lookup cache.
 ///
@@ -23,6 +24,7 @@ class QuranLexiconStore {
     http.Client? client,
     this._readCache,
     this._writeCache,
+    this._deleteCache,
     Future<Directory> Function()? supportDirectory,
     this.requestTimeout = const Duration(seconds: 20),
   }) : _client = client ?? http.Client(),
@@ -31,9 +33,11 @@ class QuranLexiconStore {
   final http.Client _client;
   final QuranLexiconCacheRead? _readCache;
   final QuranLexiconCacheWrite? _writeCache;
+  final QuranLexiconCacheDelete? _deleteCache;
   final Future<Directory> Function() _supportDirectory;
   final Duration requestTimeout;
   final Map<String, Future<QuranLexiconEntry>> _pending = {};
+  static int _temporaryFileSequence = 0;
   bool _closed = false;
 
   bool get isSupported => true;
@@ -57,17 +61,79 @@ class QuranLexiconStore {
 
   String _cacheKey(String term) => sha256.convert(utf8.encode(term)).toString();
 
+  Future<Directory> _cacheDirectory() async {
+    final support = await _supportDirectory();
+    return Directory(
+      '${support.path}${Platform.pathSeparator}athaar_lexicon'
+      '${Platform.pathSeparator}wiktionary_ar',
+    );
+  }
+
+  File _cacheFile(Directory directory, String key) =>
+      File('${directory.path}${Platform.pathSeparator}$key.json');
+
   Future<List<int>?> _read(String key) async {
     final injected = _readCache;
     if (injected != null) return injected(key);
-    final support = await _supportDirectory();
-    final file = File(
-      '${support.path}${Platform.pathSeparator}athaar_lexicon'
-      '${Platform.pathSeparator}wiktionary_ar'
-      '${Platform.pathSeparator}$key.json',
-    );
+
+    final directory = await _cacheDirectory();
+    final file = _cacheFile(directory, key);
     if (!await file.exists() || await file.length() == 0) return null;
     return file.readAsBytes();
+  }
+
+  Future<void> _delete(String key) async {
+    final injected = _deleteCache;
+    if (injected != null) {
+      await injected(key);
+      return;
+    }
+    // Injected caches own their storage lifecycle. Without an explicit delete
+    // callback there is no safe way for this store to mutate that cache.
+    if (_readCache != null || _writeCache != null) return;
+
+    final directory = await _cacheDirectory();
+    final file = _cacheFile(directory, key);
+    if (await file.exists()) await file.delete();
+  }
+
+  String _uniqueSibling(File target, String suffix) {
+    final sequence = _temporaryFileSequence++;
+    final unique = '${pid}.${DateTime.now().microsecondsSinceEpoch}.$sequence';
+    return '${target.path}.$suffix.$unique';
+  }
+
+  Future<void> _replaceFile(File partial, File target) async {
+    try {
+      // On file systems that support replacement by rename, this is the
+      // shortest and safest path: readers see either the old or new file.
+      await partial.rename(target.path);
+      return;
+    } on FileSystemException {
+      if (!await target.exists()) rethrow;
+    }
+
+    // Some platforms do not allow rename-over-existing. Keep a recoverable
+    // backup until the new file has been promoted successfully.
+    final backup = File(_uniqueSibling(target, 'backup'));
+    var movedOldFile = false;
+    try {
+      await target.rename(backup.path);
+      movedOldFile = true;
+      await partial.rename(target.path);
+      await backup.delete();
+    } catch (error, stackTrace) {
+      if (movedOldFile) {
+        try {
+          if (await target.exists()) await target.delete();
+          await backup.rename(target.path);
+        } catch (_) {
+          // Preserve the replacement error; the backup remains recoverable
+          // if the file system also prevents rollback.
+        }
+      }
+      Error.throwWithStackTrace(error, stackTrace);
+    }
   }
 
   Future<void> _write(String key, List<int> bytes) async {
@@ -76,17 +142,23 @@ class QuranLexiconStore {
       await injected(key, bytes);
       return;
     }
-    final support = await _supportDirectory();
-    final directory = Directory(
-      '${support.path}${Platform.pathSeparator}athaar_lexicon'
-      '${Platform.pathSeparator}wiktionary_ar',
-    );
+
+    final directory = await _cacheDirectory();
     await directory.create(recursive: true);
-    final target = File('${directory.path}${Platform.pathSeparator}$key.json');
-    final partial = File('${target.path}.part');
-    await partial.writeAsBytes(bytes, flush: true);
-    if (await target.exists()) await target.delete();
-    await partial.rename(target.path);
+    final target = _cacheFile(directory, key);
+    final partial = File(_uniqueSibling(target, 'part'));
+    try {
+      await partial.writeAsBytes(bytes, flush: true);
+      await _replaceFile(partial, target);
+    } finally {
+      if (await partial.exists()) {
+        try {
+          await partial.delete();
+        } on FileSystemException {
+          // A failed cleanup must not hide the original cache-write result.
+        }
+      }
+    }
   }
 
   Future<QuranLexiconEntry> lookup(String rawWord) async {
@@ -112,7 +184,18 @@ class QuranLexiconStore {
     } catch (_) {
       // Storage trouble must not prevent a live lookup.
     }
-    if (cached != null) return _decodeEntry(cached, term);
+    if (cached != null) {
+      try {
+        return _decodeEntry(cached, term);
+      } catch (_) {
+        // A corrupt cache entry is disposable; try the live source instead.
+        try {
+          await _delete(key);
+        } catch (_) {
+          // Preserve lookup behaviour even if cleanup is unavailable.
+        }
+      }
+    }
 
     try {
       final uri = Uri.https('ar.wiktionary.org', '/w/api.php', {
@@ -153,10 +236,18 @@ class QuranLexiconStore {
       List<int>? fallback;
       try {
         fallback = await _read(key);
+        if (fallback != null) return _decodeEntry(fallback, term);
       } catch (_) {
-        // Preserve the original request error if local storage is unavailable.
+        // Preserve the original request error if fallback cache is corrupt or
+        // local storage is unavailable.
       }
-      if (fallback != null) return _decodeEntry(fallback, term);
+      if (fallback != null) {
+        try {
+          await _delete(key);
+        } catch (_) {
+          // Preserve the original request error.
+        }
+      }
       Error.throwWithStackTrace(error, stackTrace);
     }
   }

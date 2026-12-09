@@ -7,6 +7,7 @@ typedef QuranLexiconCacheWrite = Future<void> Function(
   String key,
   List<int> bytes,
 );
+typedef QuranLexiconCacheDelete = Future<void> Function(String key);
 
 /// Web fallback: lookup is available only on native platforms in this release.
 class QuranLexiconStore {
@@ -14,6 +15,7 @@ class QuranLexiconStore {
     http.Client? client,
     QuranLexiconCacheRead? readCache,
     QuranLexiconCacheWrite? writeCache,
+    QuranLexiconCacheDelete? deleteCache,
   }) : _client = client ?? http.Client();
 
   final http.Client _client;
