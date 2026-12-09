@@ -351,6 +351,16 @@ class QuranEncTranslationPackStore {
       throw const QuranTranslationDownloadCancelled();
     }
     final file = await _surahFile(directory, surah);
+    final backup = File('${file.path}.backup');
+    // Recover a verified backup if the app stopped between the two renames.
+    if (await backup.exists()) {
+      if (await _isValidSurahFile(backup, surah)) {
+        if (await file.exists()) await file.delete();
+        await backup.rename(file.path);
+      } else {
+        await backup.delete();
+      }
+    }
     if (await _isValidSurahFile(file, surah)) return file.length();
     final uri = Uri.https(
       'quranenc.com',
