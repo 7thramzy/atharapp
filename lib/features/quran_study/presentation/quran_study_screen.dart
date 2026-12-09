@@ -76,6 +76,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   bool _tafsirPackAvailable = false;
   bool _downloadingTafsirPack = false;
   int _tafsirReceivedBytes = 0;
+  int _tafsirInitialBytes = 0;
   final Map<String, int> _tafsirProgressByFile = {};
   String? _tafsirDownloadError;
   TafsirPackDownloadCancellation? _tafsirCancellation;
@@ -185,26 +186,30 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
 
   Future<void> _downloadTafsirPack() async {
     if (_downloadingTafsirPack) return;
+    final repository = ref.read(quranStudyRepositoryProvider);
+    final alreadyDownloaded = await repository.downloadedTafsirBytes();
+    if (!mounted) return;
     final cancellation = TafsirPackDownloadCancellation();
     _tafsirCancellation = cancellation;
     setState(() {
       _downloadingTafsirPack = true;
-      _tafsirReceivedBytes = 0;
+      _tafsirInitialBytes = alreadyDownloaded;
+      _tafsirReceivedBytes = alreadyDownloaded;
       _tafsirProgressByFile.clear();
       _tafsirDownloadError = null;
     });
     try {
-      final repository = ref.read(quranStudyRepositoryProvider);
       await repository.downloadTafsirPack(
         cancellation: cancellation,
         onProgress: (fileName, received, __) {
           if (!mounted) return;
           setState(() {
             _tafsirProgressByFile[fileName] = received;
-            _tafsirReceivedBytes = _tafsirProgressByFile.values.fold(
-              0,
-              (total, value) => total + value,
-            );
+            _tafsirReceivedBytes = _tafsirInitialBytes +
+                _tafsirProgressByFile.values.fold(
+                  0,
+                  (total, value) => total + value,
+                );
           });
         },
       );
