@@ -2,6 +2,7 @@ import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/database_providers.dart';
 import 'package:athaar/features/quran/presentation/downloaded_quran_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
+import 'package:athaar/features/quran/data/tanzil_hafs_renderer_adapter.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,19 +37,13 @@ Future<void> _pumpUi(WidgetTester tester) async {
 }
 
 
-Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {
-  // Asset decoding and async reader initialization can outlast a fixed number
-  // of frames. Wait for the expected UI with a hard bound, not pumpAndSettle.
-  for (var frame = 0; frame < 100 && finder.evaluate().isEmpty; frame++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('reader mode navigation preserves the selected ayah in Drift',
       (tester) async {
+    final adapter = TanzilHafsRendererAdapter();
+    await tester.runAsync(adapter.initialize);
     final database = await _createDatabase();
     addTearDown(database.close);
 
@@ -80,11 +75,11 @@ void main() {
       ProviderScope(
         overrides: [
           appDatabaseProvider.overrideWith((ref) => database),
+          hafsRendererAdapterProvider.overrideWithValue(adapter),
         ],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
-    await _pumpUntilFound(tester, find.textContaining('السورة 2 · الآية 2'));
     await _pumpUi(tester);
 
     expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
