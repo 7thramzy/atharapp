@@ -6,6 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+Future<void> _pumpUi(WidgetTester tester) async {
+  // The app shell can retain an indeterminate Material animation; avoid
+  // pumpAndSettle so the test waits for the reader/router without waiting
+  // for unrelated perpetual tickers.
+  for (var frame = 0; frame < 6; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -27,7 +36,7 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
     expect(find.text('عرض نصي مرن'), findsOneWidget);
@@ -49,7 +58,7 @@ void main() {
     );
 
     await tester.tap(find.text('بِسْمِ').first);
-    await tester.pumpAndSettle();
+    await _pumpUi(tester);
 
     expect(find.textContaining('الكلمة 1'), findsOneWidget);
     expect(find.byTooltip('البحث عن معنى الكلمة'), findsOneWidget);
