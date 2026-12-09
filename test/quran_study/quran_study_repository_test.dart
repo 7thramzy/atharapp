@@ -95,6 +95,21 @@ void main() {
         );
         addTearDown(repository.close);
 
+        await expectLater(
+          repository.getTranslation(
+            key: 'english_rwwad',
+            version: '1.0.21',
+            surah: 1,
+            ayah: 1,
+          ),
+          throwsStateError,
+        );
+        expect(requestCount, 0);
+
+        await repository.downloadTranslationEdition(
+          key: 'english_rwwad',
+          version: '1.0.21',
+        );
         final result = await repository.getTranslation(
           key: 'english_rwwad',
           version: '1.0.21',
@@ -139,6 +154,10 @@ void main() {
             return http.Response(jsonEncode({'result': rows}), 200);
           }),
           supportDirectory: () async => root,
+        );
+        await firstStore.downloadEdition(
+          key: 'english_rwwad',
+          version: '1.0.21',
         );
         await firstStore.getAyah(
           key: 'english_rwwad',
@@ -230,6 +249,12 @@ void main() {
         final repository = QuranStudyRepository(tafsirPackStore: store);
         addTearDown(repository.close);
 
+        await expectLater(
+          repository.getTafsir(surah: 1, ayah: 1),
+          throwsStateError,
+        );
+        expect(requestCount, 0);
+        await repository.downloadTafsirPack();
         final result = await repository.getTafsir(surah: 1, ayah: 1);
         final again = await repository.getTafsir(surah: 1, ayah: 1);
 
