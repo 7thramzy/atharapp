@@ -3,8 +3,10 @@ import 'package:http/http.dart' as http;
 import 'quran_lexicon_entry.dart';
 
 typedef QuranLexiconCacheRead = Future<List<int>?> Function(String key);
-typedef QuranLexiconCacheWrite =
-    Future<void> Function(String key, List<int> bytes);
+typedef QuranLexiconCacheWrite = Future<void> Function(
+  String key,
+  List<int> bytes,
+);
 
 /// Web fallback: lookup is available only on native platforms in this release.
 class QuranLexiconStore {

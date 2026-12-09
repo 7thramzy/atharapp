@@ -9,8 +9,10 @@ import 'package:path_provider/path_provider.dart';
 import 'quran_lexicon_entry.dart';
 
 typedef QuranLexiconCacheRead = Future<List<int>?> Function(String key);
-typedef QuranLexiconCacheWrite =
-    Future<void> Function(String key, List<int> bytes);
+typedef QuranLexiconCacheWrite = Future<void> Function(
+  String key,
+  List<int> bytes,
+);
 
 /// On-demand Arabic Wiktionary lookup cache.
 ///
@@ -53,8 +55,7 @@ class QuranLexiconStore {
     return term;
   }
 
-  String _cacheKey(String term) =>
-      sha256.convert(utf8.encode(term)).toString();
+  String _cacheKey(String term) => sha256.convert(utf8.encode(term)).toString();
 
   Future<List<int>?> _read(String key) async {
     final injected = _readCache;
@@ -81,9 +82,7 @@ class QuranLexiconStore {
       '${Platform.pathSeparator}wiktionary_ar',
     );
     await directory.create(recursive: true);
-    final target = File(
-      '${directory.path}${Platform.pathSeparator}$key.json',
-    );
+    final target = File('${directory.path}${Platform.pathSeparator}$key.json');
     final partial = File('${target.path}.part');
     await partial.writeAsBytes(bytes, flush: true);
     if (await target.exists()) await target.delete();
@@ -133,8 +132,7 @@ class QuranLexiconStore {
             uri,
             headers: const {
               'Accept': 'application/json',
-              'User-Agent':
-                  'Athaar/0.3 (offline Arabic lexicon; https://github.com/7thramzy/atharapp)',
+              'User-Agent': 'Athaar/0.3 (offline Arabic lexicon; https://github.com/7thramzy/atharapp)',
             },
           )
           .timeout(requestTimeout);
@@ -175,20 +173,23 @@ class QuranLexiconStore {
     }
     final page = pages.first as Map;
     final extract = page['extract'];
-    if (page['missing'] == true || extract is! String || extract.trim().isEmpty) {
+    if (page['missing'] == true ||
+        extract is! String ||
+        extract.trim().isEmpty) {
       throw StateError('لا يوجد مدخل معجمي متاح لهذه الكلمة.');
     }
     final revisions = page['revisions'];
-    final revision = revisions is List && revisions.isNotEmpty &&
-            revisions.first is Map
+    final revision =
+        revisions is List && revisions.isNotEmpty && revisions.first is Map
         ? revisions.first as Map
         : const <String, Object?>{};
-    final title = page['title'] is String ? page['title'] as String : requestedTerm;
+    final title = page['title'] is String
+        ? page['title'] as String
+        : requestedTerm;
     return QuranLexiconEntry(
       term: title,
       text: extract,
-      sourceUrl:
-          'https://ar.wiktionary.org/wiki/${Uri.encodeComponent(title)}',
+      sourceUrl: 'https://ar.wiktionary.org/wiki/${Uri.encodeComponent(title)}',
       revisionId: revision['revid'] is int ? revision['revid'] as int : null,
       revisionTimestamp: revision['timestamp'] is String
           ? revision['timestamp'] as String

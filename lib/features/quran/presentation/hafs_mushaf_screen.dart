@@ -711,10 +711,7 @@ class _ErrorState extends StatelessWidget {
 }
 
 class _LexiconLookupSheet extends StatelessWidget {
-  const _LexiconLookupSheet({
-    required this.word,
-    required this.lookup,
-  });
+  const _LexiconLookupSheet({required this.word, required this.lookup});
 
   final String word;
   final Future<QuranLexiconEntry> lookup;
@@ -758,9 +755,8 @@ class _LexiconLookupSheet extends StatelessWidget {
                       child: SelectableText(
                         entry.text,
                         textDirection: TextDirection.rtl,
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          height: 1.8,
-                        ),
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(height: 1.8),
                       ),
                     ),
                   ),

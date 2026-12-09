@@ -282,7 +282,11 @@ class _DownloadedQuranReaderScreenState
                                   textDirection: TextDirection.rtl,
                                   textAlign: TextAlign.justify,
                                   style: Theme.of(context).textTheme.titleLarge
-                                      ?.copyWith(fontFamily: 'Amiri', height: 2.05, fontSize: 25),
+                                      ?.copyWith(
+                                        fontFamily: 'Amiri',
+                                        height: 2.05,
+                                        fontSize: 25,
+                                      ),
                                 ),
                                 const SizedBox(height: 8),
                                 Row(
