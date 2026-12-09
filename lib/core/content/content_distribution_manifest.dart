@@ -262,9 +262,9 @@ kAthaarContentResources = <ContentResourcePolicy>[
         'official KFGQPC digital rights apply only to verified official '
         'Complex files (https://qurancomplex.gov.sa/mushaf-printing).',
     limitations:
-        'BLOCKED for public/store distribution until exact provenance and '
-        'file-by-file mapping to official KFGQPC assets are established or '
-        'the assets are replaced with verified official Complex resources. '
+        'BLOCKED and excluded from Athaar distribution; no package assets are '
+        'copied into the app. The previous legal gate is closed by removing '
+        'the dependency, not by claiming a license for third-party files. '
         'The MIT code license does not license third-party fonts or page data.',
     offlineAvailableByDefault: false,
     userDownloadSupported: false,
