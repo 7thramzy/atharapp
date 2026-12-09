@@ -55,11 +55,11 @@ Do not combine the Tanzil offline dataset with Quran Foundation data unless a se
 - QuranEnc provides a live translation catalogue and individual ayah/footnote endpoints.
 - The app displays translation title, language, version, edition description, direction and publisher-provided footnotes.
 - Each translation remains a separate work with its own translator/publisher and use conditions. The catalogue endpoint is not a blanket redistribution licence.
-- No translation corpus is bundled in the installer. When a user selects an edition, Athaar downloads its 114 surah responses once, stores the original JSON in app-private storage under the exact key/version, and reuses it offline.
+- No translation corpus is bundled in the installer. Selecting an edition only selects it for display; it does not download the corpus. The user must press the explicit download action. Athaar then downloads the 114 surah responses, shows completed-surah progress and actual bytes received, supports cancellation/retry, stores original JSON in app-private storage under the exact key/version, and reuses it offline.
 - Keep the exact publisher text and footnotes unchanged and show QuranEnc plus the edition metadata beside the text.
 - When the catalogue reports a newer version, keep the previous local edition available while downloading the new version; do not silently rewrite the publisher's content.
 
-The current runtime is online and user-initiated. For future offline translation support, complete a separate rights review for every selected edition.
+The current runtime is user-initiated for offline installation. Opening the translation tab or changing the selected edition must never trigger a corpus download. The exact selected edition remains subject to its own publisher terms and attribution.
 
 ## 3. Word-by-word meanings and morphology
 
@@ -93,7 +93,7 @@ The current runtime is online and user-initiated. For future offline translation
 
 ## 4. Tafsir and Quranic commentary
 
-**Status: THE EXACT AL-JAMI' AL-WAJIZ EDITION IS LICENSED FOR VERBATIM REDISTRIBUTION, INCLUDING OFFLINE COPIES; ATHAAR DOWNLOADS THE COMPLETE PINNED PACK ON FIRST USE AND RETAINS IT LOCALLY. OTHER QUL EDITIONS REMAIN BLOCKED.**
+**Status: THE EXACT AL-JAMI' AL-WAJIZ EDITION IS LICENSED FOR VERBATIM REDISTRIBUTION, INCLUDING OFFLINE COPIES; ATHAAR OFFERS AN EXPLICIT USER-INITIATED DOWNLOAD AND RETAINS THE VERIFIED PACK LOCALLY. OTHER QUL EDITIONS REMAIN BLOCKED.**
 
 ### Selected edition — Al-Jami' Al-Wajiz (offline redistribution rights cleared)
 
@@ -102,10 +102,11 @@ The current runtime is online and user-initiated. For future offline translation
 - Author's source repository and explicit text licence: https://github.com/yamanamr/quran-tafsir-jami-wajiz
 - Licence: CC BY-ND 4.0, from the author's own repository `LICENSE` file.
 - The author licence expressly permits copying and redistribution in any medium/format and for any purpose, including commercial use, provided the author is credited, the licence is linked, and the work is not distributed in a modified form.
-- Pinned data distribution: `spa5k/tafsir_api@v1.2.3`, edition `ar-tafsir-al-jami-al-wajiz`; the mirror's README states this edition is imported from the author's JSON and its wording is redistributed unchanged.
-- Runtime source: the author's pinned Git revision `9ebcb53f813f538aa0d5ed483d67ac7cc7f67660`; first use downloads the three ayah JSON shards and the 114-surah introduction file (about 26.3 MiB total), verifies exact Git blob hashes and byte sizes, then retains the unchanged originals in app-private storage for offline access. The pack contains 6,228 ayah records; missing coordinates are shown as unavailable rather than invented.
-- Athaar currently requests one selected ayah at a time and does not persist the tafsir offline. This is an implementation limitation, not a restriction in the author's CC BY-ND licence.
-- A future offline implementation may retain verbatim source responses locally, provided it preserves the exact tafsir text, author/work attribution, source/version and CC BY-ND licence link, and does not abridge, normalize, paraphrase, or modify the text.
+- Canonical source and distribution: the author's own repository `yamanamr/quran-tafsir-jami-wajiz`, pinned to revision `9ebcb53f813f538aa0d5ed483d67ac7cc7f67660`. No third-party mirror is used as a runtime or licensing authority.
+- The user explicitly starts installation. Athaar downloads the three ayah JSON shards and the 114-surah introduction file (27,556,028 bytes; approximately 27.6 MB decimal / 26.3 MiB), verifies exact Git blob hashes and byte sizes, and retains the unchanged originals in app-private storage. The pack contains 6,228 ayah records; missing coordinates are shown as unavailable rather than invented.
+- The study screen separates pack availability from reading. Opening a tafsir tab checks local availability only and never starts a download.
+- Download uses staged `.part` files, integrity validation, per-file backup/rollback, progress reporting, cancellation and retry. A previous valid file is not deleted before its replacement passes verification.
+- Preserve the exact tafsir text, author/work attribution, source revision and CC BY-ND licence link; do not abridge, normalize, paraphrase, or modify the text.
 - The source JSON also carries Quran ayah text; that field has its own Quran-text provenance and must not replace Athaar's canonical Tanzil text. Keep the tafsir and canonical Quran text as separate fields.
 - The app verifies the returned surah/ayah coordinates and displays the text verbatim.
 - The study screen identifies the work, author, pinned version and CC BY-ND 4.0, and links to the author's licence.
@@ -117,7 +118,7 @@ The current runtime is online and user-initiated. For future offline translation
 - QUL Tafsir Muyassar Arabic (resource 38), Tafseer Al-Saadi Arabic (resource 24), and Arabic Al-Mukhtasar (resource 251) remain BLOCKED for embedding because their resource-specific pages do not provide adequate copyright information.
 - Do not copy tafsir databases from Quran Offline Mobile until the exact QUL resource records and terms are checked.
 - The MIT licence in the QUL software repository covers its software, not third-party tafsir text.
-- The author's CC BY-ND 4.0 grant clears verbatim redistribution of this exact tafsir edition for offline use. Athaar has not yet implemented offline persistence/download, so do not advertise the current app as having offline tafsir until that feature and its tests are completed.
+- The author's CC BY-ND 4.0 grant clears verbatim redistribution of this exact tafsir edition for offline use. The app requires an explicit download action and verifies the complete pinned pack before marking it available offline.
 - Do not turn commentary into AI-generated religious guidance. Any future explanatory layer requires a reviewed content policy and reliable citations.
 
 The detailed edition-level decision and sources are recorded in `docs/content-reviews/tafsir-translations.md`. A missing licence field or “copyright information unavailable” remains BLOCKED until the actual rights holder gives permission.

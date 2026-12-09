@@ -107,6 +107,41 @@ class QuranStudyRepository {
         .toList(growable: false);
   }
 
+  Future<bool> isTranslationEditionAvailable({
+    required String key,
+    required String version,
+  }) => _translationPackStore.isEditionAvailable(key: key, version: version);
+
+  Future<int> downloadedTranslationBytes({
+    required String key,
+    required String version,
+  }) =>
+      _translationPackStore.downloadedEditionBytes(key: key, version: version);
+
+  Future<void> downloadTranslationEdition({
+    required String key,
+    required String version,
+    QuranTranslationPackProgress? onProgress,
+    QuranTranslationDownloadCancellation? cancellation,
+  }) => _translationPackStore.downloadEdition(
+    key: key,
+    version: version,
+    onProgress: onProgress,
+    cancellation: cancellation,
+  );
+
+  Future<bool> isTafsirPackAvailable() => _tafsirPackStore.isAvailable();
+
+  Future<int> downloadedTafsirBytes() => _tafsirPackStore.downloadedBytes();
+
+  Future<void> downloadTafsirPack({
+    TafsirPackProgress? onProgress,
+    TafsirPackDownloadCancellation? cancellation,
+  }) => _tafsirPackStore.download(
+    onProgress: onProgress,
+    cancellation: cancellation,
+  );
+
   Future<QuranTranslationText> getTranslation({
     required String key,
     required String version,

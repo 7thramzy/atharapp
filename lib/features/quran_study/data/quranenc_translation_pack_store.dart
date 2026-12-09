@@ -8,7 +8,18 @@ import 'package:path_provider/path_provider.dart';
 typedef QuranTranslationPackProgress = void Function(
   int completedSurahs,
   int totalSurahs,
+  int downloadedBytes,
 );
+
+class QuranTranslationDownloadCancellation {
+  bool _cancelled = false;
+  bool get isCancelled => _cancelled;
+  void cancel() => _cancelled = true;
+}
+
+class QuranTranslationDownloadCancelled implements Exception {
+  const QuranTranslationDownloadCancelled();
+}
 
 /// Downloads one selected QuranEnc translation edition as 114 local surah
 /// files. Completed files survive interruption and are reused on retry.
@@ -197,8 +208,20 @@ class QuranEncTranslationPackStore {
     );
     final partial = File('${file.path}.part');
     await partial.writeAsBytes(bytes, flush: true);
-    if (await file.exists()) await file.delete();
-    await partial.rename(file.path);
+    // Keep the previous catalogue until the staged replacement is committed.
+    final backup = File('${file.path}.backup');
+    if (await backup.exists()) await backup.delete();
+    final hadFile = await file.exists();
+    if (hadFile) await file.rename(backup.path);
+    try {
+      await partial.rename(file.path);
+    } catch (_) {
+      if (hadFile && await backup.exists() && !await file.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+    if (await backup.exists()) await backup.delete();
   }
 
   Future<List<int>?> readCatalogue(String localization) async {
@@ -210,10 +233,39 @@ class QuranEncTranslationPackStore {
     return file.readAsBytes();
   }
 
-  Future<void> ensureEditionAvailable({
+  Future<bool> isEditionAvailable({
+    required String key,
+    required String version,
+  }) async {
+    final directory = await _editionDirectory(key: key, version: version);
+    for (var surah = 1; surah <= 114; surah++) {
+      final file = await _surahFile(directory, surah);
+      if (!await _isValidSurahFile(file, surah)) return false;
+    }
+    return true;
+  }
+
+  Future<int> downloadedEditionBytes({
+    required String key,
+    required String version,
+  }) async {
+    final directory = await _editionDirectory(key: key, version: version);
+    var total = 0;
+    for (var surah = 1; surah <= 114; surah++) {
+      final file = await _surahFile(directory, surah);
+      if (await file.exists() && await _isValidSurahFile(file, surah)) {
+        total += await file.length();
+      }
+    }
+    return total;
+  }
+
+  /// Installs the selected edition only after an explicit user action.
+  Future<void> downloadEdition({
     required String key,
     required String version,
     QuranTranslationPackProgress? onProgress,
+    QuranTranslationDownloadCancellation? cancellation,
   }) async {
     if (_closed) throw StateError('Translation pack store is closed.');
     final safeKey = _safePart(key, 'key');
@@ -230,6 +282,7 @@ class QuranEncTranslationPackStore {
       key: safeKey,
       version: safeVersion,
       onProgress: onProgress,
+      cancellation: cancellation,
     );
     _editionTasks[taskKey] = task;
     try {
@@ -245,23 +298,35 @@ class QuranEncTranslationPackStore {
     required String key,
     required String version,
     QuranTranslationPackProgress? onProgress,
+    QuranTranslationDownloadCancellation? cancellation,
   }) async {
     final directory = await _editionDirectory(key: key, version: version);
     var completed = 0;
+    var completedBytes = 0;
     for (var start = 1; start <= 114; start += maxConcurrentDownloads) {
       if (_closed) throw StateError('Translation pack store is closed.');
+      if (cancellation?.isCancelled == true) {
+        throw const QuranTranslationDownloadCancelled();
+      }
       final end = (start + maxConcurrentDownloads - 1).clamp(1, 114).toInt();
-      await Future.wait([
+      final batchBytes = await Future.wait<int>([
         for (var surah = start; surah <= end; surah++)
-          _ensureSurah(directory: directory, key: key, surah: surah).then((_) {
+          _ensureSurah(
+            directory: directory,
+            key: key,
+            surah: surah,
+            cancellation: cancellation,
+          ).then((bytes) {
             completed++;
-            try {
-              onProgress?.call(completed, 114);
-            } catch (_) {
-              // Presentation callbacks must not interrupt durable downloads.
-            }
+            return bytes;
           }),
       ]);
+      completedBytes += batchBytes.fold(0, (sum, bytes) => sum + bytes);
+      try {
+        onProgress?.call(completed, 114, completedBytes);
+      } catch (_) {
+        // Presentation callbacks must not interrupt durable downloads.
+      }
     }
     _readyEditions.add('$key@$version');
   }
@@ -276,37 +341,77 @@ class QuranEncTranslationPackStore {
     );
   }
 
-  Future<void> _ensureSurah({
+  Future<int> _ensureSurah({
     required Directory directory,
     required String key,
     required int surah,
+    QuranTranslationDownloadCancellation? cancellation,
   }) async {
+    if (cancellation?.isCancelled == true) {
+      throw const QuranTranslationDownloadCancelled();
+    }
     final file = await _surahFile(directory, surah);
-    if (await _isValidSurahFile(file, surah)) return;
-    if (await file.exists()) await file.delete();
-
+    final backup = File('${file.path}.backup');
+    // Recover a verified backup if the app stopped between the two renames.
+    if (await backup.exists()) {
+      if (await _isValidSurahFile(backup, surah)) {
+        if (await file.exists()) await file.delete();
+        await backup.rename(file.path);
+      } else {
+        await backup.delete();
+      }
+    }
+    if (await _isValidSurahFile(file, surah)) return file.length();
     final uri = Uri.https(
       'quranenc.com',
       '/api/v1/translation/sura/$key/$surah',
     );
-    final response = await _client
-        .get(uri, headers: const {'Accept': 'application/json'})
-        .timeout(requestTimeout);
+    final request = http.Request('GET', uri)
+      ..headers['Accept'] = 'application/json';
+    final response = await _client.send(request).timeout(requestTimeout);
     if (response.statusCode != 200) {
+      await response.stream.drain<void>();
       throw HttpException(
         'تعذر تنزيل ترجمة السورة $surah (HTTP ${response.statusCode}).',
         uri: uri,
       );
     }
 
-    _validateSurahPayload(response.bodyBytes, surah);
     final partial = File('${file.path}.part');
-    await partial.writeAsBytes(response.bodyBytes, flush: true);
+    if (await partial.exists()) await partial.delete();
+    final sink = partial.openWrite();
+    try {
+      await for (final chunk in response.stream.timeout(requestTimeout)) {
+        if (cancellation?.isCancelled == true) {
+          throw const QuranTranslationDownloadCancelled();
+        }
+        sink.add(chunk);
+      }
+      await sink.flush();
+      await sink.close();
+    } catch (_) {
+      await sink.close();
+      if (await partial.exists()) await partial.delete();
+      rethrow;
+    }
     if (!await _isValidSurahFile(partial, surah)) {
       await partial.delete();
       throw FormatException('بيانات ترجمة السورة $surah غير مكتملة.');
     }
-    await partial.rename(file.path);
+    // Reuse the verified backup path declared during recovery.
+    if (await backup.exists()) await backup.delete();
+    final hadFile = await file.exists();
+    if (hadFile) await file.rename(backup.path);
+    try {
+      await partial.rename(file.path);
+    } catch (_) {
+      if (hadFile && await backup.exists() && !await file.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+    if (await backup.exists()) await backup.delete();
+    return file.length();
   }
 
   void _validateSurahPayload(List<int> bytes, int surah) {
@@ -355,12 +460,13 @@ class QuranEncTranslationPackStore {
       throw RangeError.range(ayah, 1, ayahCounts[surah - 1], 'ayah');
     }
 
-    await ensureEditionAvailable(
-      key: key,
-      version: version,
-      onProgress: onProgress,
-    );
     final directory = await _editionDirectory(key: key, version: version);
+    final localFile = await _surahFile(directory, surah);
+    if (!await _isValidSurahFile(localFile, surah)) {
+      throw StateError(
+        'Translation edition is not installed. Download it first.',
+      );
+    }
     final file = await _surahFile(directory, surah);
     final decoded =
         jsonDecode(await file.readAsString()) as Map<String, dynamic>;

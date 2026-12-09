@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
+import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
+import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 import 'package:athaar/features/quran_study/data/quran_audio_player_provider.dart';
 import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
@@ -71,6 +73,21 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   bool _isRangePlayback = false;
   QuranTranslationText? _translation;
   QuranTafsirText? _tafsir;
+  bool _tafsirPackAvailable = false;
+  bool _downloadingTafsirPack = false;
+  int _tafsirReceivedBytes = 0;
+  int _tafsirInitialBytes = 0;
+  final Map<String, int> _tafsirProgressByFile = {};
+  String? _tafsirDownloadError;
+  TafsirPackDownloadCancellation? _tafsirCancellation;
+  bool _translationPackAvailable = false;
+  bool _downloadingTranslationPack = false;
+  int _translationDownloadedSurahs = 0;
+  int _translationDownloadedBytes = 0;
+  String? _translationDownloadError;
+  QuranTranslationDownloadCancellation? _translationCancellation;
+
+  static const int _wajizPackBytes = 27556028;
 
   @override
   void initState() {
@@ -81,7 +98,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     _playbackEventSubscription = _audioPlayer.playbackEventStream.listen(
       (_) {},
       onError: (Object error, StackTrace _) {
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
         setState(() {
           _loadingAudio = false;
           _audioError = error.toString();
@@ -125,7 +144,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           'The selected ayah is not present in the local Quran dataset.',
         );
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _surahName = matchingSurah.isEmpty
             ? 'السورة ${widget.surahNumber}'
@@ -134,7 +155,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         _loadingAyah = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _ayahError = error.toString();
         _loadingAyah = false;
@@ -144,22 +167,110 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
 
   Future<void> _loadTafsir() async {
     try {
-      final text = await ref
-          .read(quranStudyRepositoryProvider)
-          .getTafsir(surah: widget.surahNumber, ayah: widget.ayahNumber);
-      if (!mounted) return;
+      final repository = ref.read(quranStudyRepositoryProvider);
+      final available = await repository.isTafsirPackAvailable();
+      if (!mounted) {
+        return;
+      }
       setState(() {
-        _tafsir = text;
+        _tafsirPackAvailable = available;
         _loadingTafsir = false;
+        _tafsirError = null;
       });
+      if (!available) {
+        return;
+      }
+      final text = await repository.getTafsir(
+        surah: widget.surahNumber,
+        ayah: widget.ayahNumber,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _tafsir = text);
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _tafsirError = error.toString();
-        _loadingTafsir = false;
-      });
+      if (!mounted) {
+        return;
+      }
+      setState(() => _tafsirError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loadingTafsir = false);
     }
   }
+
+  Future<void> _downloadTafsirPack() async {
+    if (_downloadingTafsirPack) {
+      return;
+    }
+    final repository = ref.read(quranStudyRepositoryProvider);
+    final alreadyDownloaded = await repository.downloadedTafsirBytes();
+    if (!mounted) {
+      return;
+    }
+    final cancellation = TafsirPackDownloadCancellation();
+    _tafsirCancellation = cancellation;
+    setState(() {
+      _downloadingTafsirPack = true;
+      _tafsirInitialBytes = alreadyDownloaded;
+      _tafsirReceivedBytes = alreadyDownloaded;
+      _tafsirProgressByFile.clear();
+      _tafsirDownloadError = null;
+    });
+    try {
+      await repository.downloadTafsirPack(
+        cancellation: cancellation,
+        onProgress: (fileName, received, _) {
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _tafsirProgressByFile[fileName] = received;
+            _tafsirReceivedBytes =
+                _tafsirInitialBytes +
+                _tafsirProgressByFile.values.fold(
+                  0,
+                  (total, value) => total + value,
+                );
+          });
+        },
+      );
+      final available = await repository.isTafsirPackAvailable();
+      if (!available) {
+        throw StateError('تعذر التحقق من اكتمال حزمة التفسير.');
+      }
+      final text = await repository.getTafsir(
+        surah: widget.surahNumber,
+        ayah: widget.ayahNumber,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _tafsirPackAvailable = true;
+        _tafsir = text;
+      });
+    } on TafsirPackDownloadCancelled {
+      if (mounted) {
+        setState(
+          () => _tafsirDownloadError =
+              'أُلغي التنزيل. يمكنك إعادة المحاولة لاحقاً.',
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(() => _tafsirDownloadError = error.toString());
+      }
+    } finally {
+      if (identical(_tafsirCancellation, cancellation)) {
+        _tafsirCancellation = null;
+      }
+      if (mounted) {
+        setState(() => _downloadingTafsirPack = false);
+      }
+    }
+  }
+
+  void _cancelTafsirDownload() => _tafsirCancellation?.cancel();
 
   Future<void> _loadTranslationCatalog() async {
     try {
@@ -175,7 +286,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           : items.isNotEmpty
           ? items.first
           : null;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _translations = items;
         _selectedTranslation = selected;
@@ -185,7 +298,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         unawaited(_loadTranslation(selected));
       }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _translationsError = error.toString();
         _loadingTranslations = false;
@@ -197,30 +312,98 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     setState(() {
       _loadingTranslation = true;
       _translationError = null;
+      _translationDownloadError = null;
       _translation = null;
     });
     try {
-      final text = await ref
-          .read(quranStudyRepositoryProvider)
-          .getTranslation(
-            key: edition.key,
-            version: edition.version,
-            surah: widget.surahNumber,
-            ayah: widget.ayahNumber,
-          );
-      if (!mounted) return;
-      setState(() {
-        _translation = text;
-        _loadingTranslation = false;
-      });
+      final repository = ref.read(quranStudyRepositoryProvider);
+      final available = await repository.isTranslationEditionAvailable(
+        key: edition.key,
+        version: edition.version,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _translationPackAvailable = available);
+      if (!available) return;
+      final text = await repository.getTranslation(
+        key: edition.key,
+        version: edition.version,
+        surah: widget.surahNumber,
+        ayah: widget.ayahNumber,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() => _translation = text);
     } catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _translationError = error.toString();
-        _loadingTranslation = false;
-      });
+      if (!mounted) {
+        return;
+      }
+      setState(() => _translationError = error.toString());
+    } finally {
+      if (mounted) setState(() => _loadingTranslation = false);
     }
   }
+
+  Future<void> _downloadTranslationEdition() async {
+    final edition = _selectedTranslation;
+    if (edition == null || _downloadingTranslationPack) return;
+    final cancellation = QuranTranslationDownloadCancellation();
+    _translationCancellation = cancellation;
+    setState(() {
+      _downloadingTranslationPack = true;
+      _translationDownloadedSurahs = 0;
+      _translationDownloadedBytes = 0;
+      _translationDownloadError = null;
+    });
+    try {
+      final repository = ref.read(quranStudyRepositoryProvider);
+      await repository.downloadTranslationEdition(
+        key: edition.key,
+        version: edition.version,
+        cancellation: cancellation,
+        onProgress: (completed, _, downloadedBytes) {
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _translationDownloadedSurahs = completed;
+            _translationDownloadedBytes = downloadedBytes;
+          });
+        },
+      );
+      final text = await repository.getTranslation(
+        key: edition.key,
+        version: edition.version,
+        surah: widget.surahNumber,
+        ayah: widget.ayahNumber,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _translationPackAvailable = true;
+        _translation = text;
+      });
+    } on QuranTranslationDownloadCancelled {
+      if (mounted) {
+        setState(
+          () => _translationDownloadError =
+              'أُلغي التنزيل. السور المكتملة محفوظة ويمكن استكمال الباقي.',
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _translationDownloadError = error.toString());
+    } finally {
+      if (identical(_translationCancellation, cancellation)) {
+        _translationCancellation = null;
+      }
+      if (mounted) setState(() => _downloadingTranslationPack = false);
+    }
+  }
+
+  void _cancelTranslationDownload() => _translationCancellation?.cancel();
 
   Future<void> _loadReciterCatalog() async {
     try {
@@ -233,7 +416,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           : items.isNotEmpty
           ? items.first
           : null;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _reciters = items;
         _selectedReciter = selected;
@@ -261,7 +446,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
             final selected = preferred.isNotEmpty
                 ? preferred.first
                 : items.first;
-            if (!mounted) return;
+            if (!mounted) {
+              return;
+            }
             setState(() {
               _reciters = items;
               _selectedReciter = selected;
@@ -276,7 +463,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           // Fall through to surface original catalogue error.
         }
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _recitersError = error.toString();
         _loadingReciters = false;
@@ -294,13 +483,17 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       final downloadedBytes = await _offlineStore.downloadedBytes(
         reciter.identifier,
       );
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _downloadedSurahs = downloaded;
         _downloadedBytes = downloadedBytes;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _offlineError = error.toString());
     }
   }
@@ -327,7 +520,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         surah: widget.surahNumber,
         cancellation: cancellation,
         onProgress: (receivedBytes, totalBytes) {
-          if (!mounted) return;
+          if (!mounted) {
+            return;
+          }
           final progress = totalBytes == null || totalBytes <= 0
               ? null
               : (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble();
@@ -421,11 +616,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           failures.add(surah);
         }
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _offlineProgress = surah);
     }
     await _refreshOfflineSurahs();
-    if (!mounted) return;
+    if (!mounted) {
+      return;
+    }
     if (identical(_activeDownloadCancellation, cancellation)) {
       _activeDownloadCancellation = null;
     }
@@ -478,11 +677,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       _isRangePlayback = false;
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = true;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _audioError = null);
       unawaited(_audioPlayer.play());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _audioError = error.toString());
     }
   }
@@ -580,11 +783,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       _isRangePlayback = false;
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = false;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() => _loadingAudio = false);
       unawaited(_audioPlayer.play());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _audioError = error.toString();
         _loadingAudio = false;
@@ -606,7 +813,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       final repository = ref.read(quranStudyRepositoryProvider);
       final sources = <AudioSource>[];
       for (var ayah = startAyah; ayah <= endAyah; ayah++) {
-        if (!mounted) return;
+        if (!mounted) {
+          return;
+        }
         final uri = await repository.getAyahAudioUri(
           surah: widget.surahNumber,
           ayah: ayah,
@@ -624,7 +833,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           ),
         );
       }
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       await _audioPlayer.setAudioSources(
         sources,
         initialIndex: 0,
@@ -634,14 +845,18 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       await _audioPlayer.setLoopMode(_loopMode);
       _loadedReciterIdentifier = reciter.identifier;
       _loadedAudioIsOffline = false;
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _isRangePlayback = true;
         _loadingAudio = false;
       });
       unawaited(_audioPlayer.play());
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _audioError = error.toString();
         _loadingAudio = false;
@@ -735,7 +950,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     try {
       await _audioPlayer.setSpeed(speed);
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted) {
+        return;
+      }
       setState(() {
         _playbackSpeed = previous;
         _audioError = error.toString();
@@ -788,20 +1005,61 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       padding: const EdgeInsets.all(16),
       children: [
         if (_loadingTafsir)
-          Column(
-            children: [
-              const Center(child: CircularProgressIndicator()),
-              const SizedBox(height: 10),
-              Text(
-                _studyText(
-                  context,
-                  'يُنزّل التفسير كاملاً لأول مرة ويحفظه على الجهاز لاستخدامه دون إنترنت.',
-                  'Downloading the complete tafsir once and saving it on this device for offline reading.',
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+          const Center(child: CircularProgressIndicator())
+        else if (_downloadingTafsirPack)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'تنزيل الجامع الوجيز — ${_formatStorageUsage(_tafsirReceivedBytes)} / 27.6 MB',
+                  ),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: (_tafsirReceivedBytes / _wajizPackBytes)
+                        .clamp(0.0, 1.0)
+                        .toDouble(),
+                  ),
+                  TextButton.icon(
+                    onPressed: _cancelTafsirDownload,
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('إلغاء التنزيل'),
+                  ),
+                ],
               ),
-            ],
+            ),
+          )
+        else if (!_tafsirPackAvailable)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('تفسير الجامع الوجيز غير مثبت على الجهاز.'),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'حجم الحزمة الكامل: 27.6 MB (27,556,028 بايت) · 6,228 موضعاً تفسيرياً.',
+                  ),
+                  if (_tafsirDownloadError != null)
+                    AthaarMessageCard(
+                      isError: true,
+                      message: _tafsirDownloadError!,
+                    ),
+                  FilledButton.icon(
+                    onPressed: _downloadTafsirPack,
+                    icon: const Icon(Icons.download),
+                    label: Text(
+                      _tafsirDownloadError == null
+                          ? 'تنزيل التفسير للاستخدام دون اتصال'
+                          : 'إعادة المحاولة',
+                    ),
+                  ),
+                ],
+              ),
+            ),
           )
         else if (_tafsirError != null)
           AthaarMessageCard(isError: true, message: _tafsirError!)
@@ -888,13 +1146,70 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   ),
                 )
                 .toList(),
-            onChanged: (item) {
-              if (item == null) return;
-              setState(() => _selectedTranslation = item);
-              unawaited(_loadTranslation(item));
-            },
+            onChanged: _downloadingTranslationPack
+                ? null
+                : (item) {
+                    if (item == null) return;
+                    setState(() => _selectedTranslation = item);
+                    unawaited(_loadTranslation(item));
+                  },
           ),
         const SizedBox(height: 12),
+        if (_downloadingTranslationPack)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'تنزيل الترجمة: $_translationDownloadedSurahs / 114 سورة',
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: _translationDownloadedSurahs / 114,
+                  ),
+                  Text(
+                    'الحجم المحمّل: ${_formatStorageUsage(_translationDownloadedBytes)} · الحجم الإجمالي يختلف باختلاف الإصدار.',
+                  ),
+                  TextButton.icon(
+                    onPressed: _cancelTranslationDownload,
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('إلغاء التنزيل'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (!_translationPackAvailable && selected != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('هذه الترجمة غير مثبتة للاستخدام دون اتصال.'),
+                  Text(
+                    'الإصدار: ${selected.version} · 114 سورة. الحجم يختلف حسب الترجمة ويُقاس من البيانات الفعلية أثناء التنزيل.',
+                  ),
+                  if (_translationDownloadError != null)
+                    AthaarMessageCard(
+                      isError: true,
+                      message: _translationDownloadError!,
+                    ),
+                  FilledButton.icon(
+                    onPressed: _downloadTranslationEdition,
+                    icon: const Icon(Icons.download),
+                    label: Text(
+                      _translationDownloadError == null
+                          ? 'تنزيل الترجمة للاستخدام دون اتصال'
+                          : 'إعادة المحاولة',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (_loadingTranslation)
           Column(
             children: [

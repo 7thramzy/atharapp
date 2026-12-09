@@ -12,6 +12,16 @@ typedef TafsirPackProgress = void Function(
   int totalBytes,
 );
 
+class TafsirPackDownloadCancellation {
+  bool _cancelled = false;
+  bool get isCancelled => _cancelled;
+  void cancel() => _cancelled = true;
+}
+
+class TafsirPackDownloadCancelled implements Exception {
+  const TafsirPackDownloadCancelled();
+}
+
 /// First-use offline pack for the complete Al-Jami' Al-Wajiz ayah corpus.
 ///
 /// The source revision is immutable. Each file is checked against its Git blob
@@ -95,7 +105,35 @@ class WajizTafsirPackStore {
     return directory;
   }
 
-  Future<void> ensureAvailable({TafsirPackProgress? onProgress}) async {
+  Future<bool> isAvailable() async {
+    if (_closed) throw StateError('Tafsir pack store is closed.');
+    final directory = await _directory();
+    for (final asset in _assets) {
+      final file = File(
+        '${directory.path}${Platform.pathSeparator}${asset.name}',
+      );
+      if (!await _isValid(file, asset)) return false;
+    }
+    return true;
+  }
+
+  Future<int> downloadedBytes() async {
+    final directory = await _directory();
+    var total = 0;
+    for (final asset in _assets) {
+      final file = File(
+        '${directory.path}${Platform.pathSeparator}${asset.name}',
+      );
+      if (await _isValid(file, asset)) total += await file.length();
+    }
+    return total;
+  }
+
+  /// Explicit, user-initiated installation of the pinned offline pack.
+  Future<void> download({
+    TafsirPackProgress? onProgress,
+    TafsirPackDownloadCancellation? cancellation,
+  }) async {
     if (_closed) throw StateError('Tafsir pack store is closed.');
     if (_ready) return;
     final pending = _downloadTask;
@@ -103,7 +141,7 @@ class WajizTafsirPackStore {
       await pending;
       return;
     }
-    final task = _downloadAll(onProgress);
+    final task = _downloadAll(onProgress, cancellation);
     _downloadTask = task;
     try {
       await task;
@@ -112,16 +150,31 @@ class WajizTafsirPackStore {
     }
   }
 
-  Future<void> _downloadAll(TafsirPackProgress? onProgress) async {
+  Future<void> _downloadAll(
+    TafsirPackProgress? onProgress,
+    TafsirPackDownloadCancellation? cancellation,
+  ) async {
     final directory = await _directory();
     for (final asset in _assets) {
       if (_closed) throw StateError('Tafsir pack store is closed.');
+      if (cancellation?.isCancelled == true) {
+        throw const TafsirPackDownloadCancelled();
+      }
       final target = File(
         '${directory.path}${Platform.pathSeparator}${asset.name}',
       );
+      final backup = File('${target.path}.backup');
+      // Recover a valid backup left by a process interruption during commit.
+      if (await backup.exists()) {
+        if (await _isValid(backup, asset)) {
+          if (await target.exists()) await target.delete();
+          await backup.rename(target.path);
+        } else {
+          await backup.delete();
+        }
+      }
       if (await _isValid(target, asset)) continue;
 
-      if (await target.exists()) await target.delete();
       final partial = File('${target.path}.part');
       if (await partial.exists()) await partial.delete();
 
@@ -142,6 +195,9 @@ class WajizTafsirPackStore {
       try {
         await for (final chunk in response.stream.timeout(requestTimeout)) {
           if (_closed) throw StateError('Tafsir pack store is closed.');
+          if (cancellation?.isCancelled == true) {
+            throw const TafsirPackDownloadCancelled();
+          }
           sink.add(chunk);
           received += chunk.length;
           try {
@@ -164,7 +220,19 @@ class WajizTafsirPackStore {
           'تعذر التحقق من سلامة ملف التفسير: ${asset.name}.',
         );
       }
-      await partial.rename(target.path);
+      // Reuse the verified backup path declared during recovery.
+      if (await backup.exists()) await backup.delete();
+      final hadTarget = await target.exists();
+      if (hadTarget) await target.rename(backup.path);
+      try {
+        await partial.rename(target.path);
+      } catch (_) {
+        if (hadTarget && await backup.exists() && !await target.exists()) {
+          await backup.rename(target.path);
+        }
+        rethrow;
+      }
+      if (await backup.exists()) await backup.delete();
     }
     var tafsirRecordCount = 0;
     final seenAyahs = <String>{};
@@ -243,7 +311,6 @@ class WajizTafsirPackStore {
     required int surah,
     required int ayah,
   }) async {
-    await ensureAvailable();
     final asset = _assetForSurah(surah);
     final rows = await _readRows(asset);
     for (final row in rows) {
@@ -255,7 +322,6 @@ class WajizTafsirPackStore {
   }
 
   Future<Map<String, dynamic>?> getSurahInfo(int surah) async {
-    await ensureAvailable();
     final asset = _assets.last;
     final rows = await _readRows(asset);
     for (final row in rows) {
