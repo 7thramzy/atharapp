@@ -131,6 +131,8 @@ class QuranStudyRepository {
 
   Future<bool> isTafsirPackAvailable() => _tafsirPackStore.isAvailable();
 
+  Future<int> downloadedTafsirBytes() => _tafsirPackStore.downloadedBytes();
+
   Future<void> downloadTafsirPack({
     TafsirPackProgress? onProgress,
     TafsirPackDownloadCancellation? cancellation,
