@@ -931,7 +931,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   Text('تنزيل الجامع الوجيز — ${_formatStorageUsage(_tafsirReceivedBytes)} / 27.6 MB'),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
-                    value: (_tafsirReceivedBytes / _wajizPackBytes).clamp(0.0, 1.0),
+                    value: (_tafsirReceivedBytes / _wajizPackBytes)
+                        .clamp(0.0, 1.0)
+                        .toDouble(),
                   ),
                   TextButton.icon(
                     onPressed: _cancelTafsirDownload,
