@@ -75,7 +75,10 @@ void main() {
       expect(result.substitutions, 1);
       expect(result.omissions, 0);
       expect(result.additions, 0);
-      expect(result.words.map((word) => word.kind), contains(TasmiWordMatchKind.substituted));
+      expect(
+        result.words.map((word) => word.kind),
+        contains(TasmiWordMatchKind.substituted),
+      );
     });
 
     test('keeps the similarity bounded for longer noisy recognition', () {
