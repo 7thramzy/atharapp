@@ -210,7 +210,7 @@ void main() {
         await expectLater(store.lookup('غيرموجود'), throwsStateError);
         final directory = _lexiconDirectory(support);
         expect(
-          await directory.exists() ? await directory.list().toList() : [],
+          await directory.exists() ? await directory.list().toList() : <FileSystemEntity>[],
           isEmpty,
         );
       } finally {

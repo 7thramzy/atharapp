@@ -16,6 +16,7 @@ class QuranLexiconStore {
     QuranLexiconCacheRead? readCache,
     QuranLexiconCacheWrite? writeCache,
     QuranLexiconCacheDelete? deleteCache,
+    Future<Object> Function()? supportDirectory,
   }) : _client = client ?? http.Client();
 
   final http.Client _client;

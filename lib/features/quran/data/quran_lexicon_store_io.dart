@@ -99,7 +99,7 @@ class QuranLexiconStore {
 
   String _uniqueSibling(File target, String suffix) {
     final sequence = _temporaryFileSequence++;
-    final unique = '${pid}.${DateTime.now().microsecondsSinceEpoch}.$sequence';
+    final unique = '$pid.${DateTime.now().microsecondsSinceEpoch}.$sequence';
     return '${target.path}.$suffix.$unique';
   }
 
