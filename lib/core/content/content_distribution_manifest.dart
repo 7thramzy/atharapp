@@ -170,21 +170,25 @@ kAthaarContentResources = <ContentResourcePolicy>[
     distributionClass: ContentDistributionClass.userDownloadedOffline,
     sourceName: 'Author repository yamanamr/quran-tafsir-jami-wajiz; pinned source revision',
     authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
-    editionOrVersion: 'v1.2.3 (ar-tafsir-al-jami-al-wajiz)',
+    editionOrVersion: 'Author repository revision 9ebcb53f813f538aa0d5ed483d67ac7cc7f67660',
     licenseIdentifier: 'CC BY-ND 4.0 — verbatim redistribution permitted, including commercial use',
     sourceUrl: 'https://github.com/yamanamr/quran-tafsir-jami-wajiz',
     attribution:
         "Al-Jami' Al-Wajiz fi Tafsir Ay al-Kitab al-Aziz by Sheikh Dr. "
-        'Ayman Fathih Al-Amer (CC BY-ND 4.0, spa5k/tafsir_api@v1.2.3).',
+        'Ayman Fathih Al-Amer (CC BY-ND 4.0; author repository revision '
+        '9ebcb53f813f538aa0d5ed483d67ac7cc7f67660).',
     limitations:
         'The author license permits redistribution of the original tafsir '
         'verbatim, including commercial use, with attribution and a license '
-        'link. Athaar downloads the complete pinned corpus on first tafsir '
-        'use, verifies immutable Git blob hashes and exact file sizes, then '
-        'keeps the original JSON files in app-private storage for offline '
-        'reading. Preserve author, edition, version and license attribution; '
-        'never paraphrase, normalize, abridge or modify the text. Other '
-        'bundled fields such as Quran ayah text retain their own source rights.',
+        'link. The user explicitly starts the download; Athaar fetches the '
+        'complete pinned pack from the author repository, verifies immutable '
+        'Git blob hashes and exact file sizes, then keeps the original JSON '
+        'files in app-private storage for offline reading. The download is '
+        '27,556,028 bytes (about 27.6 MB decimal). Staged files are verified '
+        'before replacing existing files; backup/rollback preserves the last '
+        'valid copy on failure. Preserve author, revision and license '
+        'attribution; never paraphrase, normalize, abridge or modify the text. '
+        'Other bundled fields such as Quran ayah text retain their own source rights.',
     offlineAvailableByDefault: false,
     userDownloadSupported: true,
   ),
@@ -204,12 +208,15 @@ kAthaarContentResources = <ContentResourcePolicy>[
         'QuranEnc.com — Display translation title, language, version, '
         'edition description, direction, and publisher-provided footnotes.',
     limitations:
-        'The selected exact edition is downloaded as 114 original surah API '
-        'responses on first use and retained in app-private storage. Preserve '
-        'all translation text and footnotes unchanged, retain publisher and '
-        'edition/version metadata, refresh when the catalogue version changes, '
-        'and do not display inappropriate advertisements. Do not bundle '
-        'translation data in the installer.',
+        'The user must explicitly request installation; selecting an edition or '
+        'opening the translation view never starts a corpus download. The '
+        'selected edition is downloaded as 114 original surah API responses '
+        'and retained in app-private storage with completed-surah progress, '
+        'actual downloaded-byte reporting, cancellation and retry. The total '
+        'size varies by publisher edition and is measured from received files. '
+        'Preserve all translation text and footnotes unchanged, retain '
+        'publisher and edition/version metadata, and do not display '
+        'inappropriate advertisements. Do not bundle translation data.',
     offlineAvailableByDefault: false,
     userDownloadSupported: true,
   ),
