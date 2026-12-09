@@ -15,6 +15,15 @@ Future<void> _pumpUi(WidgetTester tester) async {
   }
 }
 
+
+Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {
+  // Asset decoding and async reader initialization can outlast a fixed number
+  // of frames. Wait for the expected UI with a hard bound, not pumpAndSettle.
+  for (var frame = 0; frame < 100 && finder.evaluate().isEmpty; frame++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -36,6 +45,7 @@ void main() {
         ),
       ),
     );
+    await _pumpUntilFound(tester, find.text('عرض نصي مرن'));
     await _pumpUi(tester);
 
     expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
