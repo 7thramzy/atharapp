@@ -151,6 +151,16 @@ class WajizTafsirPackStore {
       final target = File(
         '${directory.path}${Platform.pathSeparator}${asset.name}',
       );
+      final backup = File('${target.path}.backup');
+      // Recover a valid backup left by a process interruption during commit.
+      if (await backup.exists()) {
+        if (await _isValid(backup, asset)) {
+          if (await target.exists()) await target.delete();
+          await backup.rename(target.path);
+        } else {
+          await backup.delete();
+        }
+      }
       if (await _isValid(target, asset)) continue;
 
       final partial = File('${target.path}.part');
