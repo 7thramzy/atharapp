@@ -170,7 +170,8 @@ kAthaarContentResources = <ContentResourcePolicy>[
     distributionClass: ContentDistributionClass.userDownloadedOffline,
     sourceName: 'Author repository yamanamr/quran-tafsir-jami-wajiz; pinned source revision',
     authorOrRightsHolder: 'Sheikh Dr. Ayman Fathih Al-Amer',
-    editionOrVersion: 'Author repository revision 9ebcb53f813f538aa0d5ed483d67ac7cc7f67660',
+    editionOrVersion:
+        'Author repository revision 9ebcb53f813f538aa0d5ed483d67ac7cc7f67660',
     licenseIdentifier: 'CC BY-ND 4.0 — verbatim redistribution permitted, including commercial use',
     sourceUrl: 'https://github.com/yamanamr/quran-tafsir-jami-wajiz',
     attribution:

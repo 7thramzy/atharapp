@@ -185,118 +185,115 @@ void main() {
       },
     );
 
-    test(
-      'loads the complete Al-Jami Al-Wajiz pack and retains it offline',
-      () async {
-        const tafsirText = 'نص التفسير كما ورد من المؤلف دون تعديل.';
-        final tafsirBytes = utf8.encode(
-          jsonEncode([
-            {
-              'surah_number': 1,
-              'ayah_number': '1',
-              'tafsir_text': tafsirText,
-              'ayah_text': 'بِسْمِ اللَّهِ',
-            },
-          ]),
-        );
-        final surahInfoBytes = utf8.encode(
-          jsonEncode([
-            {'number': 1, 'name': 'الفاتحة'},
-          ]),
-        );
-        String blobSha1(List<int> bytes) => sha1.convert([
-          ...utf8.encode('blob ${bytes.length}\u0000'),
-          ...bytes,
-        ]).toString();
-        final root = await Directory.systemTemp.createTemp(
-          'athaar-wajiz-pack-test-',
-        );
-        addTearDown(() => root.delete(recursive: true));
-        var requestCount = 0;
-        final store = WajizTafsirPackStore(
-          client: MockClient((request) async {
-            requestCount++;
-            if (request.url.path.endsWith('ayah-test.json')) {
-              return http.Response.bytes(tafsirBytes, 200);
-            }
-            if (request.url.path.endsWith('surah-test.json')) {
-              return http.Response.bytes(surahInfoBytes, 200);
-            }
-            return http.Response('', 404);
-          }),
-          supportDirectory: () async => root,
-          sourceBaseUrl: 'https://content.example.test',
-          expectedTafsirRecordCount: 1,
-          expectedSurahInfoCount: 1,
-          assets: [
-            WajizTafsirPackAsset(
-              name: 'ayah-test.json',
-              bytes: tafsirBytes.length,
-              gitBlobSha1: blobSha1(tafsirBytes),
-              firstSurah: 1,
-              lastSurah: 114,
-            ),
-            WajizTafsirPackAsset(
-              name: 'surah-test.json',
-              bytes: surahInfoBytes.length,
-              gitBlobSha1: blobSha1(surahInfoBytes),
-              firstSurah: 1,
-              lastSurah: 114,
-              isSurahInfo: true,
-            ),
-          ],
-        );
-        final repository = QuranStudyRepository(tafsirPackStore: store);
-        addTearDown(repository.close);
+    test('loads the complete Al-Jami Al-Wajiz pack and retains it offline', () async {
+      const tafsirText = 'نص التفسير كما ورد من المؤلف دون تعديل.';
+      final tafsirBytes = utf8.encode(
+        jsonEncode([
+          {
+            'surah_number': 1,
+            'ayah_number': '1',
+            'tafsir_text': tafsirText,
+            'ayah_text': 'بِسْمِ اللَّهِ',
+          },
+        ]),
+      );
+      final surahInfoBytes = utf8.encode(
+        jsonEncode([
+          {'number': 1, 'name': 'الفاتحة'},
+        ]),
+      );
+      String blobSha1(List<int> bytes) => sha1.convert([
+        ...utf8.encode('blob ${bytes.length}\u0000'),
+        ...bytes,
+      ]).toString();
+      final root = await Directory.systemTemp.createTemp(
+        'athaar-wajiz-pack-test-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      var requestCount = 0;
+      final store = WajizTafsirPackStore(
+        client: MockClient((request) async {
+          requestCount++;
+          if (request.url.path.endsWith('ayah-test.json')) {
+            return http.Response.bytes(tafsirBytes, 200);
+          }
+          if (request.url.path.endsWith('surah-test.json')) {
+            return http.Response.bytes(surahInfoBytes, 200);
+          }
+          return http.Response('', 404);
+        }),
+        supportDirectory: () async => root,
+        sourceBaseUrl: 'https://content.example.test',
+        expectedTafsirRecordCount: 1,
+        expectedSurahInfoCount: 1,
+        assets: [
+          WajizTafsirPackAsset(
+            name: 'ayah-test.json',
+            bytes: tafsirBytes.length,
+            gitBlobSha1: blobSha1(tafsirBytes),
+            firstSurah: 1,
+            lastSurah: 114,
+          ),
+          WajizTafsirPackAsset(
+            name: 'surah-test.json',
+            bytes: surahInfoBytes.length,
+            gitBlobSha1: blobSha1(surahInfoBytes),
+            firstSurah: 1,
+            lastSurah: 114,
+            isSurahInfo: true,
+          ),
+        ],
+      );
+      final repository = QuranStudyRepository(tafsirPackStore: store);
+      addTearDown(repository.close);
 
-        await expectLater(
-          repository.getTafsir(surah: 1, ayah: 1),
-          throwsStateError,
-        );
-        expect(requestCount, 0);
-        await repository.downloadTafsirPack();
-        final result = await repository.getTafsir(surah: 1, ayah: 1);
-        final again = await repository.getTafsir(surah: 1, ayah: 1);
+      await expectLater(
+        repository.getTafsir(surah: 1, ayah: 1),
+        throwsStateError,
+      );
+      expect(requestCount, 0);
+      await repository.downloadTafsirPack();
+      final result = await repository.getTafsir(surah: 1, ayah: 1);
+      final again = await repository.getTafsir(surah: 1, ayah: 1);
 
-        expect(result.text, tafsirText);
-        expect(result.surahNumber, 1);
-        expect(result.ayahNumber, 1);
-        expect(again.text, tafsirText);
-        expect(requestCount, 2);
+      expect(result.text, tafsirText);
+      expect(result.surahNumber, 1);
+      expect(result.ayahNumber, 1);
+      expect(again.text, tafsirText);
+      expect(requestCount, 2);
 
-        final installedTafsir = File(
-          '${root.path}/athaar_content/jami_wajiz_${WajizTafsirPackStore.sourceRevision}/ayah-test.json',
-        );
-        final lastKnownGood = await installedTafsir.readAsBytes();
-        final failingReplacement = WajizTafsirPackStore(
-          client: MockClient((request) async => http.Response('[]', 200)),
-          supportDirectory: () async => root,
-          sourceBaseUrl: 'https://content.example.test',
-          expectedTafsirRecordCount: 1,
-          expectedSurahInfoCount: 1,
-          assets: [
-            WajizTafsirPackAsset(
-              name: 'ayah-test.json',
-              bytes: 2,
-              gitBlobSha1: '0000000000000000000000000000000000000000',
-              firstSurah: 1,
-              lastSurah: 114,
-            ),
-            WajizTafsirPackAsset(
-              name: 'surah-test.json',
-              bytes: surahInfoBytes.length,
-              gitBlobSha1: blobSha1(surahInfoBytes),
-              firstSurah: 1,
-              lastSurah: 114,
-              isSurahInfo: true,
-            ),
-          ],
-        );
-        await expectLater(failingReplacement.download(), throwsFormatException);
-        failingReplacement.close();
-        expect(await installedTafsir.readAsBytes(), lastKnownGood);
-      },
-    );
+      final installedTafsir = File(
+        '${root.path}/athaar_content/jami_wajiz_${WajizTafsirPackStore.sourceRevision}/ayah-test.json',
+      );
+      final lastKnownGood = await installedTafsir.readAsBytes();
+      final failingReplacement = WajizTafsirPackStore(
+        client: MockClient((request) async => http.Response('[]', 200)),
+        supportDirectory: () async => root,
+        sourceBaseUrl: 'https://content.example.test',
+        expectedTafsirRecordCount: 1,
+        expectedSurahInfoCount: 1,
+        assets: [
+          WajizTafsirPackAsset(
+            name: 'ayah-test.json',
+            bytes: 2,
+            gitBlobSha1: '0000000000000000000000000000000000000000',
+            firstSurah: 1,
+            lastSurah: 114,
+          ),
+          WajizTafsirPackAsset(
+            name: 'surah-test.json',
+            bytes: surahInfoBytes.length,
+            gitBlobSha1: blobSha1(surahInfoBytes),
+            firstSurah: 1,
+            lastSurah: 114,
+            isSurahInfo: true,
+          ),
+        ],
+      );
+      await expectLater(failingReplacement.download(), throwsFormatException);
+      failingReplacement.close();
+      expect(await installedTafsir.readAsBytes(), lastKnownGood);
+    });
 
     test('parses verse-by-verse Arabic reciter editions', () async {
       final repository = QuranStudyRepository(

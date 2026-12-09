@@ -115,7 +115,8 @@ class QuranStudyRepository {
   Future<int> downloadedTranslationBytes({
     required String key,
     required String version,
-  }) => _translationPackStore.downloadedEditionBytes(key: key, version: version);
+  }) =>
+      _translationPackStore.downloadedEditionBytes(key: key, version: version);
 
   Future<void> downloadTranslationEdition({
     required String key,

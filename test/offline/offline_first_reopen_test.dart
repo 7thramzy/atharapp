@@ -175,43 +175,40 @@ void main() {
       }
     });
 
-    test(
-      'QuranStudyRepository keeps uninstalled tafsir local-only and surfaces catalogue network errors',
-      () async {
-        final offlineClient = MockClient(
-          (_) async => throw const SocketException('Network unreachable'),
+    test('QuranStudyRepository keeps uninstalled tafsir local-only and surfaces catalogue network errors', () async {
+      final offlineClient = MockClient(
+        (_) async => throw const SocketException('Network unreachable'),
+      );
+      final repository = QuranStudyRepository(client: offlineClient);
+      try {
+        await expectLater(
+          repository.getTafsir(surah: 1, ayah: 1),
+          throwsStateError,
         );
-        final repository = QuranStudyRepository(client: offlineClient);
-        try {
-          await expectLater(
-            repository.getTafsir(surah: 1, ayah: 1),
-            throwsStateError,
-          );
-          await expectLater(
-            repository.getTranslations(),
-            throwsA(isA<SocketException>()),
-          );
-          await expectLater(
-            repository.getAudioEditions(),
-            throwsA(isA<SocketException>()),
-          );
-        } finally {
-          repository.close();
-        }
+        await expectLater(
+          repository.getTranslations(),
+          throwsA(isA<SocketException>()),
+        );
+        await expectLater(
+          repository.getAudioEditions(),
+          throwsA(isA<SocketException>()),
+        );
+      } finally {
+        repository.close();
+      }
 
-        final errorClient = MockClient(
-          (_) async => http.Response('Service Unavailable', 503),
+      final errorClient = MockClient(
+        (_) async => http.Response('Service Unavailable', 503),
+      );
+      final errorRepo = QuranStudyRepository(client: errorClient);
+      try {
+        await expectLater(
+          errorRepo.getTafsir(surah: 1, ayah: 1),
+          throwsStateError,
         );
-        final errorRepo = QuranStudyRepository(client: errorClient);
-        try {
-          await expectLater(
-            errorRepo.getTafsir(surah: 1, ayah: 1),
-            throwsStateError,
-          );
-        } finally {
-          errorRepo.close();
-        }
-      },
-    );
+      } finally {
+        errorRepo.close();
+      }
+    });
   });
 }

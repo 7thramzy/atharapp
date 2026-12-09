@@ -463,7 +463,9 @@ class QuranEncTranslationPackStore {
     final directory = await _editionDirectory(key: key, version: version);
     final localFile = await _surahFile(directory, surah);
     if (!await _isValidSurahFile(localFile, surah)) {
-      throw StateError('Translation edition is not installed. Download it first.');
+      throw StateError(
+        'Translation edition is not installed. Download it first.',
+      );
     }
     final file = await _surahFile(directory, surah);
     final decoded =

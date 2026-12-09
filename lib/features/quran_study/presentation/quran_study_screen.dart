@@ -99,8 +99,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       (_) {},
       onError: (Object error, StackTrace _) {
         if (!mounted) {
-        return;
-      }
+          return;
+        }
         setState(() {
           _loadingAudio = false;
           _audioError = error.toString();
@@ -205,8 +205,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     final repository = ref.read(quranStudyRepositoryProvider);
     final alreadyDownloaded = await repository.downloadedTafsirBytes();
     if (!mounted) {
-        return;
-      }
+      return;
+    }
     final cancellation = TafsirPackDownloadCancellation();
     _tafsirCancellation = cancellation;
     setState(() {
@@ -221,11 +221,12 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         cancellation: cancellation,
         onProgress: (fileName, received, _) {
           if (!mounted) {
-        return;
-      }
+            return;
+          }
           setState(() {
             _tafsirProgressByFile[fileName] = received;
-            _tafsirReceivedBytes = _tafsirInitialBytes +
+            _tafsirReceivedBytes =
+                _tafsirInitialBytes +
                 _tafsirProgressByFile.values.fold(
                   0,
                   (total, value) => total + value,
@@ -251,7 +252,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     } on TafsirPackDownloadCancelled {
       if (mounted) {
         setState(
-          () => _tafsirDownloadError = 'أُلغي التنزيل. يمكنك إعادة المحاولة لاحقاً.',
+          () => _tafsirDownloadError =
+              'أُلغي التنزيل. يمكنك إعادة المحاولة لاحقاً.',
         );
       }
     } catch (error) {
@@ -363,8 +365,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         cancellation: cancellation,
         onProgress: (completed, _, downloadedBytes) {
           if (!mounted) {
-        return;
-      }
+            return;
+          }
           setState(() {
             _translationDownloadedSurahs = completed;
             _translationDownloadedBytes = downloadedBytes;
@@ -386,7 +388,10 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       });
     } on QuranTranslationDownloadCancelled {
       if (mounted) {
-        setState(() => _translationDownloadError = 'أُلغي التنزيل. السور المكتملة محفوظة ويمكن استكمال الباقي.');
+        setState(
+          () => _translationDownloadError =
+              'أُلغي التنزيل. السور المكتملة محفوظة ويمكن استكمال الباقي.',
+        );
       }
     } catch (error) {
       if (mounted) setState(() => _translationDownloadError = error.toString());
@@ -442,8 +447,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                 ? preferred.first
                 : items.first;
             if (!mounted) {
-        return;
-      }
+              return;
+            }
             setState(() {
               _reciters = items;
               _selectedReciter = selected;
@@ -516,8 +521,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
         cancellation: cancellation,
         onProgress: (receivedBytes, totalBytes) {
           if (!mounted) {
-        return;
-      }
+            return;
+          }
           final progress = totalBytes == null || totalBytes <= 0
               ? null
               : (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble();
@@ -618,8 +623,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     }
     await _refreshOfflineSurahs();
     if (!mounted) {
-        return;
-      }
+      return;
+    }
     if (identical(_activeDownloadCancellation, cancellation)) {
       _activeDownloadCancellation = null;
     }
@@ -809,8 +814,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       final sources = <AudioSource>[];
       for (var ayah = startAyah; ayah <= endAyah; ayah++) {
         if (!mounted) {
-        return;
-      }
+          return;
+        }
         final uri = await repository.getAyahAudioUri(
           surah: widget.surahNumber,
           ayah: ayah,
@@ -1008,7 +1013,9 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('تنزيل الجامع الوجيز — ${_formatStorageUsage(_tafsirReceivedBytes)} / 27.6 MB'),
+                  Text(
+                    'تنزيل الجامع الوجيز — ${_formatStorageUsage(_tafsirReceivedBytes)} / 27.6 MB',
+                  ),
                   const SizedBox(height: 8),
                   LinearProgressIndicator(
                     value: (_tafsirReceivedBytes / _wajizPackBytes)
@@ -1033,13 +1040,22 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                 children: [
                   const Text('تفسير الجامع الوجيز غير مثبت على الجهاز.'),
                   const SizedBox(height: 6),
-                  const Text('حجم الحزمة الكامل: 27.6 MB (27,556,028 بايت) · 6,228 موضعاً تفسيرياً.'),
+                  const Text(
+                    'حجم الحزمة الكامل: 27.6 MB (27,556,028 بايت) · 6,228 موضعاً تفسيرياً.',
+                  ),
                   if (_tafsirDownloadError != null)
-                    AthaarMessageCard(isError: true, message: _tafsirDownloadError!),
+                    AthaarMessageCard(
+                      isError: true,
+                      message: _tafsirDownloadError!,
+                    ),
                   FilledButton.icon(
                     onPressed: _downloadTafsirPack,
                     icon: const Icon(Icons.download),
-                    label: Text(_tafsirDownloadError == null ? 'تنزيل التفسير للاستخدام دون اتصال' : 'إعادة المحاولة'),
+                    label: Text(
+                      _tafsirDownloadError == null
+                          ? 'تنزيل التفسير للاستخدام دون اتصال'
+                          : 'إعادة المحاولة',
+                    ),
                   ),
                 ],
               ),
@@ -1146,10 +1162,16 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('تنزيل الترجمة: $_translationDownloadedSurahs / 114 سورة'),
+                  Text(
+                    'تنزيل الترجمة: $_translationDownloadedSurahs / 114 سورة',
+                  ),
                   const SizedBox(height: 6),
-                  LinearProgressIndicator(value: _translationDownloadedSurahs / 114),
-                  Text('الحجم المحمّل: ${_formatStorageUsage(_translationDownloadedBytes)} · الحجم الإجمالي يختلف باختلاف الإصدار.'),
+                  LinearProgressIndicator(
+                    value: _translationDownloadedSurahs / 114,
+                  ),
+                  Text(
+                    'الحجم المحمّل: ${_formatStorageUsage(_translationDownloadedBytes)} · الحجم الإجمالي يختلف باختلاف الإصدار.',
+                  ),
                   TextButton.icon(
                     onPressed: _cancelTranslationDownload,
                     icon: const Icon(Icons.cancel_outlined),
@@ -1167,13 +1189,22 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Text('هذه الترجمة غير مثبتة للاستخدام دون اتصال.'),
-                  Text('الإصدار: ${selected.version} · 114 سورة. الحجم يختلف حسب الترجمة ويُقاس من البيانات الفعلية أثناء التنزيل.'),
+                  Text(
+                    'الإصدار: ${selected.version} · 114 سورة. الحجم يختلف حسب الترجمة ويُقاس من البيانات الفعلية أثناء التنزيل.',
+                  ),
                   if (_translationDownloadError != null)
-                    AthaarMessageCard(isError: true, message: _translationDownloadError!),
+                    AthaarMessageCard(
+                      isError: true,
+                      message: _translationDownloadError!,
+                    ),
                   FilledButton.icon(
                     onPressed: _downloadTranslationEdition,
                     icon: const Icon(Icons.download),
-                    label: Text(_translationDownloadError == null ? 'تنزيل الترجمة للاستخدام دون اتصال' : 'إعادة المحاولة'),
+                    label: Text(
+                      _translationDownloadError == null
+                          ? 'تنزيل الترجمة للاستخدام دون اتصال'
+                          : 'إعادة المحاولة',
+                    ),
                   ),
                 ],
               ),
