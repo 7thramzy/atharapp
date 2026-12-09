@@ -222,6 +222,28 @@ kAthaarContentResources = <ContentResourcePolicy>[
     userDownloadSupported: true,
   ),
   ContentResourcePolicy(
+    id: 'amiri-quran-font',
+    titleAr: 'خط المصحف — Amiri Quran',
+    titleEn: 'Amiri Quran Typeface',
+    distributionClass: ContentDistributionClass.approvedNotIntegrated,
+    sourceName: 'Amiri Project / Fontsource distribution',
+    authorOrRightsHolder: 'The Amiri Project Authors and The Amiri Quran Project Authors',
+    editionOrVersion: 'Amiri Quran Regular 1.003; Fontsource 5.3.1, upstream revision 2e572a5271',
+    licenseIdentifier: 'SIL Open Font License 1.1 (OFL-1.1)',
+    sourceUrl: 'https://github.com/aliftype/amiri',
+    attribution:
+        'Amiri Quran: Copyright 2010-2022 The Amiri Project Authors and '
+        'The Amiri Quran Project Authors (https://github.com/aliftype/amiri); '
+        'licensed under SIL Open Font License 1.1.',
+    limitations:
+        'Approved font source and licence identified; the exact TTF binary '
+        'must be added to assets/fonts with its upstream revision and '
+        'checksum before marking as bundledOffline. Preserve the complete '
+        'OFL 1.1 notice. Font choice does not alter or normalize Tanzil text.',
+    offlineAvailableByDefault: false,
+    userDownloadSupported: false,
+  ),
+  ContentResourcePolicy(
     id: 'qcf-mushaf-font-page-assets',
     titleAr: 'خطوط وأصول صفحات مصحف QCF (qcf_quran_plus)',
     titleEn: 'QCF Mushaf Font and Page Assets (qcf_quran_plus)',
