@@ -87,3 +87,8 @@ However, static inspection of startup, reopen lifecycle, network handling, and D
 ## Superseding decision — 2026-12-04
 
 The previous audit describes the former Firebase Auth/Firestore/FCM implementation. It is superseded for the first public release by decision D-019: Android and iOS together, no accounts or anonymous identities, no Firestore user data, no FCM registration, no cloud sync, and no cloud backup. Local reminders remain on-device. Reviewed admin announcements are bundled as versioned app content. This historical audit must not be used as evidence that remote push remains an approved feature.
+
+
+## Reader migration update — 2026-12-10
+
+The earlier audit's QCF page-renderer reference is historical. The current Hafs reader loads the bundled Tanzil Uthmani v1.1 JSON and Amiri Quran font locally, uses Tanzil's existing pageNumber metadata for logical navigation groups, and persists the selected ayah through Drift. No reader operation requires a network call or account. FCM/admin notifications remain independent and unchanged.
