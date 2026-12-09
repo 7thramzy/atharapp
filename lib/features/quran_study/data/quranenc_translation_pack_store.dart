@@ -208,7 +208,20 @@ class QuranEncTranslationPackStore {
     final partial = File('${file.path}.part');
     await partial.writeAsBytes(bytes, flush: true);
     if (await file.exists()) await file.delete();
-    await partial.rename(file.path);
+    // Keep the previous file until the replacement has passed validation.
+    final backup = File('${file.path}.backup');
+    if (await backup.exists()) await backup.delete();
+    final hadFile = await file.exists();
+    if (hadFile) await file.rename(backup.path);
+    try {
+      await partial.rename(file.path);
+    } catch (_) {
+      if (hadFile && await backup.exists() && !await file.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+    if (await backup.exists()) await backup.delete();
   }
 
   Future<List<int>?> readCatalogue(String localization) async {
@@ -336,8 +349,6 @@ class QuranEncTranslationPackStore {
     }
     final file = await _surahFile(directory, surah);
     if (await _isValidSurahFile(file, surah)) return;
-    if (await file.exists()) await file.delete();
-
     final uri = Uri.https(
       'quranenc.com',
       '/api/v1/translation/sura/$key/$surah',
