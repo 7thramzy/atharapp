@@ -117,3 +117,20 @@ The current official KFGQPC digital-Mushaf site was rechecked:
 The official font catalogue lists individual font products, but the reviewed page does not itself provide a clear, per-font redistribution licence. Do not treat the mere download availability of those TTF files as blanket permission to bundle them.
 
 **Release disposition remains unchanged:** current QCF package = blocked; official KFGQPC digital edition = promising permitted replacement source, not yet integrated or device-validated.
+
+
+## Amiri Quran replacement work — 2026-12-10
+
+The replacement renderer is being developed on branch `feat/licensed-amiri-quran-renderer` after the explicit-download work in PR #98 was merged. The selected font is **Amiri Quran Regular 1.003**, not the general-purpose Amiri Regular font.
+
+- Upstream project: https://github.com/aliftype/amiri
+- Distribution metadata: Fontsource `@fontsource/amiri-quran` 5.3.1
+- Upstream revision recorded by Fontsource: `2e572a5271`
+- Font file name in the upstream distribution: `AmiriQuran-Regular.ttf`
+- Licence: SIL Open Font License 1.1 (OFL-1.1)
+- Attribution: Copyright 2010-2022 The Amiri Project Authors and The Amiri Quran Project Authors.
+- Complete licence notice is being retained separately under `assets/fonts/OFL-AmiriQuran.txt`.
+
+The current QCF dependency remains blocked and must not be treated as rights-cleared. The final removal is coupled to the reader migration: the QCF-backed page widget and its package-specific adapter/tests must be replaced before removing the package from `pubspec.yaml`. The replacement must read the unchanged bundled Tanzil Uthmani v1.1 payload and preserve the reader contract, page/ayah mapping, word and verse selection, highlights, bookmarks, study/lexicon navigation, playback/tasmi synchronization, RTL, dark mode, and scalable type. Do not claim the 604-page Madinah pagination is reproduced unless an independently licensed page map is added and verified.
+
+**Current status:** font licence/provenance recorded; font binary and reader migration are still in progress. QCF removal and public-release clearance are not complete until the final integration and Android/iOS regression builds pass.
