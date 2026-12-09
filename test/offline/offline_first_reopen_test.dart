@@ -176,7 +176,7 @@ void main() {
     });
 
     test(
-      'QuranStudyRepository surfaces network errors cleanly without hanging',
+      'QuranStudyRepository keeps uninstalled tafsir local-only and surfaces catalogue network errors',
       () async {
         final offlineClient = MockClient(
           (_) async => throw const SocketException('Network unreachable'),
@@ -185,7 +185,7 @@ void main() {
         try {
           await expectLater(
             repository.getTafsir(surah: 1, ayah: 1),
-            throwsA(isA<SocketException>()),
+            throwsStateError,
           );
           await expectLater(
             repository.getTranslations(),
@@ -206,7 +206,7 @@ void main() {
         try {
           await expectLater(
             errorRepo.getTafsir(surah: 1, ayah: 1),
-            throwsA(isA<QuranStudyException>()),
+            throwsStateError,
           );
         } finally {
           errorRepo.close();
