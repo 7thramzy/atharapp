@@ -79,3 +79,8 @@ Per task constraints, `lib/features/quran/presentation/**` was audited without m
 - **Tests added:** `test/accessibility/accessibility_audit_test.dart`
 - **Local execution:** **Not run locally** because Flutter/Dart SDK is not installed in this Windows environment (consistent with D-002; CI runs Flutter 3.50.0).
 - **What is verified:** Exact WCAG 2.1 contrast math verified via Python script; widget & theme tests written to run in CI (`flutter test test/accessibility/accessibility_audit_test.dart`).
+
+
+## Reader renderer follow-up — 2026-12-10
+
+The primary Hafs reader now uses selectable, reflowable Tanzil text with the bundled Amiri Quran font rather than glyph-only QCF pages. Verse and word spans have individual Flutter gesture targets. RTL and theme-aware contrast are explicit; text size follows Flutter's text scaling. Device-level TalkBack and VoiceOver checks remain a release QA task.
