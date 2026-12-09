@@ -76,6 +76,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   bool _tafsirPackAvailable = false;
   bool _downloadingTafsirPack = false;
   int _tafsirReceivedBytes = 0;
+  final Map<String, int> _tafsirProgressByFile = {};
   String? _tafsirDownloadError;
   TafsirPackDownloadCancellation? _tafsirCancellation;
   bool _translationPackAvailable = false;
@@ -189,14 +190,22 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
     setState(() {
       _downloadingTafsirPack = true;
       _tafsirReceivedBytes = 0;
+      _tafsirProgressByFile.clear();
       _tafsirDownloadError = null;
     });
     try {
       final repository = ref.read(quranStudyRepositoryProvider);
       await repository.downloadTafsirPack(
         cancellation: cancellation,
-        onProgress: (_, received, __) {
-          if (mounted) setState(() => _tafsirReceivedBytes += received);
+        onProgress: (fileName, received, __) {
+          if (!mounted) return;
+          setState(() {
+            _tafsirProgressByFile[fileName] = received;
+            _tafsirReceivedBytes = _tafsirProgressByFile.values.fold(
+              0,
+              (total, value) => total + value,
+            );
+          });
         },
       );
       final available = await repository.isTafsirPackAvailable();
@@ -912,20 +921,48 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
       padding: const EdgeInsets.all(16),
       children: [
         if (_loadingTafsir)
-          Column(
-            children: [
-              const Center(child: CircularProgressIndicator()),
-              const SizedBox(height: 10),
-              Text(
-                _studyText(
-                  context,
-                  'يُنزّل التفسير كاملاً لأول مرة ويحفظه على الجهاز لاستخدامه دون إنترنت.',
-                  'Downloading the complete tafsir once and saving it on this device for offline reading.',
-                ),
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodySmall,
+          const Center(child: CircularProgressIndicator())
+        else if (_downloadingTafsirPack)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('تنزيل الجامع الوجيز — ${_formatStorageUsage(_tafsirReceivedBytes)} / 27.6 MB'),
+                  const SizedBox(height: 8),
+                  LinearProgressIndicator(
+                    value: (_tafsirReceivedBytes / _wajizPackBytes).clamp(0.0, 1.0),
+                  ),
+                  TextButton.icon(
+                    onPressed: _cancelTafsirDownload,
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('إلغاء التنزيل'),
+                  ),
+                ],
               ),
-            ],
+            ),
+          )
+        else if (!_tafsirPackAvailable)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('تفسير الجامع الوجيز غير مثبت على الجهاز.'),
+                  const SizedBox(height: 6),
+                  const Text('حجم الحزمة الكامل: 27.6 MB (27,556,028 بايت) · 6,228 موضعاً تفسيرياً.'),
+                  if (_tafsirDownloadError != null)
+                    AthaarMessageCard(isError: true, message: _tafsirDownloadError!),
+                  FilledButton.icon(
+                    onPressed: _downloadTafsirPack,
+                    icon: const Icon(Icons.download),
+                    label: Text(_tafsirDownloadError == null ? 'تنزيل التفسير للاستخدام دون اتصال' : 'إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
           )
         else if (_tafsirError != null)
           AthaarMessageCard(isError: true, message: _tafsirError!)
@@ -1019,6 +1056,46 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
             },
           ),
         const SizedBox(height: 12),
+        if (_downloadingTranslationPack)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('تنزيل الترجمة: $_translationDownloadedSurahs / 114 سورة'),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(value: _translationDownloadedSurahs / 114),
+                  Text('الحجم المحمّل: ${_formatStorageUsage(_translationDownloadedBytes)} · الحجم الإجمالي يختلف باختلاف الإصدار.'),
+                  TextButton.icon(
+                    onPressed: _cancelTranslationDownload,
+                    icon: const Icon(Icons.cancel_outlined),
+                    label: const Text('إلغاء التنزيل'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else if (!_translationPackAvailable && selected != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('هذه الترجمة غير مثبتة للاستخدام دون اتصال.'),
+                  Text('الإصدار: ${selected.version} · 114 سورة. الحجم يختلف حسب الترجمة ويُقاس من البيانات الفعلية أثناء التنزيل.'),
+                  if (_translationDownloadError != null)
+                    AthaarMessageCard(isError: true, message: _translationDownloadError!),
+                  FilledButton.icon(
+                    onPressed: _downloadTranslationEdition,
+                    icon: const Icon(Icons.download),
+                    label: Text(_translationDownloadError == null ? 'تنزيل الترجمة للاستخدام دون اتصال' : 'إعادة المحاولة'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         if (_loadingTranslation)
           Column(
             children: [
