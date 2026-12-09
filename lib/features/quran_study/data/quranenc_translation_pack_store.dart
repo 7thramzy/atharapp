@@ -373,7 +373,19 @@ class QuranEncTranslationPackStore {
       await partial.delete();
       throw FormatException('بيانات ترجمة السورة $surah غير مكتملة.');
     }
-    await partial.rename(file.path);
+    final backup = File('${file.path}.backup');
+    if (await backup.exists()) await backup.delete();
+    final hadFile = await file.exists();
+    if (hadFile) await file.rename(backup.path);
+    try {
+      await partial.rename(file.path);
+    } catch (_) {
+      if (hadFile && await backup.exists() && !await file.exists()) {
+        await backup.rename(file.path);
+      }
+      rethrow;
+    }
+    if (await backup.exists()) await backup.delete();
   }
 
   void _validateSurahPayload(List<int> bytes, int surah) {
