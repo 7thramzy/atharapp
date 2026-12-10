@@ -9,6 +9,7 @@ import 'package:athaar/features/quran_study/data/quran_audio_player_provider.dar
 import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:just_audio/just_audio.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,11 +22,13 @@ class QuranStudyScreen extends ConsumerStatefulWidget {
   const QuranStudyScreen({
     required this.surahNumber,
     required this.ayahNumber,
+    this.initialTab = 0,
     super.key,
   });
 
   final int surahNumber;
   final int ayahNumber;
+  final int initialTab;
 
   @override
   ConsumerState<QuranStudyScreen> createState() => _QuranStudyScreenState();
@@ -1706,12 +1709,38 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
+      initialIndex: widget.initialTab.clamp(0, 2).toInt(),
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
           leading: const AthaarBackButton(),
           title: Text(_studyText(context, 'دراسة الآية', 'Study this ayah')),
           actions: [
+            IconButton(
+              tooltip: _studyText(
+                context,
+                'مشاركة الآية مع التفسير والترجمة',
+                'Share ayah with available context',
+              ),
+              icon: const Icon(Icons.image_outlined),
+              onPressed: () {
+                final query = <String, String>{
+                  if (_translation != null) 'translation': _translation!.text,
+                  if (_tafsir != null) 'tafsir': _tafsir!.text,
+                  if (_translation != null || _tafsir != null)
+                    'source': [
+                      if (_tafsir != null) 'تفسير الوجيز — Quranpedia',
+                      if (_translation != null)
+                        'QuranEnc — ${_selectedTranslation?.title ?? 'الترجمة المحددة'}',
+                    ].join('؛ '),
+                };
+                final shareUri = Uri(
+                  path: '/share-ayah/${widget.surahNumber}/${widget.ayahNumber}',
+                  queryParameters: query.isEmpty ? null : query,
+                );
+                unawaited(context.push<void>(shareUri.toString()));
+              },
+            ),
             IconButton(
               tooltip: _studyText(
                 context,

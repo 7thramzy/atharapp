@@ -4,7 +4,6 @@ import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_entry.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_store.dart';
-import 'package:athaar/features/quran/data/quran_reader_routes.dart';
 import 'package:athaar/features/quran/data/tanzil_hafs_renderer_adapter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -184,38 +183,6 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
   void _clearSelection() => setState(() => _selectedAyah = null);
 
-  Future<void> _openDownloadedText() async {
-    final adapter = ref.read(hafsRendererAdapterProvider);
-    final saved = await ref
-        .read(athaarFeatureStoreProvider)
-        .getReadingPosition();
-    final pageStart = adapter.pageStart(_currentPage);
-    final surahNumber =
-        _selectedAyah?.surahNumber ??
-        saved?.surahNumber ??
-        pageStart?.surahNumber ??
-        1;
-    final ayahNumber =
-        _selectedAyah?.ayahNumber ??
-        saved?.ayahNumber ??
-        pageStart?.ayahNumber ??
-        1;
-    await ref
-        .read(athaarFeatureStoreProvider)
-        .saveReadingPosition(
-          surahNumber,
-          ayahNumber,
-          readingMode: 'hafs_mushaf',
-        );
-    if (!mounted) return;
-    await context.push<void>(
-      QuranReaderRoutes.downloadedText(
-        surahNumber: surahNumber,
-        ayahNumber: ayahNumber,
-      ),
-    );
-  }
-
   Future<void> _lookupSelectedWord() async {
     final word = _selectedAyah?.word;
     if (word == null) return;
@@ -226,6 +193,54 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
       showDragHandle: true,
       builder: (context) => _LexiconLookupSheet(word: word, lookup: lookup),
     );
+  }
+
+  Future<void> _addNoteToSelectedAyah() async {
+    final selection = _selectedAyah;
+    if (selection == null) return;
+    final controller = TextEditingController();
+    final note = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('ملاحظة خاصة للآية'),
+        content: TextField(
+          controller: controller,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            hintText: 'اكتب ملاحظتك واحفظها محلياً',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('حفظ'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (note == null || note.trim().isEmpty) return;
+    await ref.read(athaarFeatureStoreProvider).saveNote(
+      selection.surahNumber,
+      selection.ayahNumber,
+      note.trim(),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('تم حفظ الملاحظة محلياً')),
+    );
+  }
+
+  void _openTasmiForSelectedAyah() {
+    final selection = _selectedAyah;
+    if (selection == null) return;
+    unawaited(context.push<void>(
+      '/tasmi?surah=${selection.surahNumber}&ayah=${selection.ayahNumber}',
+    ));
   }
 
   Future<void> _bookmarkSelectedAyah() async {
@@ -308,11 +323,14 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
         title: const Text('المصحف المعتمد — حفص عن عاصم'),
         actions: [
           IconButton(
-            tooltip: 'القراءة النصية المحلية — تنزيل',
-            onPressed: _initializing || _error != null
-                ? null
-                : _openDownloadedText,
-            icon: const Icon(Icons.article_outlined),
+            tooltip: 'علاماتي المحفوظة',
+            onPressed: () => context.push<void>('/quran/bookmarks'),
+            icon: const Icon(Icons.bookmarks_outlined),
+          ),
+          IconButton(
+            tooltip: 'فهرس السور والبحث',
+            onPressed: () => context.push<void>('/quran/index'),
+            icon: const Icon(Icons.search_rounded),
           ),
           IconButton(
             tooltip: 'الانتقال إلى صفحة',
@@ -370,6 +388,8 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                       onShare: () => context.push<void>(
                         '/share-ayah/${_selectedAyah!.surahNumber}/${_selectedAyah!.ayahNumber}',
                       ),
+                      onNote: _addNoteToSelectedAyah,
+                      onTasmi: _openTasmiForSelectedAyah,
                       onStudy: () => context.push<void>(
                         '/quran/study/${_selectedAyah!.surahNumber}/${_selectedAyah!.ayahNumber}',
                       ),
@@ -566,6 +586,8 @@ class _SelectedAyahPanel extends StatelessWidget {
     required this.onDictionary,
     required this.onShare,
     required this.onStudy,
+    required this.onNote,
+    required this.onTasmi,
     required this.onClear,
   });
 
@@ -574,6 +596,8 @@ class _SelectedAyahPanel extends StatelessWidget {
   final VoidCallback onDictionary;
   final VoidCallback onShare;
   final VoidCallback onStudy;
+  final VoidCallback onNote;
+  final VoidCallback onTasmi;
   final VoidCallback onClear;
 
   @override
@@ -585,54 +609,99 @@ class _SelectedAyahPanel extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 2, 12, 8),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (selection.word != null)
-                    Text(
-                      selection.word!,
-                      textDirection: TextDirection.rtl,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-                ],
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (selection.word != null)
+                        Text(
+                          selection.word!,
+                          textDirection: TextDirection.rtl,
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'إغلاق التحديد',
+                  onPressed: onClear,
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
-            IconButton.filledTonal(
-              tooltip: 'التفسير والترجمة والتلاوة',
-              onPressed: onStudy,
-              icon: const Icon(Icons.menu_book_outlined),
-            ),
-            if (selection.word != null)
-              IconButton.filledTonal(
-                tooltip: 'البحث عن معنى الكلمة',
-                onPressed: onDictionary,
-                icon: const Icon(Icons.translate_rounded),
-              ),
-            IconButton.filledTonal(
-              tooltip: 'مشاركة الآية',
-              onPressed: onShare,
-              icon: const Icon(Icons.image_outlined),
-            ),
-            IconButton.filledTonal(
-              tooltip: 'حفظ علامة للآية',
-              onPressed: onBookmark,
-              icon: const Icon(Icons.bookmark_add_outlined),
-            ),
-            IconButton(
-              tooltip: 'إغلاق التحديد',
-              onPressed: onClear,
-              icon: const Icon(Icons.close),
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                _AyahAction(
+                  tooltip: 'التفسير والترجمة والتلاوة',
+                  icon: Icons.menu_book_outlined,
+                  onPressed: onStudy,
+                ),
+                _AyahAction(
+                  tooltip: 'التسميع الآلي',
+                  icon: Icons.mic_none_rounded,
+                  onPressed: onTasmi,
+                ),
+                if (selection.word != null)
+                  _AyahAction(
+                    tooltip: 'البحث عن معنى الكلمة',
+                    icon: Icons.translate_rounded,
+                    onPressed: onDictionary,
+                  ),
+                _AyahAction(
+                  tooltip: 'إضافة ملاحظة',
+                  icon: Icons.note_add_outlined,
+                  onPressed: onNote,
+                ),
+                _AyahAction(
+                  tooltip: 'مشاركة الآية',
+                  icon: Icons.image_outlined,
+                  onPressed: onShare,
+                ),
+                _AyahAction(
+                  tooltip: 'حفظ علامة للآية',
+                  icon: Icons.bookmark_add_outlined,
+                  onPressed: onBookmark,
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
+
+class _AyahAction extends StatelessWidget {
+  const _AyahAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton.filledTonal(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: Icon(icon),
+  );
 }
 
 class _PageNavigation extends StatelessWidget {

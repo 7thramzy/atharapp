@@ -6,7 +6,6 @@ import 'package:athaar/features/sharing/athaar_share_card_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:athaar/features/quran/data/quran_reader_routes.dart';
 
 String _t(BuildContext context, String ar, String en) =>
     Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
@@ -322,10 +321,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                         ),
                         leading: CircleAvatar(child: Text('${s['number']}')),
                         onTap: () => context.push<void>(
-                          QuranReaderRoutes.downloadedText(
-                            surahNumber: s['number'] as int,
-                            ayahNumber: 1,
-                          ),
+                          '/quran/mushaf?surah=${s['number']}&ayah=1',
                         ),
                       ),
                     ),
@@ -342,10 +338,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                           '${v['surah_name']} — ${v['ayah_number']}',
                         ),
                         onTap: () => context.push<void>(
-                          QuranReaderRoutes.downloadedText(
-                            surahNumber: v['surah_number'] as int,
-                            ayahNumber: v['ayah_number'] as int,
-                          ),
+                          '/quran/mushaf?surah=${v['surah_number']}&ayah=${v['ayah_number']}',
                         ),
                         trailing: Wrap(
                           spacing: 0,
@@ -785,10 +778,7 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                   onPressed: _surahs.isEmpty
                       ? null
                       : () => context.push<void>(
-                          QuranReaderRoutes.downloadedText(
-                            surahNumber: _selectedSurah,
-                            ayahNumber: _startAyah,
-                          ),
+                          '/quran/mushaf?surah=$_selectedSurah&ayah=$_startAyah',
                         ),
                   icon: const Icon(Icons.play_arrow_rounded),
                   label: Text(

@@ -1,6 +1,5 @@
 import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/database_providers.dart';
-import 'package:athaar/features/quran/presentation/downloaded_quran_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
 import 'package:athaar/features/quran/data/tanzil_hafs_renderer_adapter.dart';
 import 'package:drift/native.dart';
@@ -39,7 +38,9 @@ Future<void> _pumpUi(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('reader mode navigation preserves the selected ayah in Drift', (
+  testWidgets(
+    'the fixed Mushaf reader restores and preserves the selected ayah in Drift',
+    (
     tester,
   ) async {
     final adapter = TanzilHafsRendererAdapter();
@@ -61,14 +62,6 @@ void main() {
             ),
           ),
         ),
-        GoRoute(
-          path: '/quran/text/:surah',
-          builder: (context, state) => DownloadedQuranReaderScreen(
-            surahNumber: int.parse(state.pathParameters['surah'] ?? '2'),
-            initialAyahNumber:
-                int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
-          ),
-        ),
       ],
     );
     addTearDown(router.dispose);
@@ -87,14 +80,12 @@ void main() {
     expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
     expect(find.textContaining('السورة 2 · الآية 2'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('القراءة النصية المحلية — تنزيل'));
-    await _pumpUi(tester);
+    expect(find.byTooltip('القراءة النصية المحلية — تنزيل'), findsNothing);
+    expect(find.byTooltip('علاماتي المحفوظة'), findsOneWidget);
 
     final saved = await database.getReadingPosition();
     expect(saved?.surahNumber, 2);
     expect(saved?.ayahNumber, 2);
-    // The destination reader owns the active mode after navigation.
-    expect(saved?.readingMode, 'downloaded_text');
-    expect(find.byType(DownloadedQuranReaderScreen), findsOneWidget);
+    expect(saved?.readingMode, 'hafs_mushaf');
   }, timeout: const Timeout(Duration(seconds: 45)));
 }

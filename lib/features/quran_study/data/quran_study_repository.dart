@@ -130,6 +130,13 @@ class QuranStudyRepository {
     cancellation: cancellation,
   );
 
+  Future<void> deleteTranslationEdition({
+    required String key,
+    required String version,
+  }) => _translationPackStore.deleteEdition(key: key, version: version);
+
+  Future<void> deleteTafsirPack() => _tafsirPackStore.deletePack();
+
   Future<bool> isTafsirPackAvailable() => _tafsirPackStore.isAvailable();
 
   Future<int> downloadedTafsirBytes() => _tafsirPackStore.downloadedBytes();

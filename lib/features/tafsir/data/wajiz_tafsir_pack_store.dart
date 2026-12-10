@@ -129,6 +129,16 @@ class WajizTafsirPackStore {
     return total;
   }
 
+  /// Removes the complete verified Wajiz pack and in-memory decoded cache.
+  Future<void> deletePack() async {
+    final directory = await _directory();
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+    _decodedFiles.clear();
+    _ready = false;
+  }
+
   /// Explicit, user-initiated installation of the pinned offline pack.
   Future<void> download({
     TafsirPackProgress? onProgress,

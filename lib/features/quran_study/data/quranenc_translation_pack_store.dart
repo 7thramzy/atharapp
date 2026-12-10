@@ -260,6 +260,22 @@ class QuranEncTranslationPackStore {
     return total;
   }
 
+  /// Removes only the selected translation edition, preserving the catalogue.
+  Future<void> deleteEdition({
+    required String key,
+    required String version,
+  }) async {
+    final taskKey = '${_safePart(key, 'key')}@${_safePart(version, 'version')}';
+    if (_editionTasks.containsKey(taskKey)) {
+      throw StateError('ألغِ تنزيل الترجمة قبل حذفها.');
+    }
+    final directory = await _editionDirectory(key: key, version: version);
+    if (await directory.exists()) {
+      await directory.delete(recursive: true);
+    }
+    _readyEditions.remove(taskKey);
+  }
+
   /// Installs the selected edition only after an explicit user action.
   Future<void> downloadEdition({
     required String key,
