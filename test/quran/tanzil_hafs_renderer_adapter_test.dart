@@ -42,14 +42,18 @@ void main() {
       expect(adapter.pageForAyah(114, 6), 604);
     }, timeout: const Timeout(Duration(seconds: 45)));
 
-    test('keeps text pagination independent of two-page visual layout', () async {
-      await adapter.initialize();
-      expect(adapter.firstVisiblePage(2, twoPageLayout: true), 2);
-      expect(adapter.firstVisiblePage(2, twoPageLayout: false), 2);
-      await adapter.ensurePageFonts(604);
-      expect(() => adapter.pageStart(605), returnsNormally);
-      expect(adapter.pageStart(605), isNull);
-    }, timeout: const Timeout(Duration(seconds: 45)));
+    test(
+      'keeps text pagination independent of two-page visual layout',
+      () async {
+        await adapter.initialize();
+        expect(adapter.firstVisiblePage(2, twoPageLayout: true), 2);
+        expect(adapter.firstVisiblePage(2, twoPageLayout: false), 2);
+        await adapter.ensurePageFonts(604);
+        expect(() => adapter.pageStart(605), returnsNormally);
+        expect(adapter.pageStart(605), isNull);
+      },
+      timeout: const Timeout(Duration(seconds: 45)),
+    );
 
     test('retains original Uthmani text and surah-opening letters', () async {
       await adapter.initialize();

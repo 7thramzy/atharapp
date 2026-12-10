@@ -16,62 +16,62 @@ Future<void> _pumpUi(WidgetTester tester) async {
   }
 }
 
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('renders reflowable Amiri Quran text with verse and word actions',
-      (tester) async {
-    final adapter = TanzilHafsRendererAdapter();
-    await adapter.initialize();
-    final database = AppDatabase.forTesting(NativeDatabase.memory());
-    await database.initializeDefaults();
-    addTearDown(database.close);
+  testWidgets(
+    'renders reflowable Amiri Quran text with verse and word actions',
+    (tester) async {
+      final adapter = TanzilHafsRendererAdapter();
+      await adapter.initialize();
+      final database = AppDatabase.forTesting(NativeDatabase.memory());
+      await database.initializeDefaults();
+      addTearDown(database.close);
 
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWith((ref) => database),
-          hafsRendererAdapterProvider.overrideWithValue(adapter),
-        ],
-        child: const MaterialApp(
-          locale: Locale('en'),
-          supportedLocales: [Locale('en')],
-          home: HafsMushafScreen(),
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWith((ref) => database),
+            hafsRendererAdapterProvider.overrideWithValue(adapter),
+          ],
+          child: const MaterialApp(
+            locale: Locale('en'),
+            supportedLocales: [Locale('en')],
+            home: HafsMushafScreen(),
+          ),
         ),
-      ),
-    );
-    await _pumpUi(tester);
+      );
+      await _pumpUi(tester);
 
-    expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
-    expect(find.text('عرض نصي مرن'), findsOneWidget);
-    expect(find.text('صفحة 1 / 604'), findsOneWidget);
-    expect(find.byType(PageView), findsOneWidget);
-    expect(find.text('بِسْمِ'), findsOneWidget);
+      expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
+      expect(find.text('عرض نصي مرن'), findsOneWidget);
+      expect(find.text('صفحة 1 / 604'), findsOneWidget);
+      expect(find.byType(PageView), findsOneWidget);
+      expect(find.text('بِسْمِ'), findsOneWidget);
 
-    final pageView = find.byType(PageView);
-    expect(
-      find.ancestor(
-        of: pageView,
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Directionality &&
-              widget.textDirection == TextDirection.rtl,
+      final pageView = find.byType(PageView);
+      expect(
+        find.ancestor(
+          of: pageView,
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Directionality &&
+                widget.textDirection == TextDirection.rtl,
+          ),
         ),
-      ),
-      findsOneWidget,
-    );
+        findsOneWidget,
+      );
 
-    await tester.tap(find.text('بِسْمِ').first);
-    await _pumpUi(tester);
+      await tester.tap(find.text('بِسْمِ').first);
+      await _pumpUi(tester);
 
-    expect(find.textContaining('الكلمة 1'), findsOneWidget);
-    expect(find.byTooltip('البحث عن معنى الكلمة'), findsOneWidget);
-    final saved = await database.getReadingPosition();
-    expect(saved?.surahNumber, 1);
-    expect(saved?.ayahNumber, 1);
-    expect(saved?.readingMode, 'hafs_mushaf');
-  },
-      timeout: const Timeout(Duration(seconds: 45)),
+      expect(find.textContaining('الكلمة 1'), findsOneWidget);
+      expect(find.byTooltip('البحث عن معنى الكلمة'), findsOneWidget);
+      final saved = await database.getReadingPosition();
+      expect(saved?.surahNumber, 1);
+      expect(saved?.ayahNumber, 1);
+      expect(saved?.readingMode, 'hafs_mushaf');
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
   );
 }

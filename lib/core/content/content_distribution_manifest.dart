@@ -227,7 +227,8 @@ kAthaarContentResources = <ContentResourcePolicy>[
     titleEn: 'Amiri Quran Typeface',
     distributionClass: ContentDistributionClass.bundledOffline,
     sourceName: 'Amiri Project (upstream release 1.003)',
-    authorOrRightsHolder: 'The Amiri Project Authors and The Amiri Quran Project Authors',
+    authorOrRightsHolder:
+        'The Amiri Project Authors and The Amiri Quran Project Authors',
     editionOrVersion: 'Amiri Quran Regular 1.003; upstream tag 1.003',
     licenseIdentifier: 'SIL Open Font License 1.1 (OFL-1.1)',
     sourceUrl: 'https://github.com/aliftype/amiri/tree/1.003',

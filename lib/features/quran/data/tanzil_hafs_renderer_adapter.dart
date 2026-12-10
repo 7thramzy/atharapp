@@ -101,7 +101,10 @@ class TanzilHafsRendererAdapter implements HafsRendererAdapter {
     // isolate to decode it; decoding these bytes directly is deterministic in
     // widget tests and avoids isolate/fake-async hangs.
     final data = await _bundle.load(assetPath);
-    final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final bytes = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
     final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid Tanzil Quran payload.');
@@ -138,8 +141,10 @@ class TanzilHafsRendererAdapter implements HafsRendererAdapter {
       pageByAyah['${ayah.surahNumber}:${ayah.ayahNumber}'] = ayah.pageNumber;
     }
     if (pages.length != totalPagesCount ||
-        List<int>.generate(totalPagesCount, (i) => i + 1)
-            .any((page) => !pages.containsKey(page))) {
+        List<int>.generate(
+          totalPagesCount,
+          (i) => i + 1,
+        ).any((page) => !pages.containsKey(page))) {
       throw const FormatException('Tanzil metadata must cover all 604 pages.');
     }
 
