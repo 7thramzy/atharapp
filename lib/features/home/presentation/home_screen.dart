@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/core/design_system/athaar_colors.dart';
-import 'package:athaar/features/quran/data/quran_reader_routes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,7 +17,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   int? _lastSurah;
   int? _lastAyah;
-  String? _lastReadingMode;
   bool _loadingPosition = true;
 
   @override
@@ -37,7 +35,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         if (position != null) {
           _lastSurah = position.surahNumber;
           _lastAyah = position.ayahNumber;
-          _lastReadingMode = position.readingMode;
         }
         _loadingPosition = false;
       });
@@ -54,13 +51,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       await context.push<void>('/quran');
       return;
     }
-    final route = _lastReadingMode == 'hafs_mushaf'
-        ? QuranReaderRoutes.hafsMushaf(surahNumber: surah, ayahNumber: ayah)
-        : QuranReaderRoutes.downloadedText(
-            surahNumber: surah,
-            ayahNumber: ayah,
-          );
-    await context.push<void>(route);
+    await context.push<void>('/quran/mushaf?surah=$surah&ayah=$ayah');
   }
 
   String _resumeSubtitle(BuildContext context) {
@@ -211,11 +202,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         title: _t(context, 'التسميع', 'Recitation practice'),
                         subtitle: _t(
                           context,
-                          'تدرّب وسجّل',
-                          'Practice and record',
+                          'تسميع آلي ومراجعة',
+                          'Automatic recitation review',
                         ),
                         tint: const Color(0xFF826A91),
-                        onTap: () => context.push<void>('/audio-capture'),
+                        onTap: () => context.push<void>('/tasmi'),
                       ),
                       _FeatureCard(
                         width: cardWidth,
@@ -278,7 +269,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ? Icons.chevron_left_rounded
                         : Icons.chevron_right_rounded,
                   ),
-                  onTap: () => showAthaarMoreSheet(context),
+                  onTap: () => showAthaarMoreSheet(context, initialSurah: _lastSurah ?? 1, initialAyah: _lastAyah ?? 1),
                 ),
               ),
               const SizedBox(height: 12),
