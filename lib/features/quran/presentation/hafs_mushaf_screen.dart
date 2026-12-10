@@ -4,7 +4,6 @@ import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_entry.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_store.dart';
-import 'package:athaar/features/quran/data/quran_reader_routes.dart';
 import 'package:athaar/features/quran/data/tanzil_hafs_renderer_adapter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -184,38 +183,6 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
   void _clearSelection() => setState(() => _selectedAyah = null);
 
-  Future<void> _openDownloadedText() async {
-    final adapter = ref.read(hafsRendererAdapterProvider);
-    final saved = await ref
-        .read(athaarFeatureStoreProvider)
-        .getReadingPosition();
-    final pageStart = adapter.pageStart(_currentPage);
-    final surahNumber =
-        _selectedAyah?.surahNumber ??
-        saved?.surahNumber ??
-        pageStart?.surahNumber ??
-        1;
-    final ayahNumber =
-        _selectedAyah?.ayahNumber ??
-        saved?.ayahNumber ??
-        pageStart?.ayahNumber ??
-        1;
-    await ref
-        .read(athaarFeatureStoreProvider)
-        .saveReadingPosition(
-          surahNumber,
-          ayahNumber,
-          readingMode: 'hafs_mushaf',
-        );
-    if (!mounted) return;
-    await context.push<void>(
-      QuranReaderRoutes.downloadedText(
-        surahNumber: surahNumber,
-        ayahNumber: ayahNumber,
-      ),
-    );
-  }
-
   Future<void> _lookupSelectedWord() async {
     final word = _selectedAyah?.word;
     if (word == null) return;
@@ -308,11 +275,9 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
         title: const Text('المصحف المعتمد — حفص عن عاصم'),
         actions: [
           IconButton(
-            tooltip: 'القراءة النصية المحلية — تنزيل',
-            onPressed: _initializing || _error != null
-                ? null
-                : _openDownloadedText,
-            icon: const Icon(Icons.article_outlined),
+            tooltip: 'علاماتي المحفوظة',
+            onPressed: () => context.push<void>('/quran/bookmarks'),
+            icon: const Icon(Icons.bookmarks_outlined),
           ),
           IconButton(
             tooltip: 'الانتقال إلى صفحة',
