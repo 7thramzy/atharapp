@@ -62,6 +62,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
                   ayahNumber:
                       int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
+                  initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
                 ),
               ),
             ],
