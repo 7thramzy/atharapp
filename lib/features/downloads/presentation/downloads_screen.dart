@@ -351,7 +351,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
           ),
           const SizedBox(height: 8),
           Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
-          if (progress != null) progress,
+          ?progress,
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: controls),
         ],
