@@ -5,8 +5,6 @@ import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 import 'package:athaar/features/quran_study/data/quran_audio_player_provider.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
 import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
-import 'package:athaar/features/quran_study/data/quran_study_repository.dart'
-    show QuranAudioEdition, QuranTranslationEdition;
 import 'package:athaar/features/tafsir/data/wajiz_tafsir_pack_store.dart';
 import 'package:athaar/features/quran_study/data/quranenc_translation_pack_store.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,16 +87,21 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       if (!mounted) return;
       final translations = results[2] as List<QuranTranslationEdition>;
       final reciters = results[3] as List<QuranAudioEdition>;
-      final selectedTranslation = _selectedTranslation == null
-          ? (translations.isEmpty ? null : translations.first)
-          : translations.where((item) => item.key == _selectedTranslation!.key &&
-                  item.version == _selectedTranslation!.version).firstOrNull ??
-              (translations.isEmpty ? null : translations.first);
-      final selectedReciter = _selectedReciter == null
-          ? (reciters.isEmpty ? null : reciters.first)
-          : reciters.where((item) => item.identifier == _selectedReciter!.identifier)
-                  .firstOrNull ??
-              (reciters.isEmpty ? null : reciters.first);
+      final matchingTranslations = _selectedTranslation == null
+          ? <QuranTranslationEdition>[]
+          : translations.where((item) =>
+              item.key == _selectedTranslation!.key &&
+              item.version == _selectedTranslation!.version).toList();
+      final selectedTranslation = matchingTranslations.isNotEmpty
+          ? matchingTranslations.first
+          : translations.isEmpty ? null : translations.first;
+      final matchingReciters = _selectedReciter == null
+          ? <QuranAudioEdition>[]
+          : reciters.where((item) =>
+              item.identifier == _selectedReciter!.identifier).toList();
+      final selectedReciter = matchingReciters.isNotEmpty
+          ? matchingReciters.first
+          : reciters.isEmpty ? null : reciters.first;
       var translationAvailable = false;
       var translationBytes = 0;
       if (selectedTranslation != null) {
@@ -430,7 +433,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                           width: 260,
                           child: DropdownButtonFormField<QuranTranslationEdition>(
                             isExpanded: true,
-                            value: _selectedTranslation,
+                            initialValue: _selectedTranslation,
                             decoration: const InputDecoration(labelText: 'الترجمة'),
                             items: _translations.map((item) => DropdownMenuItem(value: item, child: Text(item.title, overflow: TextOverflow.ellipsis))).toList(),
                             onChanged: _translationBusy ? null : (value) async {
@@ -459,7 +462,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                           width: 260,
                           child: DropdownButtonFormField<QuranAudioEdition>(
                             isExpanded: true,
-                            value: _selectedReciter,
+                            initialValue: _selectedReciter,
                             decoration: const InputDecoration(labelText: 'القارئ'),
                             items: _reciters.map((item) => DropdownMenuItem(value: item, child: Text(item.displayName, overflow: TextOverflow.ellipsis))).toList(),
                             onChanged: _audioBusy ? null : (value) async {
