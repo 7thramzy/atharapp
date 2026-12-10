@@ -38,7 +38,7 @@ Future<void> _pumpUi(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('reader mode navigation preserves the selected ayah in Drift', (
+  testWidgets('the fixed Mushaf reader restores and preserves the selected ayah in Drift', (
     tester,
   ) async {
     final adapter = TanzilHafsRendererAdapter();
