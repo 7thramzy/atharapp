@@ -269,7 +269,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ? Icons.chevron_left_rounded
                         : Icons.chevron_right_rounded,
                   ),
-                  onTap: () => showAthaarMoreSheet(context, initialSurah: _lastSurah ?? 1, initialAyah: _lastAyah ?? 1),
+                  onTap: () => showAthaarMoreSheet(
+                    context,
+                    initialSurah: _lastSurah ?? 1,
+                    initialAyah: _lastAyah ?? 1,
+                  ),
                 ),
               ),
               const SizedBox(height: 12),
