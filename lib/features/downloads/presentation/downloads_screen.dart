@@ -501,10 +501,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                       TextButton(onPressed: () => context.push<void>('/tasmi'), child: const Text('فتح التسميع')),
                     ],
                   ),
-                  if (_error case final error?) ...[
-                    const SizedBox(height: 8),
-                    AthaarMessageCard(message: error, isError: true),
-                  ],
+                  ?(_error == null
+                      ? null
+                      : AthaarMessageCard(message: _error, isError: true)),
                 ],
               ),
       ),
