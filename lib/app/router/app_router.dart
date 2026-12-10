@@ -82,7 +82,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/tasmi',
             name: 'tasmi',
-            builder: (context, state) => const TasmiScreen(),
+            builder: (context, state) => TasmiScreen(
+              surahNumber:
+                  int.tryParse(state.uri.queryParameters['surah'] ?? '') ?? 1,
+              initialAyah:
+                  int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
+              surahName: state.uri.queryParameters['name'] ?? 'الفاتحة',
+            ),
           ),
           GoRoute(
             path: '/audio-capture',
