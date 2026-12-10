@@ -1709,7 +1709,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
-      initialIndex: widget.initialTab.clamp(0, 2),
+      initialIndex: widget.initialTab.clamp(0, 2).toInt(),
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
@@ -1717,7 +1717,11 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
           title: Text(_studyText(context, 'دراسة الآية', 'Study this ayah')),
           actions: [
             IconButton(
-              tooltip: _studyText(context, 'مشاركة الآية مع التفسير والترجمة', 'Share ayah with available context'),
+              tooltip: _studyText(
+                context,
+                'مشاركة الآية مع التفسير والترجمة',
+                'Share ayah with available context',
+              ),
               icon: const Icon(Icons.image_outlined),
               onPressed: () {
                 final query = <String, String>{
@@ -1726,10 +1730,15 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   if (_translation != null || _tafsir != null)
                     'source': [
                       if (_tafsir != null) 'تفسير الوجيز — Quranpedia',
-                      if (_translation != null) 'QuranEnc — ${_selectedTranslation?.title ?? 'الترجمة المحددة'}',
+                      if (_translation != null)
+                        'QuranEnc — ${_selectedTranslation?.title ?? 'الترجمة المحددة'}',
                     ].join('؛ '),
                 };
-                context.push<void>(Uri(path: '/share-ayah/${widget.surahNumber}/${widget.ayahNumber}', queryParameters: query.isEmpty ? null : query).toString());
+                final shareUri = Uri(
+                  path: '/share-ayah/${widget.surahNumber}/${widget.ayahNumber}',
+                  queryParameters: query.isEmpty ? null : query,
+                );
+                context.push<void>(shareUri.toString());
               },
             ),
             IconButton(
