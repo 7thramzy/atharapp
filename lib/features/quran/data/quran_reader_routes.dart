@@ -1,13 +1,5 @@
 /// Stable locations for switching between Athaar Quran reading modes.
 abstract final class QuranReaderRoutes {
-  static String downloadedText({
-    required int surahNumber,
-    required int ayahNumber,
-  }) {
-    _validate(surahNumber, ayahNumber);
-    return '/quran/text/$surahNumber?ayah=$ayahNumber';
-  }
-
   static String hafsMushaf({
     required int surahNumber,
     required int ayahNumber,
