@@ -147,3 +147,10 @@ Google Fonts metadata pins Cairo to upstream commit `73d16933c6a0f341c27a69e401d
 | Flutter theme and plain-text Quran fallback wired | PASS — CI pending |
 | Arabic shaping / line-wrap QA on physical Android and iOS devices | PENDING |
 | QCF package per-file redistribution rights | PENDING — not cleared by these fallback fonts |
+
+
+## Final decision — 2026-12-10
+
+The app no longer bundles or depends on `qcf_quran_plus`. Its unverified embedded fonts and page assets are excluded from the application build; their previous BLOCKED status is retained as historical provenance only.
+
+The replacement reader uses the canonical Tanzil Uthmani v1.1 text and Amiri Quran Regular 1.003 (SIL OFL 1.1). The page number attached to each Tanzil ayah is used only as a logical reflowable-text navigation group. It is not a visual reproduction of the 604-page Madinah Mushaf. The exact Amiri binary and complete OFL notice are bundled and fingerprinted in the content manifest.

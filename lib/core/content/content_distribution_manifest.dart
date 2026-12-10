@@ -222,6 +222,31 @@ kAthaarContentResources = <ContentResourcePolicy>[
     userDownloadSupported: true,
   ),
   ContentResourcePolicy(
+    id: 'amiri-quran-font',
+    titleAr: 'خط المصحف — Amiri Quran',
+    titleEn: 'Amiri Quran Typeface',
+    distributionClass: ContentDistributionClass.bundledOffline,
+    sourceName: 'Amiri Project (upstream release 1.003)',
+    authorOrRightsHolder:
+        'The Amiri Project Authors and The Amiri Quran Project Authors',
+    editionOrVersion: 'Amiri Quran Regular 1.003; upstream tag 1.003',
+    licenseIdentifier: 'SIL Open Font License 1.1 (OFL-1.1)',
+    sourceUrl: 'https://github.com/aliftype/amiri/tree/1.003',
+    sha256: '5594121cfcd33d05ea4635b7908d15c0eced0c91aa06469a95354b3369ca2949',
+    attribution:
+        'Amiri Quran: Copyright 2010-2022 The Amiri Project Authors and '
+        'The Amiri Quran Project Authors (https://github.com/aliftype/amiri); '
+        'licensed under SIL Open Font License 1.1. Full OFL notice: '
+        'assets/fonts/OFL-AmiriQuran.txt.',
+    limitations:
+        'Bundled as assets/fonts/AmiriQuran-Regular.ttf. The font binary is '
+        'redistributable under OFL 1.1 with the accompanying copyright and '
+        'licence notice. It changes typography only; the canonical Tanzil '
+        'Uthmani v1.1 text remains verbatim.',
+    offlineAvailableByDefault: true,
+    userDownloadSupported: false,
+  ),
+  ContentResourcePolicy(
     id: 'qcf-mushaf-font-page-assets',
     titleAr: 'خطوط وأصول صفحات مصحف QCF (qcf_quran_plus)',
     titleEn: 'QCF Mushaf Font and Page Assets (qcf_quran_plus)',
@@ -238,9 +263,9 @@ kAthaarContentResources = <ContentResourcePolicy>[
         'official KFGQPC digital rights apply only to verified official '
         'Complex files (https://qurancomplex.gov.sa/mushaf-printing).',
     limitations:
-        'BLOCKED for public/store distribution until exact provenance and '
-        'file-by-file mapping to official KFGQPC assets are established or '
-        'the assets are replaced with verified official Complex resources. '
+        'BLOCKED and excluded from Athaar distribution; no package assets are '
+        'copied into the app. The previous legal gate is closed by removing '
+        'the dependency, not by claiming a license for third-party files. '
         'The MIT code license does not license third-party fonts or page data.',
     offlineAvailableByDefault: false,
     userDownloadSupported: false,

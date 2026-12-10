@@ -112,3 +112,14 @@ A public/store release remains blocked until all applicable rights, privacy, phy
 - [ ] Complete legal operator identity, country, privacy contact and support URL; obtain jurisdiction-specific review; publish a stable HTTPS policy and link it in-app and in store listings.
 
 A checked documentation/code review item is not evidence that an external legal approval or a physical-device test has occurred.
+
+
+## QCF renderer legal disposition — 2026-12-10
+
+- [x] Remove `qcf_quran_plus` from `pubspec.yaml` and `pubspec.lock`.
+- [x] Remove QCF-only renderer adapters, web font loader, package API/page-map tests, and package-footprint tooling.
+- [x] Bundle Amiri Quran Regular 1.003 with the complete OFL 1.1 notice and SHA-256 fingerprint.
+- [x] Use the bundled Tanzil metadata page numbers for logical 604-group navigation and validate all 6,236 ayahs.
+- [ ] Obtain exact-head Android and iOS CI builds and complete device QA before release approval.
+
+The old QCF assets remain marked BLOCKED in the content manifest as a record that they are not part of the distributable app. Their legal blocker is closed by exclusion, not by a claim of permission.

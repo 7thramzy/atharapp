@@ -313,3 +313,11 @@ A changed file hash or source edition requires a new review. Unknown, disputed, 
 
 - Qabas: 58K lemmas and morphology; CC BY-ND 4.0. It can be considered only as an unmodified source dataset with prominent author/article credit. It does not copy the underlying copyrighted dictionary glosses; do not present it as a full definitions corpus.
 - The Ten Arabic Dictionaries Mendeley dataset is CC BY 4.0 but focuses on roots/derivations; it is supplementary morphology data, not a substitute for lexical definitions.
+
+
+## Reader renderer and page metadata — 2026-12-10
+
+- Quran text remains the bundled, verbatim Tanzil Uthmani v1.1 payload (114 surahs / 6,236 ayahs).
+- The payload records the Tanzil metadata source URL and SHA-256 `8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a`. Its per-ayah `pageNumber` field covers all 604 logical page groups; the adapter validates monotonicity and complete coverage at startup.
+- The reader uses Amiri Quran Regular 1.003 under SIL OFL 1.1, bundled with its full notice and SHA-256 `5594121cfcd33d05ea4635b7908d15c0eced0c91aa06469a95354b3369ca2949`.
+- The former QCF package and its unverified page-font assets are excluded from the app dependency graph and build. The old asset record remains BLOCKED as historical provenance; no rights are claimed over those files.

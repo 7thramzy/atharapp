@@ -1,17 +1,15 @@
-import 'package:athaar/core/design_system/athaar_components.dart';
-
 import 'dart:async';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
-import 'package:athaar/features/quran/data/qcf_hafs_renderer_adapter.dart';
+import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_entry.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_store.dart';
+import 'package:athaar/features/quran/data/quran_reader_routes.dart';
+import 'package:athaar/features/quran/data/tanzil_hafs_renderer_adapter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:qcf_quran_plus/qcf_quran_plus.dart';
-import 'package:go_router/go_router.dart';
-import 'package:athaar/features/quran/data/quran_reader_routes.dart';
 
 class HafsMushafScreen extends ConsumerStatefulWidget {
   const HafsMushafScreen({
@@ -32,13 +30,9 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
   PageController? _pageController;
   int _currentPage = 1;
-  int _loadGeneration = 0;
   bool _initializing = true;
-  bool _loadingPage = false;
-  bool _tajweedEnabled = true;
-  bool _twoPageLayoutEnabled = true;
-  bool _isWide = false;
   String? _error;
+  bool _userInteracted = false;
   _SelectedAyah? _selectedAyah;
   late final QuranLexiconStore _lexiconStore;
 
@@ -47,12 +41,6 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     super.initState();
     _lexiconStore = QuranLexiconStore();
     unawaited(_initialize());
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _isWide = MediaQuery.sizeOf(context).width >= 750;
   }
 
   @override
@@ -66,58 +54,37 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     try {
       final adapter = ref.read(hafsRendererAdapterProvider);
       await adapter.initialize();
-
-      final store = ref.read(athaarFeatureStoreProvider);
-      final savedPosition = await store.getReadingPosition();
-      await store.db.saveMetadata(key: 'quran_display_mode', value: 'mushaf');
       final requestedSurah = widget.initialSurahNumber;
       final requestedAyah = widget.initialAyahNumber ?? 1;
       final requestedPage = requestedSurah == null
           ? null
           : adapter.pageForAyah(requestedSurah, requestedAyah);
-      final savedPage = savedPosition == null
-          ? null
-          : adapter.pageForAyah(
-              savedPosition.surahNumber,
-              savedPosition.ayahNumber,
-            );
-      final restoredPage = requestedPage ?? savedPage ?? 1;
-      final pageStart = adapter.pageStart(restoredPage);
-      final restoredPosition = requestedPage != null
-          ? _SelectedAyah(
-              surahNumber: requestedSurah!,
-              ayahNumber: requestedAyah,
-            )
-          : savedPosition != null && savedPage != null
-          ? _SelectedAyah(
-              surahNumber: savedPosition.surahNumber,
-              ayahNumber: savedPosition.ayahNumber,
-            )
-          : null;
-      final positionToPersist =
-          restoredPosition ??
-          _SelectedAyah(
-            surahNumber: pageStart?.surahNumber ?? 1,
-            ayahNumber: pageStart?.ayahNumber ?? 1,
+      _currentPage = requestedPage ?? 1;
+      _pageController = PageController(initialPage: _currentPage - 1);
+      if (!mounted) return;
+      setState(() {
+        _initializing = false;
+        if (requestedSurah != null) {
+          _selectedAyah = _SelectedAyah(
+            surahNumber: requestedSurah,
+            ayahNumber: requestedAyah,
           );
+        }
+      });
 
-      final useTwoPageLayout = _isWide && _twoPageLayoutEnabled;
-      final fontPage = adapter.firstVisiblePage(
-        restoredPage,
-        twoPageLayout: useTwoPageLayout,
-      );
-      await adapter.ensurePageFonts(fontPage);
-      if (!mounted) return;
-      await store.saveReadingPosition(
-        positionToPersist.surahNumber,
-        positionToPersist.ayahNumber,
-        readingMode: 'hafs_mushaf',
-      );
-      if (!mounted) return;
-      _currentPage = restoredPage;
-      _selectedAyah = restoredPosition;
-      _pageController = PageController(initialPage: restoredPage - 1);
-      setState(() => _initializing = false);
+      if (requestedPage != null) {
+        unawaited(
+          ref
+              .read(athaarFeatureStoreProvider)
+              .saveReadingPosition(
+                requestedSurah!,
+                requestedAyah,
+                readingMode: 'hafs_mushaf',
+              ),
+        );
+      } else {
+        unawaited(_restoreSavedPosition(adapter));
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -127,49 +94,46 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     }
   }
 
-  void _onPageChanged(int pageNumber) {
-    if (pageNumber < 1 || pageNumber > _totalPages) return;
-    if (pageNumber == _currentPage && !_loadingPage) return;
-    unawaited(_loadPage(pageNumber));
+  Future<void> _restoreSavedPosition(HafsRendererAdapter adapter) async {
+    try {
+      final saved = await ref
+          .read(athaarFeatureStoreProvider)
+          .getReadingPosition();
+      if (!mounted || saved == null || _userInteracted) return;
+      final page = adapter.pageForAyah(saved.surahNumber, saved.ayahNumber);
+      if (page == null) return;
+      setState(() {
+        _currentPage = page;
+        _selectedAyah = _SelectedAyah(
+          surahNumber: saved.surahNumber,
+          ayahNumber: saved.ayahNumber,
+        );
+      });
+      if (page != 1) _pageController?.jumpToPage(page - 1);
+    } catch (_) {
+      // Restoring a previous position is best-effort; the reader remains usable.
+    }
   }
 
-  Future<void> _loadPage(int pageNumber) async {
-    final generation = ++_loadGeneration;
+  void _onPageChanged(int pageNumber) {
+    if (pageNumber < 1 || pageNumber > _totalPages) return;
+    if (pageNumber == _currentPage) return;
+    _userInteracted = true;
+    final start = ref.read(hafsRendererAdapterProvider).pageStart(pageNumber);
     setState(() {
       _currentPage = pageNumber;
       _selectedAyah = null;
-      _loadingPage = true;
-      _error = null;
     });
-
-    try {
-      final adapter = ref.read(hafsRendererAdapterProvider);
-      final useTwoPageLayout = _isWide && _twoPageLayoutEnabled;
-      final fontPage = adapter.firstVisiblePage(
-        pageNumber,
-        twoPageLayout: useTwoPageLayout,
-      );
-      await adapter.ensurePageFonts(fontPage);
-      if (!mounted || generation != _loadGeneration) return;
-
-      final start = adapter.pageStart(pageNumber);
-      if (start != null) {
-        await ref
+    if (start != null) {
+      unawaited(
+        ref
             .read(athaarFeatureStoreProvider)
             .saveReadingPosition(
               start.surahNumber,
               start.ayahNumber,
               readingMode: 'hafs_mushaf',
-            );
-      }
-    } catch (error) {
-      if (mounted && generation == _loadGeneration) {
-        setState(() => _error = error.toString());
-      }
-    } finally {
-      if (mounted && generation == _loadGeneration) {
-        setState(() => _loadingPage = false);
-      }
+            ),
+      );
     }
   }
 
@@ -179,6 +143,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     int wordIndex,
     String rawWord,
   ) {
+    _userInteracted = true;
     setState(() {
       _selectedAyah = _SelectedAyah(
         surahNumber: surahNumber,
@@ -199,6 +164,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
   }
 
   void _onVerseTap(int surahNumber, int ayahNumber) {
+    _userInteracted = true;
     setState(() {
       _selectedAyah = _SelectedAyah(
         surahNumber: surahNumber,
@@ -216,9 +182,7 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     );
   }
 
-  void _clearSelection() {
-    setState(() => _selectedAyah = null);
-  }
+  void _clearSelection() => setState(() => _selectedAyah = null);
 
   Future<void> _openDownloadedText() async {
     final adapter = ref.read(hafsRendererAdapterProvider);
@@ -236,7 +200,6 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
         saved?.ayahNumber ??
         pageStart?.ayahNumber ??
         1;
-
     await ref
         .read(athaarFeatureStoreProvider)
         .saveReadingPosition(
@@ -268,11 +231,9 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
   Future<void> _bookmarkSelectedAyah() async {
     final selected = _selectedAyah;
     if (selected == null) return;
-
     await ref
         .read(athaarFeatureStoreProvider)
         .addBookmark(selected.surahNumber, selected.ayahNumber);
-
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
@@ -309,7 +270,6 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
       ),
     );
     controller.dispose();
-
     if (!mounted || requestedPage == null) return;
     if (requestedPage < 1 || requestedPage > _totalPages) {
       ScaffoldMessenger.of(
@@ -317,24 +277,19 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
       ).showSnackBar(const SnackBar(content: Text('رقم الصفحة خارج النطاق')));
       return;
     }
-
-    final pageController = _pageController;
-    if (pageController == null) return;
-    await pageController.animateToPage(
+    await _pageController?.animateToPage(
       requestedPage - 1,
       duration: const Duration(milliseconds: 260),
       curve: Curves.easeOutCubic,
     );
   }
 
-  Future<void> _movePage(int direction, {required bool wide}) async {
-    final step = wide && _twoPageLayoutEnabled ? 2 : 1;
-    final targetIndex = (_currentPage - 1 + direction * step)
+  Future<void> _movePage(int direction) async {
+    final targetIndex = (_currentPage - 1 + direction)
         .clamp(0, _totalPages - 1)
         .toInt();
     final controller = _pageController;
     if (controller == null || !controller.hasClients) return;
-
     await controller.animateToPage(
       targetIndex,
       duration: const Duration(milliseconds: 260),
@@ -344,38 +299,8 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final adapter = ref.watch(hafsRendererAdapterProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final isWide = MediaQuery.sizeOf(context).width >= 750;
-    final wordHighlights = _selectedAyah?.wordIndex == null
-        ? const <WordHighlight>[]
-        : [
-            WordHighlight(
-              surah: _selectedAyah!.surahNumber,
-              verseNumber: _selectedAyah!.ayahNumber,
-              wordIndex: _selectedAyah!.wordIndex!,
-              backgroundColor: Theme.of(context).colorScheme.tertiaryContainer,
-            ),
-          ];
-    final selectedAyahPage = _selectedAyah == null
-        ? null
-        : ref
-              .read(hafsRendererAdapterProvider)
-              .pageForAyah(
-                _selectedAyah!.surahNumber,
-                _selectedAyah!.ayahNumber,
-              );
-    final verseHighlights = _selectedAyah == null
-        ? const <HighlightVerse>[]
-        : [
-            HighlightVerse(
-              surah: _selectedAyah!.surahNumber,
-              verseNumber: _selectedAyah!.ayahNumber,
-              page: selectedAyahPage ?? _currentPage,
-              color: Theme.of(context).colorScheme.secondaryContainer
-                  .withValues(alpha: 0.38),
-            ),
-          ];
-
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -404,11 +329,11 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                   children: [
                     CircularProgressIndicator(),
                     SizedBox(height: 16),
-                    Text('جاري تجهيز بيانات المصحف وخط الصفحة الأولى...'),
+                    Text('جاري تجهيز نص المصحف والخط المحلي...'),
                   ],
                 ),
               )
-            : _error != null && _currentPage == 1
+            : _error != null
             ? _ErrorState(message: _error!)
             : Column(
                 children: [
@@ -419,53 +344,13 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                       runSpacing: 4,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment<String>(
-                              value: 'mushaf',
-                              icon: Icon(Icons.menu_book_rounded),
-                              label: Text('صفحات المصحف'),
-                            ),
-                            ButtonSegment<String>(
-                              value: 'text',
-                              icon: Icon(Icons.format_list_bulleted_rounded),
-                              label: Text('قائمة الآيات'),
-                            ),
-                          ],
-                          selected: const {'mushaf'},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (selection) {
-                            if (selection.contains('text')) {
-                              unawaited(_openDownloadedText());
-                            }
-                          },
-                        ),
-                        FilterChip(
-                          selected: _tajweedEnabled,
-                          avatar: const Icon(Icons.palette_outlined, size: 18),
-                          label: const Text('التجويد الملوّن'),
-                          onSelected: (value) {
-                            setState(() => _tajweedEnabled = value);
-                          },
-                        ),
-                        if (isWide)
-                          FilterChip(
-                            selected: _twoPageLayoutEnabled,
-                            avatar: const Icon(
-                              Icons.menu_book_outlined,
-                              size: 18,
-                            ),
-                            label: const Text('عرض صفحتين'),
-                            onSelected: (value) {
-                              setState(() => _twoPageLayoutEnabled = value);
-                              if (value) {
-                                unawaited(_loadPage(_currentPage));
-                              }
-                            },
-                          ),
                         const Chip(
                           avatar: Icon(Icons.verified_outlined, size: 18),
-                          label: Text('حفص عن عاصم · المعتمد داخل أثَر'),
+                          label: Text('حفص عن عاصم · Tanzil Uthmani 1.1'),
+                        ),
+                        const Chip(
+                          avatar: Icon(Icons.text_fields_rounded, size: 18),
+                          label: Text('عرض نصي مرن'),
                         ),
                         Chip(
                           avatar: const Icon(
@@ -495,64 +380,181 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
                       children: [
                         Positioned.fill(
                           child: Directionality(
-                            // The canonical QCF Hafs Mushaf remains RTL even
-                            // when the surrounding application UI is English.
                             textDirection: TextDirection.rtl,
-                            child: QuranPageView(
-                              pageController: _pageController!,
-                              highlights: verseHighlights,
-                              wordHighlights: wordHighlights,
-                              onWordTap: _onWordTap,
-                              onLongPress: (surahNumber, ayahNumber, details) =>
-                                  _onVerseTap(surahNumber, ayahNumber),
-                              onPageChanged: _onPageChanged,
-                              isDarkMode: isDark,
-                              isTajweed: _tajweedEnabled,
-                              enableTwoPageLayout: _twoPageLayoutEnabled,
-                              pageBackgroundColor: isDark
-                                  ? const Color(0xFF202529)
-                                  : const Color(0xFFFFFCF4),
-                            ),
-                          ),
-                        ),
-                        if (_loadingPage)
-                          const Positioned(
-                            top: 0,
-                            left: 0,
-                            right: 0,
-                            child: LinearProgressIndicator(minHeight: 2),
-                          ),
-                        if (_error != null)
-                          Positioned(
-                            left: 12,
-                            right: 12,
-                            bottom: 12,
-                            child: Material(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .errorContainer,
-                              borderRadius: BorderRadius.circular(12),
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Text(
-                                  'تعذّر تجهيز الخط لهذه الصفحة: $_error',
-                                  textAlign: TextAlign.center,
-                                ),
+                            child: PageView.builder(
+                              controller: _pageController!,
+                              itemCount: _totalPages,
+                              onPageChanged: (index) =>
+                                  _onPageChanged(index + 1),
+                              itemBuilder: (context, index) => _TanzilTextPage(
+                                adapter: adapter,
+                                ayahs: adapter.ayahsForPage(index + 1),
+                                selectedAyah: _selectedAyah,
+                                isDark: isDark,
+                                onVerseTap: _onVerseTap,
+                                onWordTap: _onWordTap,
                               ),
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),
                   _PageNavigation(
                     currentPage: _currentPage,
-                    onPrevious: () => _movePage(-1, wide: isWide),
-                    onNext: () => _movePage(1, wide: isWide),
+                    onPrevious: () => _movePage(-1),
+                    onNext: () => _movePage(1),
                     onSelectPage: _askForPage,
                   ),
                 ],
               ),
       ),
+    );
+  }
+}
+
+class _TanzilTextPage extends StatelessWidget {
+  const _TanzilTextPage({
+    required this.adapter,
+    required this.ayahs,
+    required this.selectedAyah,
+    required this.isDark,
+    required this.onVerseTap,
+    required this.onWordTap,
+  });
+
+  final HafsRendererAdapter adapter;
+  final List<HafsAyah> ayahs;
+  final _SelectedAyah? selectedAyah;
+  final bool isDark;
+  final void Function(int surahNumber, int ayahNumber) onVerseTap;
+  final void Function(
+    int surahNumber,
+    int ayahNumber,
+    int wordIndex,
+    String rawWord,
+  )
+  onWordTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.builder(
+      key: ValueKey(ayahs.isEmpty ? 'empty' : ayahs.first.pageNumber),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+      itemCount: ayahs.length,
+      itemBuilder: (context, index) {
+        final ayah = ayahs[index];
+        final surah = adapter.surahByNumber(ayah.surahNumber);
+        final isSelected =
+            selectedAyah?.surahNumber == ayah.surahNumber &&
+            selectedAyah?.ayahNumber == ayah.ayahNumber;
+        final words = ayah.textUthmani.trim().split(RegExp(r'\s+'));
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (ayah.ayahNumber == 1 && surah != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12, top: 8),
+                child: Center(
+                  child: Text(
+                    surah.nameArabic,
+                    textDirection: TextDirection.rtl,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontFamily: 'AmiriQuran',
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            Material(
+              color: isSelected
+                  ? Theme.of(context).colorScheme.secondaryContainer
+                        .withValues(alpha: 0.55)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => onVerseTap(ayah.surahNumber, ayah.ayahNumber),
+                onLongPress: () =>
+                    onVerseTap(ayah.surahNumber, ayah.ayahNumber),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  child: Wrap(
+                    textDirection: TextDirection.rtl,
+                    alignment: WrapAlignment.start,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 2,
+                    runSpacing: 4,
+                    children: [
+                      for (
+                        var wordIndex = 0;
+                        wordIndex < words.length;
+                        wordIndex++
+                      )
+                        InkWell(
+                          borderRadius: BorderRadius.circular(6),
+                          onTap: () => onWordTap(
+                            ayah.surahNumber,
+                            ayah.ayahNumber,
+                            wordIndex,
+                            words[wordIndex],
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  selectedAyah?.surahNumber ==
+                                          ayah.surahNumber &&
+                                      selectedAyah?.ayahNumber ==
+                                          ayah.ayahNumber &&
+                                      selectedAyah?.wordIndex == wordIndex
+                                  ? Theme.of(context)
+                                        .colorScheme
+                                        .tertiaryContainer
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: Text(
+                              words[wordIndex],
+                              textDirection: TextDirection.rtl,
+                              style: TextStyle(
+                                fontFamily: 'AmiriQuran',
+                                fontSize: 27,
+                                height: 1.85,
+                                color: isDark
+                                    ? const Color(0xFFF1EBDD)
+                                    : const Color(0xFF29251F),
+                              ),
+                            ),
+                          ),
+                        ),
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 5),
+                        child: Text(
+                          '۞ ${ayah.ayahNumber}',
+                          textDirection: TextDirection.rtl,
+                          style: Theme.of(context).textTheme.labelSmall
+                              ?.copyWith(
+                                color: Theme.of(context).colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const Divider(height: 8),
+          ],
+        );
+      },
     );
   }
 }
