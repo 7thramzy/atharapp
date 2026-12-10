@@ -10,9 +10,9 @@ class DownloadsScreen extends StatelessWidget {
     body: AthaarPageBody(maxWidth:760,child:ListView(padding:const EdgeInsets.all(16),children:[
       const Text('المحتوى الأساسي للقرآن والأذكار مضمّن ويعمل دون اتصال من أول تشغيل. التنزيلات هنا للموارد الإضافية الاختيارية فقط.',style:TextStyle(height:1.6)),
       const SizedBox(height:16),
-      _PackTile(icon:Icons.menu_book_outlined,title:'تفسير الوجيز',description:'حزمة تفسير اختيارية · نحو 27.6 MB',onTap:()=>context.push<void>('/quran/study/1/1')),
-      _PackTile(icon:Icons.translate_rounded,title:'ترجمات QuranEnc',description:'اختر الترجمة ثم نزّل محتواها للاستخدام دون اتصال.',onTap:()=>context.push<void>('/quran/study/1/1')),
-      _PackTile(icon:Icons.headphones_rounded,title:'التلاوات الصوتية',description:'تنزيل تلاوات القارئ والسور التي تختارها.',onTap:()=>context.push<void>('/quran/study/1/1')),
+      _PackTile(icon:Icons.menu_book_outlined,title:'تفسير الوجيز',description:'حزمة تفسير اختيارية · نحو 27.6 MB',onTap:()=>context.push<void>('/quran/study/1/1?tab=0')),
+      _PackTile(icon:Icons.translate_rounded,title:'ترجمات QuranEnc',description:'اختر الترجمة ثم نزّل محتواها للاستخدام دون اتصال.',onTap:()=>context.push<void>('/quran/study/1/1?tab=1')),
+      _PackTile(icon:Icons.headphones_rounded,title:'التلاوات الصوتية',description:'تنزيل تلاوات القارئ والسور التي تختارها.',onTap:()=>context.push<void>('/quran/study/1/1?tab=2')),
       _PackTile(icon:Icons.graphic_eq_rounded,title:'محرك التسميع Sherpa-ONNX',description:'نموذج اختياري · نحو 36 MB، يعمل محلياً بعد تجهيزه.',onTap:()=>context.push<void>('/tasmi')),
     ])),
   );
