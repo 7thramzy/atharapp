@@ -46,7 +46,9 @@ class TasmiModelStore {
     await directory.create(recursive: true);
     final files = <String, File>{};
     for (final asset in assets) {
-      if (isCancelled?.call() == true) throw const TasmiModelDownloadCancelled();
+      if (isCancelled?.call() == true) {
+        throw const TasmiModelDownloadCancelled();
+      }
       files[asset.name] = await _ensureAsset(asset, onProgress: onProgress, isCancelled: isCancelled);
     }
     return files;
@@ -87,7 +89,9 @@ class TasmiModelStore {
     var received = 0;
     try {
       await for (final chunk in response.stream) {
-        if (isCancelled?.call() == true) throw const TasmiModelDownloadCancelled();
+        if (isCancelled?.call() == true) {
+          throw const TasmiModelDownloadCancelled();
+        }
         sink.add(chunk);
         received += chunk.length;
         onProgress?.call(received, response.contentLength);
