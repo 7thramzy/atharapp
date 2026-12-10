@@ -161,7 +161,7 @@ jobs:
         run: flutter test test/app/athaar_app_test.dart --reporter expanded --timeout 60s
 
       - name: Tanzil reader and renderer adapter tests
-        run: flutter test test/quran --reporter expanded --timeout 60s
+        run: flutter test test/quran --reporter expanded --timeout 45s
       - name: Local Quran audio-evaluation metric tests
         run: python -m unittest discover -s tooling/audio_evaluation -p 'test_*.py' -v
       - name: Offline recitation storage tests

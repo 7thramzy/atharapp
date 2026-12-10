@@ -23,7 +23,7 @@ void main() {
   testWidgets('renders reflowable Amiri Quran text with verse and word actions',
       (tester) async {
     final adapter = TanzilHafsRendererAdapter();
-    await tester.runAsync(adapter.initialize);
+    await adapter.initialize();
     final database = AppDatabase.forTesting(NativeDatabase.memory());
     await database.initializeDefaults();
     addTearDown(database.close);
@@ -71,5 +71,7 @@ void main() {
     expect(saved?.surahNumber, 1);
     expect(saved?.ayahNumber, 1);
     expect(saved?.readingMode, 'hafs_mushaf');
-  });
+  },
+      timeout: const Timeout(Duration(seconds: 45)),
+  );
 }

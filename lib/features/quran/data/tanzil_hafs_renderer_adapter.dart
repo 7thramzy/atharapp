@@ -96,7 +96,13 @@ class TanzilHafsRendererAdapter implements HafsRendererAdapter {
   Future<void> initialize() => _initialization ??= _load();
 
   Future<void> _load() async {
-    final decoded = jsonDecode(await _bundle.loadString(assetPath));
+    // Avoid AssetBundle.loadString's large-payload compute() path. The canonical
+    // Tanzil JSON is larger than the threshold at which Flutter may spawn an
+    // isolate to decode it; decoding these bytes directly is deterministic in
+    // widget tests and avoids isolate/fake-async hangs.
+    final data = await _bundle.load(assetPath);
+    final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    final decoded = jsonDecode(utf8.decode(bytes));
     if (decoded is! Map<String, dynamic>) {
       throw const FormatException('Invalid Tanzil Quran payload.');
     }

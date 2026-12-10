@@ -43,7 +43,7 @@ void main() {
   testWidgets('reader mode navigation preserves the selected ayah in Drift',
       (tester) async {
     final adapter = TanzilHafsRendererAdapter();
-    await tester.runAsync(adapter.initialize);
+    await adapter.initialize();
     final database = await _createDatabase();
     addTearDown(database.close);
 
@@ -93,5 +93,7 @@ void main() {
     expect(saved?.ayahNumber, 2);
     expect(saved?.readingMode, 'hafs_mushaf');
     expect(find.byType(DownloadedQuranReaderScreen), findsOneWidget);
-  });
+  },
+      timeout: const Timeout(Duration(seconds: 45)),
+  );
 }

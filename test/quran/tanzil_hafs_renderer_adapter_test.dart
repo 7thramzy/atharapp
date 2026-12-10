@@ -21,7 +21,7 @@ void main() {
       expect(adapter.ayahsForPage(1).first.ayahNumber, 1);
       expect(adapter.ayahsForPage(604).last.surahNumber, 114);
       expect(adapter.ayahsForPage(604).last.ayahNumber, 6);
-    });
+    }, timeout: const Timeout(Duration(seconds: 45)));
 
     test('maps all 6,236 ayahs into all 604 logical page groups', () async {
       await adapter.initialize();
@@ -40,7 +40,7 @@ void main() {
       expect(adapter.pageForAyah(1, 1), 1);
       expect(adapter.pageForAyah(2, 1), 2);
       expect(adapter.pageForAyah(114, 6), 604);
-    });
+    }, timeout: const Timeout(Duration(seconds: 45)));
 
     test('keeps text pagination independent of two-page visual layout', () async {
       await adapter.initialize();
@@ -49,13 +49,13 @@ void main() {
       await adapter.ensurePageFonts(604);
       expect(() => adapter.pageStart(605), returnsNormally);
       expect(adapter.pageStart(605), isNull);
-    });
+    }, timeout: const Timeout(Duration(seconds: 45)));
 
     test('retains original Uthmani text and surah-opening letters', () async {
       await adapter.initialize();
       final opening = adapter.ayahsForSurah(13).first;
       expect(opening.textUthmani, contains('الٓمٓر'));
       expect(adapter.surahByNumber(13)?.nameArabic, 'الرعد');
-    });
+    }, timeout: const Timeout(Duration(seconds: 45)));
   });
 }
