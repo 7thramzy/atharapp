@@ -8,10 +8,10 @@ import 'package:athaar/features/notifications/presentation/notifications_screen.
 import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
 import 'package:athaar/features/quran/presentation/quran_reader_entry_screen.dart';
-import 'package:athaar/features/quran_study/presentation/quran_study_screen.dart';
-import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
 import 'package:athaar/features/downloads/presentation/downloads_screen.dart';
 import 'package:athaar/features/quran/presentation/bookmarks_screen.dart';
+import 'package:athaar/features/quran_study/presentation/quran_study_screen.dart';
+import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
 import 'package:athaar/features/reminders/presentation/local_reminders_screen.dart';
 import 'package:athaar/features/settings/presentation/about_screen.dart';
 import 'package:athaar/features/settings/presentation/settings_screen.dart';
@@ -62,7 +62,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                       int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
                   ayahNumber:
                       int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
-                  initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
+                  initialTab:
+                      int.tryParse(state.uri.queryParameters['tab'] ?? '') ??
+                      0,
                 ),
               ),
             ],
@@ -108,7 +110,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => AyahShareScreen(
               surahNumber:
                   int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
-              ayahNumber: int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
+              ayahNumber:
+                  int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
               initialTranslation: state.uri.queryParameters['translation'],
               initialTafsir: state.uri.queryParameters['tafsir'],
               initialSource: state.uri.queryParameters['source'],
