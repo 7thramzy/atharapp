@@ -97,6 +97,6 @@ void main() {
     expect(find.text('التلاوات الصوتية'), findsOneWidget);
     expect(find.text('محرك التسميع Sherpa-ONNX'), findsOneWidget);
     expect(find.text('تنزيل القرآن'), findsNothing);
-    expect(find.text('تنزيل / إعادة المحاولة'), findsNWidgets(3));
+    expect(find.text('تنزيل / إعادة المحاولة'), findsNWidgets(4));
   });
 }
