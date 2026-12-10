@@ -1,4 +1,4 @@
-/// Stable locations for switching between Athaar Quran reading modes.
+/// Stable locations for navigating within the single Athaar Quran reader.
 abstract final class QuranReaderRoutes {
   static String hafsMushaf({
     required int surahNumber,
