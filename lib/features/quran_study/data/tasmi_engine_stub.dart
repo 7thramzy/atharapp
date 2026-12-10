@@ -1,7 +1,10 @@
 typedef TasmiDownloadProgress = void Function(int received, int? total);
 
 class TasmiEngine {
-  Future<void> ensureModel({TasmiDownloadProgress? onProgress}) async {
+  Future<bool> isModelAvailable() async => false;
+
+  Future<void> deleteModel() async {}
+  Future<void> ensureModel({TasmiDownloadProgress? onProgress, bool Function()? isCancelled}) async {
     throw UnsupportedError('التسميع التلقائي المحلي غير متاح على الويب.');
   }
 
