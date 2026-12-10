@@ -330,7 +330,11 @@ class AthaarNavigationBar extends StatelessWidget {
   );
 }
 
-void showAthaarMoreSheet(BuildContext context, {int initialSurah = 1, int initialAyah = 1}) {
+void showAthaarMoreSheet(
+  BuildContext context, {
+  int initialSurah = 1,
+  int initialAyah = 1,
+}) {
   final items = <(IconData, String, String)>[
     (Icons.spa_outlined, 'الأذكار', '/adhkar'),
     (Icons.auto_stories_outlined, 'الحفظ والمراجعة', '/memorization'),
@@ -341,7 +345,11 @@ void showAthaarMoreSheet(BuildContext context, {int initialSurah = 1, int initia
     (Icons.insights_outlined, 'أثري الشخصي', '/impact'),
     (Icons.notifications_outlined, 'الإشعارات', '/notifications'),
     (Icons.alarm_outlined, 'التذكيرات', '/reminders'),
-    (Icons.share_outlined, 'مشاركة آخر آية', '/share-ayah/$initialSurah/$initialAyah'),
+    (
+      Icons.share_outlined,
+      'مشاركة آخر آية',
+      '/share-ayah/$initialSurah/$initialAyah',
+    ),
     (Icons.settings_outlined, 'الإعدادات', '/settings'),
     (Icons.info_outline_rounded, 'عن أثَر والمصادر', '/about'),
   ];
