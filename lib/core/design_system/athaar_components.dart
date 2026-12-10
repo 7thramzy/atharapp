@@ -330,15 +330,18 @@ class AthaarNavigationBar extends StatelessWidget {
   );
 }
 
-void showAthaarMoreSheet(BuildContext context) {
+void showAthaarMoreSheet(BuildContext context, {int initialSurah = 1, int initialAyah = 1}) {
   final items = <(IconData, String, String)>[
     (Icons.spa_outlined, 'الأذكار', '/adhkar'),
     (Icons.auto_stories_outlined, 'الحفظ والمراجعة', '/memorization'),
-    (Icons.graphic_eq_rounded, 'التسميع والتسجيل', '/audio-capture'),
+    (Icons.graphic_eq_rounded, 'التسجيل الصوتي', '/audio-capture'),
+    (Icons.mic_rounded, 'التسميع الآلي', '/tasmi'),
+    (Icons.download_for_offline_outlined, 'مركز التنزيلات', '/downloads'),
+    (Icons.bookmarks_outlined, 'علاماتي', '/quran/bookmarks'),
     (Icons.insights_outlined, 'أثري الشخصي', '/impact'),
     (Icons.notifications_outlined, 'الإشعارات', '/notifications'),
     (Icons.alarm_outlined, 'التذكيرات', '/reminders'),
-    (Icons.share_outlined, 'مشاركة آية', '/quran'),
+    (Icons.share_outlined, 'مشاركة آخر آية', '/share-ayah/$initialSurah/$initialAyah'),
     (Icons.settings_outlined, 'الإعدادات', '/settings'),
     (Icons.info_outline_rounded, 'عن أثَر والمصادر', '/about'),
   ];
