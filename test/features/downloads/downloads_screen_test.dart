@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:athaar/features/downloads/presentation/downloads_screen.dart';
 import 'package:athaar/features/quran_study/data/offline_recitation_store.dart';
 import 'package:athaar/features/quran_study/data/quran_audio_player_provider.dart';
 import 'package:athaar/features/quran_study/data/quran_study_repository.dart';
+import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -52,6 +51,14 @@ class _FakeStudyRepository extends QuranStudyRepository {
   }) async => 0;
 }
 
+class _FakeOfflineRecitationStore extends OfflineRecitationStore {
+  @override
+  Future<Set<int>> downloadedSurahs(String edition) async => <int>{};
+
+  @override
+  Future<int> downloadedBytes(String edition) async => 0;
+}
+
 class _FakeTasmiEngine extends TasmiEngine {
   @override
   Future<bool> isModelAvailable() async => false;
@@ -71,15 +78,12 @@ class _FakeTasmiEngine extends TasmiEngine {
 
 void main() {
   testWidgets('unified downloads hub shows actual optional packs and offline core', (tester) async {
-    final directory = await Directory.systemTemp.createTemp('athaar-downloads-test-');
-    addTearDown(() => directory.delete(recursive: true));
-
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           quranStudyRepositoryProvider.overrideWith((ref) => _FakeStudyRepository()),
           offlineRecitationStoreProvider.overrideWith(
-            (ref) => OfflineRecitationStore(supportDirectory: () async => directory),
+            (ref) => _FakeOfflineRecitationStore(),
           ),
           tasmiEngineProvider.overrideWith((ref) => _FakeTasmiEngine()),
         ],
