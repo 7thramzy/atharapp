@@ -11,6 +11,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+final tasmiEngineProvider = Provider<TasmiEngine>((ref) {
+  final engine = TasmiEngine();
+  ref.onDispose(engine.close);
+  return engine;
+});
+
 class DownloadsScreen extends ConsumerStatefulWidget {
   const DownloadsScreen({super.key});
 
@@ -22,7 +28,7 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   static const int _wajizBytes = 27556028;
   static const int _sherpaBytes = 36000000;
 
-  final TasmiEngine _tasmiEngine = TasmiEngine();
+  TasmiEngine get _tasmiEngine => ref.read(tasmiEngineProvider);
   TafsirPackDownloadCancellation? _wajizCancellation;
   QuranTranslationDownloadCancellation? _translationCancellation;
   OfflineRecitationDownloadCancellation? _audioCancellation;
@@ -61,11 +67,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     unawaited(_refresh());
   }
 
-  @override
-  void dispose() {
-    _tasmiEngine.close();
-    super.dispose();
-  }
 
   String _formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';
