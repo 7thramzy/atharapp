@@ -6,10 +6,12 @@ import 'package:athaar/features/home/presentation/home_screen.dart';
 import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
 import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
-import 'package:athaar/features/quran/presentation/downloaded_quran_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
 import 'package:athaar/features/quran/presentation/quran_reader_entry_screen.dart';
 import 'package:athaar/features/quran_study/presentation/quran_study_screen.dart';
+import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
+import 'package:athaar/features/downloads/presentation/downloads_screen.dart';
+import 'package:athaar/features/quran/presentation/bookmarks_screen.dart';
 import 'package:athaar/features/reminders/presentation/local_reminders_screen.dart';
 import 'package:athaar/features/settings/presentation/about_screen.dart';
 import 'package:athaar/features/settings/presentation/settings_screen.dart';
@@ -53,17 +55,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
               ),
               GoRoute(
-                path: 'text/:surah',
-                name: 'quran-downloaded-text',
-                builder: (context, state) => DownloadedQuranReaderScreen(
-                  surahNumber:
-                      int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
-                  initialAyahNumber:
-                      int.tryParse(state.uri.queryParameters['ayah'] ?? '') ??
-                      1,
-                ),
-              ),
-              GoRoute(
                 path: 'study/:surah/:ayah',
                 name: 'quran-study-ayah',
                 builder: (context, state) => QuranStudyScreen(
@@ -74,6 +65,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 ),
               ),
             ],
+          ),
+          GoRoute(
+            path: '/downloads',
+            name: 'downloads',
+            builder: (context, state) => const DownloadsScreen(),
+          ),
+          GoRoute(
+            path: '/quran/bookmarks',
+            name: 'quran-bookmarks',
+            builder: (context, state) => const BookmarksScreen(),
+          ),
+          GoRoute(
+            path: '/tasmi',
+            name: 'tasmi',
+            builder: (context, state) => const TasmiScreen(),
           ),
           GoRoute(
             path: '/audio-capture',
