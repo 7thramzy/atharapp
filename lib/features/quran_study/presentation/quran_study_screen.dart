@@ -22,11 +22,13 @@ class QuranStudyScreen extends ConsumerStatefulWidget {
   const QuranStudyScreen({
     required this.surahNumber,
     required this.ayahNumber,
+    this.initialTab = 0,
     super.key,
   });
 
   final int surahNumber;
   final int ayahNumber;
+  final int initialTab;
 
   @override
   ConsumerState<QuranStudyScreen> createState() => _QuranStudyScreenState();
@@ -1707,6 +1709,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 3,
+      initialIndex: widget.initialTab.clamp(0, 2),
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: false,
