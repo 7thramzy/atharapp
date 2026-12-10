@@ -238,9 +238,9 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
   void _openTasmiForSelectedAyah() {
     final selection = _selectedAyah;
     if (selection == null) return;
-    context.push<void>(
+    unawaited(context.push<void>(
       '/tasmi?surah=${selection.surahNumber}&ayah=${selection.ayahNumber}',
-    );
+    ));
   }
 
   Future<void> _bookmarkSelectedAyah() async {
