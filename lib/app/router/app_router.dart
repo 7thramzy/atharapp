@@ -87,7 +87,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   int.tryParse(state.uri.queryParameters['surah'] ?? '') ?? 1,
               initialAyah:
                   int.tryParse(state.uri.queryParameters['ayah'] ?? '') ?? 1,
-              surahName: state.uri.queryParameters['name'] ?? 'الفاتحة',
+              surahName:
+                  state.uri.queryParameters['name'] ??
+                  'السورة ${int.tryParse(state.uri.queryParameters['surah'] ?? '') ?? 1}',
             ),
           ),
           GoRoute(
