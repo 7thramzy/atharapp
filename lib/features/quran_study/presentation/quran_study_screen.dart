@@ -1738,7 +1738,7 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                   path: '/share-ayah/${widget.surahNumber}/${widget.ayahNumber}',
                   queryParameters: query.isEmpty ? null : query,
                 );
-                context.push<void>(shareUri.toString());
+                unawaited(context.push<void>(shareUri.toString()));
               },
             ),
             IconButton(
