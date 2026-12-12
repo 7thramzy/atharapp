@@ -118,6 +118,10 @@ void main() {
                 .map((row) => row.data)
                 .toList();
         expect(after, before);
+      final v5Tables = await database.customSelect(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('recitation_sessions', 'recitation_mistakes', 'review_schedule')",
+      ).get();
+      expect(v5Tables, hasLength(3));
 
         await database.customStatement(
           '''INSERT INTO activity_events
@@ -182,6 +186,11 @@ void main() {
       await database.customStatement('DROP TABLE recitation_mistakes');
       await database.customStatement('DROP TABLE recitation_sessions');
       await database.customStatement('DROP TABLE review_schedule');
+      // Recreate the real v4 state: remove all v5-only tables before
+      // downgrading user_version and reopening through the migration path.
+      await database.customStatement('DROP TABLE IF EXISTS recitation_mistakes');
+      await database.customStatement('DROP TABLE IF EXISTS review_schedule');
+      await database.customStatement('DROP TABLE IF EXISTS recitation_sessions');
       await database.customStatement('PRAGMA user_version = 4');
       final tablesBefore = (await database.customSelect(
         "SELECT name FROM sqlite_master WHERE type='table'",
