@@ -259,7 +259,8 @@ class _DailyAthaarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme;
-    Widget metric(IconData icon, String label, int value, VoidCallback? action) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    Widget metric(IconData icon, String labelAr, String labelEn, int value, VoidCallback? action) {
       return InkWell(
         onTap: action,
         borderRadius: BorderRadius.circular(12),
@@ -270,7 +271,7 @@ class _DailyAthaarCard extends StatelessWidget {
             children: [
               Icon(icon, size: 17, color: color.primary),
               const SizedBox(width: 5),
-              Text('$value $label', style: Theme.of(context).textTheme.labelMedium),
+              Text(isArabic ? '$value $labelAr' : '$value $labelEn', style: Theme.of(context).textTheme.labelMedium),
             ],
           ),
         ),
@@ -302,10 +303,10 @@ class _DailyAthaarCard extends StatelessWidget {
               spacing: 4,
               runSpacing: 2,
               children: [
-                metric(Icons.menu_book_outlined, 'قراءات', summary['reading'] ?? 0, null),
-                metric(Icons.spa_outlined, 'أذكار', summary['adhkar'] ?? 0, onAdhkar),
-                metric(Icons.event_repeat_outlined, 'مراجعات', summary['due_reviews'] ?? 0, onReviews),
-                metric(Icons.mic_none_rounded, 'تسميع', summary['recitations'] ?? 0, onReviews),
+                metric(Icons.menu_book_outlined, 'قراءات', 'readings', summary['reading'] ?? 0, null),
+                metric(Icons.spa_outlined, 'أذكار', 'adhkar', summary['adhkar'] ?? 0, onAdhkar),
+                metric(Icons.event_repeat_outlined, 'مراجعات', 'reviews due', summary['due_reviews'] ?? 0, onReviews),
+                metric(Icons.mic_none_rounded, 'تسميع', 'recitations', summary['recitations'] ?? 0, onReviews),
               ],
             ),
           ],
