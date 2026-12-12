@@ -476,7 +476,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                 label: Text(_tasmiText(context, option.$2, option.$3)),
                 selected: _reviewRating == option.$1,
                 onSelected: (selected) {
-                  if (selected) setState(() => _reviewRating = option.$1);
+                  if (selected) {
+                    setState(() => _reviewRating = option.$1);
+                  }
                 },
               )).toList(),
             ),
