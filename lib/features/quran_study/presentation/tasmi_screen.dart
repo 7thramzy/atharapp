@@ -293,7 +293,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       final number = row['number'] as int;
       if (number < (_startAyah ?? 1) || number > (_endAyah ?? number)) continue;
       final text = (row['text'] as String).trim();
-      final wordCount = text.isEmpty ? 0 : text.split(RegExp(r'\\s+')).length;
+      final wordCount = text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
       if (ordinal < offset + wordCount) return number;
       offset += wordCount;
     }
