@@ -21,6 +21,9 @@ class BackupRestoreSummary {
     required this.favoriteAdhkarCount,
     required this.adhkarProgressCount,
     required this.activityPointsCount,
+    required this.recitationSessionsCount,
+    required this.recitationMistakesCount,
+    required this.reviewScheduleCount,
   });
 
   final int bookmarksCount;
@@ -31,6 +34,9 @@ class BackupRestoreSummary {
   final int favoriteAdhkarCount;
   final int adhkarProgressCount;
   final int activityPointsCount;
+  final int recitationSessionsCount;
+  final int recitationMistakesCount;
+  final int reviewScheduleCount;
 }
 
 /// Offline-first local backup, restore, and user-data wipe service.
@@ -41,7 +47,7 @@ class BackupRestoreSummary {
 class LocalBackupService {
   LocalBackupService(this.db);
 
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
   static const String localReminderMetadataKey = 'reminders.local.configs.v1';
 
   final AppDatabase db;
@@ -111,6 +117,25 @@ class LocalBackupService {
           'FROM adhkar_progress ORDER BY local_date, item_id',
         )
         .get();
+
+
+    final recitationSessions = await db.customSelect(
+      '''SELECT session_id, surah_number, start_ayah, end_ayah, transcript,
+                rating, started_at, completed_at
+         FROM recitation_sessions ORDER BY completed_at, session_id''',
+    ).get();
+
+    final recitationMistakes = await db.customSelect(
+      '''SELECT mistake_id, session_id, surah_number, ayah_number,
+                expected_text, recognized_text, mistake_kind, confirmed_at
+         FROM recitation_mistakes ORDER BY confirmed_at, mistake_id''',
+    ).get();
+
+    final reviewSchedule = await db.customSelect(
+      '''SELECT schedule_id, surah_number, ayah_number, due_at, interval_days,
+                repetitions, ease_factor, last_rating, updated_at
+         FROM review_schedule ORDER BY surah_number, ayah_number''',
+    ).get();
 
     final activityEvents = await db
         .customSelect(
@@ -213,6 +238,50 @@ class LocalBackupService {
             },
           )
           .toList(),
+
+      'recitation_sessions': recitationSessions
+          .map(
+            (r) => <String, dynamic>{
+              'sessionId': r.read<String>('session_id'),
+              'surahNumber': r.read<int>('surah_number'),
+              'startAyah': r.read<int>('start_ayah'),
+              'endAyah': r.read<int>('end_ayah'),
+              'transcript': r.read<String>('transcript'),
+              'rating': r.read<String>('rating'),
+              'startedAt': r.read<String>('started_at'),
+              'completedAt': r.read<String>('completed_at'),
+            },
+          )
+          .toList(),
+      'recitation_mistakes': recitationMistakes
+          .map(
+            (r) => <String, dynamic>{
+              'mistakeId': r.read<String>('mistake_id'),
+              'sessionId': r.read<String>('session_id'),
+              'surahNumber': r.read<int>('surah_number'),
+              'ayahNumber': r.read<int>('ayah_number'),
+              'expectedText': r.read<String>('expected_text'),
+              'recognizedText': r.read<String>('recognized_text'),
+              'mistakeKind': r.read<String>('mistake_kind'),
+              'confirmedAt': r.read<String>('confirmed_at'),
+            },
+          )
+          .toList(),
+      'review_schedule': reviewSchedule
+          .map(
+            (r) => <String, dynamic>{
+              'scheduleId': r.read<String>('schedule_id'),
+              'surahNumber': r.read<int>('surah_number'),
+              'ayahNumber': r.read<int>('ayah_number'),
+              'dueAt': r.read<String>('due_at'),
+              'intervalDays': r.read<int>('interval_days'),
+              'repetitions': r.read<int>('repetitions'),
+              'easeFactor': r.read<double>('ease_factor'),
+              'lastRating': r.read<String>('last_rating'),
+              'updatedAt': r.read<String>('updated_at'),
+            },
+          )
+          .toList(),
       'activity_points': activityEvents
           .map(
             (r) => <String, dynamic>{
@@ -253,7 +322,7 @@ class LocalBackupService {
     }
 
     final schemaVersion = decodedRaw['schemaVersion'];
-    if (schemaVersion != currentSchemaVersion) {
+    if (schemaVersion != 1 && schemaVersion != currentSchemaVersion) {
       throw FormatException(
         'Unsupported backup schemaVersion: $schemaVersion.',
       );
@@ -312,6 +381,15 @@ class LocalBackupService {
     final favoriteMetadata = _requireMapList(payload, 'adhkar_item_metadata');
     final adhkarProgress = _requireMapList(payload, 'adhkar_progress');
     final activityPoints = _requireMapList(payload, 'activity_points');
+    final recitationSessions = schemaVersion == 1
+        ? <Map<String, dynamic>>[]
+        : _requireMapList(payload, 'recitation_sessions');
+    final recitationMistakes = schemaVersion == 1
+        ? <Map<String, dynamic>>[]
+        : _requireMapList(payload, 'recitation_mistakes');
+    final reviewSchedule = schemaVersion == 1
+        ? <Map<String, dynamic>>[]
+        : _requireMapList(payload, 'review_schedule');
     final rawReminderConfigsValue = payload['local_reminder_configs_json'];
     if (rawReminderConfigsValue != null && rawReminderConfigsValue is! String) {
       throw const FormatException('Invalid local reminder configuration data.');
@@ -533,6 +611,86 @@ class LocalBackupService {
         );
       }
 
+
+      for (final row in recitationSessions) {
+        await db.customStatement(
+          '''INSERT INTO recitation_sessions
+             (session_id, surah_number, start_ayah, end_ayah, transcript, rating, started_at, completed_at)
+             VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(session_id) DO UPDATE SET
+               surah_number = excluded.surah_number,
+               start_ayah = excluded.start_ayah,
+               end_ayah = excluded.end_ayah,
+               transcript = excluded.transcript,
+               rating = excluded.rating,
+               started_at = excluded.started_at,
+               completed_at = excluded.completed_at''',
+          [
+            _requireString(row, 'sessionId'),
+            _requireInt(row, 'surahNumber'),
+            _requireInt(row, 'startAyah'),
+            _requireInt(row, 'endAyah'),
+            _requireString(row, 'transcript'),
+            _requireString(row, 'rating'),
+            _requireString(row, 'startedAt'),
+            _requireString(row, 'completedAt'),
+          ],
+        );
+      }
+
+      for (final row in recitationMistakes) {
+        await db.customStatement(
+          '''INSERT INTO recitation_mistakes
+             (mistake_id, session_id, surah_number, ayah_number, expected_text, recognized_text, mistake_kind, confirmed_at)
+             VALUES(?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(mistake_id) DO UPDATE SET
+               session_id = excluded.session_id,
+               surah_number = excluded.surah_number,
+               ayah_number = excluded.ayah_number,
+               expected_text = excluded.expected_text,
+               recognized_text = excluded.recognized_text,
+               mistake_kind = excluded.mistake_kind,
+               confirmed_at = excluded.confirmed_at''',
+          [
+            _requireString(row, 'mistakeId'),
+            _requireString(row, 'sessionId'),
+            _requireInt(row, 'surahNumber'),
+            _requireInt(row, 'ayahNumber'),
+            _requireString(row, 'expectedText'),
+            _requireString(row, 'recognizedText'),
+            _requireString(row, 'mistakeKind'),
+            _requireString(row, 'confirmedAt'),
+          ],
+        );
+      }
+
+      for (final row in reviewSchedule) {
+        await db.customStatement(
+          '''INSERT INTO review_schedule
+             (schedule_id, surah_number, ayah_number, due_at, interval_days, repetitions, ease_factor, last_rating, updated_at)
+             VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(surah_number, ayah_number) DO UPDATE SET
+               schedule_id = excluded.schedule_id,
+               due_at = excluded.due_at,
+               interval_days = excluded.interval_days,
+               repetitions = excluded.repetitions,
+               ease_factor = excluded.ease_factor,
+               last_rating = excluded.last_rating,
+               updated_at = excluded.updated_at''',
+          [
+            _requireString(row, 'scheduleId'),
+            _requireInt(row, 'surahNumber'),
+            _requireInt(row, 'ayahNumber'),
+            _requireString(row, 'dueAt'),
+            _requireInt(row, 'intervalDays'),
+            _requireInt(row, 'repetitions'),
+            _requireDouble(row, 'easeFactor'),
+            _requireString(row, 'lastRating'),
+            _requireString(row, 'updatedAt'),
+          ],
+        );
+      }
+
       for (final row in activityPoints) {
         await db.customStatement(
           '''INSERT INTO activity_events(event_id, event_type, reference, points, created_at)
@@ -562,6 +720,9 @@ class LocalBackupService {
       favoriteAdhkarCount: favoriteMetadata.length,
       adhkarProgressCount: adhkarProgress.length,
       activityPointsCount: activityPoints.length,
+      recitationSessionsCount: recitationSessions.length,
+      recitationMistakesCount: recitationMistakes.length,
+      reviewScheduleCount: reviewSchedule.length,
     );
   }
 
@@ -574,6 +735,9 @@ class LocalBackupService {
       await db.customStatement('DELETE FROM quran_notes');
       await db.customStatement('DELETE FROM memorization_progress');
       await db.customStatement('DELETE FROM memorization_sessions');
+      await db.customStatement('DELETE FROM recitation_mistakes');
+      await db.customStatement('DELETE FROM review_schedule');
+      await db.customStatement('DELETE FROM recitation_sessions');
       await db.customStatement('DELETE FROM adhkar_progress');
       await db.customStatement('DELETE FROM activity_events');
       await db.customStatement('DELETE FROM app_metadata WHERE key = ?', [
@@ -645,6 +809,15 @@ class LocalBackupService {
       result.add(item);
     }
     return result;
+  }
+
+
+  static double _requireDouble(Map<String, dynamic> map, String key) {
+    final value = map[key];
+    if (value is! num) {
+      throw FormatException('Missing or invalid number for "$key".');
+    }
+    return value.toDouble();
   }
 
   static String _requireString(Map<String, dynamic> map, String key) {
