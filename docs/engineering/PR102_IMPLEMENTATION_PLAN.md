@@ -5,7 +5,7 @@
 - Drift schema v4 → v5.
 - Add exactly three tables: recitation_sessions, recitation_mistakes, review_schedule.
 - No daily-goal tables. Read the configured goal from existing settings and derive the daily summary from existing activity/reading/adhkar/memorization data plus recitation sessions.
-- Keep event semantics canonical: a recitation session is stored once; do not duplicate it as a memorization session or activity event.
+- Keep event semantics canonical: `recitation_sessions` is the single session record. Emit exactly one `activity_events` ledger entry for points/impact, but never create a second `memorization_sessions` row for the same Tasmi session; daily recitation counts read `recitation_sessions`, not both ledgers.
 - Migration tests must seed and verify existing user data across every pre-v5 table touched by the migration.
 
 ## Tasmi completion
