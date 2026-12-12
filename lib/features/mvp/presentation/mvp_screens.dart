@@ -556,10 +556,10 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       ]);
       if (!mounted) return;
       setState(() {
-        _surahs = results[0] as List<Map<String, Object?>>;
-        _map = results[1] as List<Map<String, Object?>>;
-        _due = results[2] as List<Map<String, Object?>>;
-        _mistakes = results[3] as List<Map<String, Object?>>;
+        _surahs = results[0];
+        _map = results[1];
+        _due = results[2];
+        _mistakes = results[3];
         _loading = false;
         _error = null;
       });
