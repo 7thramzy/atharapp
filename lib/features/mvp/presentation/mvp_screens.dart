@@ -600,6 +600,7 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
     await context.push<void>(
       '/tasmi?surah=$surah&ayah=$ayah&name=${Uri.encodeComponent(name)}',
     );
+    if (!mounted) return;
     _ayahStatuses.remove(surah);
     await _load();
     if (mounted && _expandedSurah == surah) {
@@ -815,7 +816,11 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                         leading: Icon(Icons.history_rounded, color: Theme.of(context).colorScheme.error),
                         title: Text('$name · الآية $ayah'),
                         subtitle: Text(
-                          recognized.isEmpty ? expected : '$expected ← $recognized',
+                          expected.isEmpty
+                              ? 'كلمة زائدة: $recognized'
+                              : recognized.isEmpty
+                              ? expected
+                              : '$expected ← $recognized',
                           textDirection: TextDirection.rtl,
                         ),
                         trailing: IconButton(
