@@ -178,7 +178,14 @@ void main() {
       await database.customStatement(
         "INSERT INTO adhkar_progress(item_id, local_date, count, updated_at) VALUES('adhkar-v4', '2026-12-01', 2, '2026-12-01T08:00:00Z')",
       );
+      // Model a genuine v4 file: remove the v5-only tables before reopening.
+      await database.customStatement('DROP TABLE recitation_mistakes');
+      await database.customStatement('DROP TABLE recitation_sessions');
+      await database.customStatement('DROP TABLE review_schedule');
       await database.customStatement('PRAGMA user_version = 4');
+      final tablesBefore = (await database.customSelect(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      ).get()).map((row) => row.read<String>('name')).toSet();
       final before = <String, Object?>{
         'locale': (await database.customSelect('SELECT locale FROM local_settings WHERE id = 1').getSingle()).read<String>('locale'),
         'position': (await database.customSelect('SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1').getSingle()).read<String>('value'),
@@ -209,10 +216,10 @@ void main() {
       };
       expect(after, before);
 
-      final tables = await database.customSelect(
-        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('recitation_sessions', 'recitation_mistakes', 'review_schedule') ORDER BY name",
-      ).get();
-      expect(tables.map((row) => row.read<String>('name')).toSet(), {
+      final tablesAfter = (await database.customSelect(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      ).get()).map((row) => row.read<String>('name')).toSet();
+      expect(tablesAfter.difference(tablesBefore), {
         'recitation_sessions',
         'recitation_mistakes',
         'review_schedule',
