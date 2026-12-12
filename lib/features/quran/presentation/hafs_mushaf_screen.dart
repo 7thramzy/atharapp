@@ -640,8 +640,8 @@ class _SelectedAyahPanel extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Wrap(
-              alignment: WrapAlignment.spaceEvenly,
-              spacing: 4,
+              alignment: WrapAlignment.start,
+              spacing: 6,
               runSpacing: 4,
               children: [
                 _AyahAction(
@@ -654,26 +654,51 @@ class _SelectedAyahPanel extends StatelessWidget {
                   icon: Icons.mic_none_rounded,
                   onPressed: onTasmi,
                 ),
-                if (selection.word != null)
-                  _AyahAction(
-                    tooltip: 'البحث عن معنى الكلمة',
-                    icon: Icons.translate_rounded,
-                    onPressed: onDictionary,
-                  ),
-                _AyahAction(
-                  tooltip: 'إضافة ملاحظة',
-                  icon: Icons.note_add_outlined,
-                  onPressed: onNote,
-                ),
-                _AyahAction(
-                  tooltip: 'مشاركة الآية',
-                  icon: Icons.image_outlined,
-                  onPressed: onShare,
-                ),
                 _AyahAction(
                   tooltip: 'حفظ علامة للآية',
                   icon: Icons.bookmark_add_outlined,
                   onPressed: onBookmark,
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'إجراءات إضافية',
+                  icon: const Icon(Icons.more_horiz_rounded),
+                  onSelected: (action) {
+                    switch (action) {
+                      case 'dictionary':
+                        onDictionary();
+                      case 'note':
+                        onNote();
+                      case 'share':
+                        onShare();
+                    }
+                  },
+                  itemBuilder: (context) => [
+                    if (selection.word != null)
+                      const PopupMenuItem(
+                        value: 'dictionary',
+                        child: ListTile(
+                          dense: true,
+                          leading: Icon(Icons.translate_rounded),
+                          title: Text('معنى الكلمة'),
+                        ),
+                      ),
+                    const PopupMenuItem(
+                      value: 'note',
+                      child: ListTile(
+                        dense: true,
+                        leading: Icon(Icons.note_add_outlined),
+                        title: Text('إضافة ملاحظة'),
+                      ),
+                    ),
+                    const PopupMenuItem(
+                      value: 'share',
+                      child: ListTile(
+                        dense: true,
+                        leading: Icon(Icons.image_outlined),
+                        title: Text('مشاركة الآية'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
