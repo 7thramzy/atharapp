@@ -32,7 +32,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       // Reveal the unified memorization and review shortcut before tapping.
-      final entry = find.text('الحفظ والمراجعة');
+      final entry = find.byIcon(Icons.auto_stories_rounded);
       await tester.ensureVisible(entry);
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.getCenter(entry).dy, lessThan(600));
