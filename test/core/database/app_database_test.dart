@@ -272,6 +272,13 @@ void main() {
       expect(schedule.read<int>('interval_days'), 1);
       expect(schedule.read<int>('repetitions'), 1);
       expect(schedule.read<String>('last_rating'), 'good');
+      final map = await store.memorizationMap();
+      expect(map.single['stable'], 2);
+      final mistakeHistory = await store.listConfirmedRecitationMistakes();
+      expect(mistakeHistory, hasLength(1));
+      expect(mistakeHistory.single['ayah'], 2);
+      final daily = await store.dailyAthaarSummary();
+      expect(daily['recitations'], 1);
     });
 
     test('updates user settings without replacing other values', () async {
