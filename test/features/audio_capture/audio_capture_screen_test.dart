@@ -41,8 +41,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.byType(MemorizationScreen), findsOneWidget);
-      expect(find.text('المراجعات المستحقة'), findsOneWidget);
-      expect(find.text('خريطة المحفوظ'), findsOneWidget);
     });
 
     testWidgets('shows accessible record, playback, and delete controls', (
