@@ -644,9 +644,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                 TasmiWordMatchKind.extra => 'extra',
                 TasmiWordMatchKind.matched => 'missing',
               },
-              'ayah_number': word.expected.isEmpty
-                  ? (_startAyah ?? 1)
-                  : _ayahForExpectedOrdinal(ordinal),
+              'ayah_number': _ayahForExpectedOrdinal(
+                word.expected.isEmpty && ordinal > 0 ? ordinal - 1 : ordinal,
+              ),
             });
           }
           _reviewCandidates = candidates;
