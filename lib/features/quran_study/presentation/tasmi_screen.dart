@@ -225,10 +225,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
     const maxWindowSamples = 80000; // 5 seconds at 16 kHz.
     if (_rollingSamples.length > maxWindowSamples) {
-      _rollingSamples.removeRange(
-        0,
-        _rollingSamples.length - maxWindowSamples,
-      );
+      _rollingSamples.removeRange(0, _rollingSamples.length - maxWindowSamples);
     }
 
     if (_utteranceOpen &&
@@ -346,12 +343,14 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               children: _liveWords.map((word) {
                 final label = word.expected.isEmpty
                     ? '${word.recognized ?? ''} · زائدة'
-                    : word.status == TasmiLiveWordStatus.mismatch && word.recognized != null
+                    : word.status == TasmiLiveWordStatus.mismatch &&
+                          word.recognized != null
                     ? '${word.expected} ← ${word.recognized}'
                     : word.expected;
                 return Chip(
                   label: Text(label),
-                  backgroundColor: _liveWordColor(word.status).withValues(alpha: 0.14),
+                  backgroundColor: _liveWordColor(word.status)
+                      .withValues(alpha: 0.14),
                   side: BorderSide(
                     color: _liveWordColor(word.status).withValues(alpha: 0.45),
                   ),
@@ -744,14 +743,26 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               spacing: 8,
               children: [
                 ChoiceChip(
-                  label: Text(_tasmiText(context, 'التسميع الحي', 'Live Tasmi')),
+                  label: Text(
+                    _tasmiText(context, 'التسميع الحي', 'Live Tasmi'),
+                  ),
                   selected: _liveMode,
-                  onSelected: _recording || _recognizing ? null : (_) => setState(() => _liveMode = true),
+                  onSelected: _recording || _recognizing
+                      ? null
+                      : (_) => setState(() => _liveMode = true),
                 ),
                 ChoiceChip(
-                  label: Text(_tasmiText(context, 'التسجيل ثم التحليل', 'Record then analyze')),
+                  label: Text(
+                    _tasmiText(
+                      context,
+                      'التسجيل ثم التحليل',
+                      'Record then analyze',
+                    ),
+                  ),
                   selected: !_liveMode,
-                  onSelected: _recording || _recognizing ? null : (_) => setState(() => _liveMode = false),
+                  onSelected: _recording || _recognizing
+                      ? null
+                      : (_) => setState(() => _liveMode = false),
                 ),
               ],
             ),
@@ -760,14 +771,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               onPressed: !_ready || _recognizing
                   ? null
                   : _recording
-                      ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
-                      : (_liveMode ? _startLiveRecording : _startRecording),
+                  ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
+                  : (_liveMode ? _startLiveRecording : _startRecording),
               icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
               label: Text(
                 _recording
                     ? _tasmiText(
                         context,
-                        _liveMode ? 'إنهاء التسميع الحي' : 'إنهاء التسميع ومراجعته',
+                        _liveMode
+                            ? 'إنهاء التسميع الحي'
+                            : 'إنهاء التسميع ومراجعته',
                         _liveMode ? 'Stop live tracking' : 'Stop and review',
                       )
                     : _recognizing
@@ -776,7 +789,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                         'جارٍ تحليل التلاوة…',
                         'Analyzing recitation…',
                       )
-                    : _tasmiText(context, _liveMode ? 'ابدأ التسميع الحي' : 'ابدأ التسجيل', _liveMode ? 'Start live recitation' : 'Start recording'),
+                    : _tasmiText(
+                        context,
+                        _liveMode ? 'ابدأ التسميع الحي' : 'ابدأ التسجيل',
+                        _liveMode ? 'Start live recitation' : 'Start recording',
+                      ),
               ),
             ),
             if (_liveMode && _liveWords.isNotEmpty) ...[

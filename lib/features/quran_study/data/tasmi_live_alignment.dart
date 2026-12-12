@@ -37,7 +37,8 @@ class TasmiLiveAlignment {
 
     final expected = _tokens(expectedText);
     final displayExpected = _displayTokens();
-    final isRestart = _recognizedTokens.length > 2 &&
+    final isRestart =
+        _recognizedTokens.length > 2 &&
         incoming.length + 1 < _recognizedTokens.length &&
         expected.length > 1 &&
         incoming.length > 1 &&
@@ -93,7 +94,8 @@ class TasmiLiveAlignment {
       final word = words[index];
       if (word.kind != TasmiWordMatchKind.extra) expectedIndex++;
       if (word.recognized != null) recognizedIndex++;
-      final wordIsStable = recognizedIndex >= 0 &&
+      final wordIsStable =
+          recognizedIndex >= 0 &&
           recognizedIndex < _stableCounts.length &&
           _stableCounts[recognizedIndex] >= 2;
       final isTrailingMissing =
@@ -103,18 +105,19 @@ class TasmiLiveAlignment {
       final status = isTrailingMissing
           ? TasmiLiveWordStatus.pending
           : switch (word.kind) {
-        TasmiWordMatchKind.matched => wordIsStable
-            ? TasmiLiveWordStatus.confirmed
-            : index == lastMatchedIndex
-            ? TasmiLiveWordStatus.current
-            : TasmiLiveWordStatus.provisional,
-        TasmiWordMatchKind.substituted ||
-        TasmiWordMatchKind.missing ||
-        TasmiWordMatchKind.extra =>
-          utteranceFinal
-              ? TasmiLiveWordStatus.mismatch
-              : TasmiLiveWordStatus.provisional,
-      };
+              TasmiWordMatchKind.matched =>
+                wordIsStable
+                    ? TasmiLiveWordStatus.confirmed
+                    : index == lastMatchedIndex
+                    ? TasmiLiveWordStatus.current
+                    : TasmiLiveWordStatus.provisional,
+              TasmiWordMatchKind.substituted ||
+              TasmiWordMatchKind.missing ||
+              TasmiWordMatchKind.extra =>
+                utteranceFinal
+                    ? TasmiLiveWordStatus.mismatch
+                    : TasmiLiveWordStatus.provisional,
+            };
       final displayWord = word.kind == TasmiWordMatchKind.extra
           ? ''
           : expectedIndex < displayExpected.length
@@ -128,10 +131,11 @@ class TasmiLiveAlignment {
     }, growable: false);
   }
 
-  List<String> _tokens(String value) => TasmiMatcher.normalizeArabic(value)
-      .split(' ')
-      .where((word) => word.isNotEmpty)
-      .toList(growable: false);
+  List<String> _tokens(String value) =>
+      TasmiMatcher.normalizeArabic(value)
+          .split(' ')
+          .where((word) => word.isNotEmpty)
+          .toList(growable: false);
 
   List<String> _displayTokens() => expectedText
       .split(RegExp(r'\s+'))

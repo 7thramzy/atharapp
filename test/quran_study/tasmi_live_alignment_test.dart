@@ -3,25 +3,29 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('TasmiLiveAlignment', () {
-    test('continuous recitation confirms words only after consecutive frames', () {
-      final alignment = TasmiLiveAlignment(
-        expectedText: 'الحمد لله رب العالمين',
-      );
+    test(
+      'continuous recitation confirms words only after consecutive frames',
+      () {
+        final alignment = TasmiLiveAlignment(
+          expectedText: 'الحمد لله رب العالمين',
+        );
 
-      final first = alignment.update('الحمد لله');
-      expect(
-        first.where((word) => word.recognized != null).last.status,
-        TasmiLiveWordStatus.current,
-      );
-      expect(first.first.status, TasmiLiveWordStatus.provisional);
+        final first = alignment.update('الحمد لله');
+        expect(
+          first.where((word) => word.recognized != null).last.status,
+          TasmiLiveWordStatus.current,
+        );
+        expect(first.first.status, TasmiLiveWordStatus.provisional);
 
-      final second = alignment.update('الحمد لله');
-      expect(
-        second.where((word) => word.recognized != null).map((word) => word.status),
-        everyElement(TasmiLiveWordStatus.confirmed),
-      );
-    });
-
+        final second = alignment.update('الحمد لله');
+        expect(
+          second
+              .where((word) => word.recognized != null)
+              .map((word) => word.status),
+          everyElement(TasmiLiveWordStatus.confirmed),
+        );
+      },
+    );
 
     test('merges overlapping windows without duplicating shared words', () {
       final alignment = TasmiLiveAlignment(
@@ -32,21 +36,22 @@ void main() {
       final result = alignment.update('لله رب العالمين');
 
       expect(
-        result.where((word) => word.recognized != null).map((word) => word.recognized),
+        result
+            .where((word) => word.recognized != null)
+            .map((word) => word.recognized),
         ['الحمد', 'لله', 'رب', 'العالمين'],
       );
     });
 
-
     test('preserves the original Uthmani tokens for display', () {
-      final alignment = TasmiLiveAlignment(
-        expectedText: 'ٱلْحَمْدُ لِلَّهِ',
-      );
+      final alignment = TasmiLiveAlignment(expectedText: 'ٱلْحَمْدُ لِلَّهِ');
 
       final result = alignment.update('الحمد لله');
 
       expect(
-        result.where((word) => word.recognized != null).map((word) => word.expected),
+        result
+            .where((word) => word.recognized != null)
+            .map((word) => word.expected),
         ['ٱلْحَمْدُ', 'لِلَّهِ'],
       );
     });
@@ -58,15 +63,15 @@ void main() {
 
       final duringPause = alignment.update('الحمد لله');
       expect(
-        duringPause.every((word) => word.status != TasmiLiveWordStatus.mismatch),
+        duringPause.every(
+          (word) => word.status != TasmiLiveWordStatus.mismatch,
+        ),
         isTrue,
       );
     });
 
     test('restarting at the beginning resets stability history', () {
-      final alignment = TasmiLiveAlignment(
-        expectedText: 'قل هو الله احد',
-      );
+      final alignment = TasmiLiveAlignment(expectedText: 'قل هو الله احد');
       alignment.update('قل هو الله احد');
       final stable = alignment.update('قل هو الله احد');
       expect(
@@ -82,18 +87,20 @@ void main() {
     });
 
     test('keeps repeated similar words in their expected sequence', () {
-      final alignment = TasmiLiveAlignment(
-        expectedText: 'ربنا ربنا اغفر لنا',
-      );
+      final alignment = TasmiLiveAlignment(expectedText: 'ربنا ربنا اغفر لنا');
       alignment.update('ربنا ربنا');
       final result = alignment.update('ربنا ربنا');
 
       expect(
-        result.where((word) => word.recognized != null).map((word) => word.expected),
+        result
+            .where((word) => word.recognized != null)
+            .map((word) => word.expected),
         ['ربنا', 'ربنا'],
       );
       expect(
-        result.where((word) => word.recognized != null).map((word) => word.status),
+        result
+            .where((word) => word.recognized != null)
+            .map((word) => word.status),
         everyElement(TasmiLiveWordStatus.confirmed),
       );
     });

@@ -78,7 +78,10 @@ class TasmiLiveRecognizer {
     final id = ++_nextId;
     final completer = Completer<String>();
     _pending[id] = completer;
-    _commands.send([id, TransferableTypedData.fromList([samples])]);
+    _commands.send([
+      id,
+      TransferableTypedData.fromList([samples]),
+    ]);
     return completer.future;
   }
 
@@ -121,9 +124,7 @@ Future<void> _recognizerWorker(List<Object?> args) async {
     recognizer = await sherpa.OfflineRecognizer.createAsync(
       sherpa.OfflineRecognizerConfig(
         model: sherpa.OfflineModelConfig(
-          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(
-            model: modelPath,
-          ),
+          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(model: modelPath),
           tokens: tokensPath,
           numThreads: 2,
           debug: false,

@@ -51,7 +51,8 @@ class TasmiEngine {
     );
   }
 
-  Future<bool> isModelAvailable() async => (await _createModelStore()).isAvailable();
+  Future<bool> isModelAvailable() async =>
+      (await _createModelStore()).isAvailable();
 
   Future<void> deleteModel() async {
     if (_modelTask != null || _initializeTask != null) {
@@ -62,7 +63,10 @@ class TasmiEngine {
     await (await _createModelStore()).deleteAll();
   }
 
-  Future<void> ensureModel({TasmiDownloadProgress? onProgress, bool Function()? isCancelled}) async {
+  Future<void> ensureModel({
+    TasmiDownloadProgress? onProgress,
+    bool Function()? isCancelled,
+  }) async {
     if (_closed) throw StateError('Tasmi engine is closed.');
     if (_modelFiles != null) return;
     final pending = _modelTask;
@@ -80,9 +84,15 @@ class TasmiEngine {
     }
   }
 
-  Future<void> _ensureModelFiles(TasmiDownloadProgress? onProgress, bool Function()? isCancelled) async {
+  Future<void> _ensureModelFiles(
+    TasmiDownloadProgress? onProgress,
+    bool Function()? isCancelled,
+  ) async {
     final store = await _createModelStore();
-    _modelFiles = await store.ensureAvailable(onProgress: onProgress, isCancelled: isCancelled);
+    _modelFiles = await store.ensureAvailable(
+      onProgress: onProgress,
+      isCancelled: isCancelled,
+    );
   }
 
   Future<void> initialize({TasmiDownloadProgress? onProgress}) async {
@@ -139,7 +149,9 @@ class TasmiEngine {
   Future<void> stopLiveRecognition() async {
     final pending = _liveTask;
     if (pending != null) {
-      try { await pending; } catch (_) {}
+      try {
+        await pending;
+      } catch (_) {}
     }
     final worker = _liveRecognizer;
     _liveRecognizer = null;
