@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/features/audio_capture/audio_capture_gateway.dart';
 import 'package:athaar/features/audio_capture/audio_capture_screen.dart';
+import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
 import 'package:athaar/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,7 +15,7 @@ void main() {
 
     setUp(() => gateway = FakeAudioCaptureGateway());
 
-    testWidgets('home shortcut opens the audio route', (tester) async {
+    testWidgets('home Tasmi shortcut opens the Tasmi route', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -40,9 +41,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Assert the destination screen itself rather than a translated
-      // title string, so this remains stable across copy improvements.
-      expect(find.byType(AudioCaptureScreen), findsOneWidget);
+      // The home "التسميع" shortcut opens the Quran Tasmi workflow.
+      // Audio capture is a separate feature and has its own route.
+      expect(find.byType(TasmiScreen), findsOneWidget);
     });
 
     testWidgets('shows accessible record, playback, and delete controls', (
