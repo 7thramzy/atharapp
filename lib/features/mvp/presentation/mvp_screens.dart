@@ -590,7 +590,7 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
     final colors = Theme.of(context).colorScheme;
     return switch (status) {
       'stable' => const Color(0xFF28745B),
-      'learning' => colors.primary,
+      'learning' => const Color(0xFF2F6FA8),
       'needs_revision' => const Color(0xFFC28A2C),
       _ => colors.outlineVariant,
     };
@@ -740,7 +740,7 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                                   child: Row(
                                     children: [
                                       if (stable > 0) Expanded(flex: stable, child: Container(color: const Color(0xFF28745B))),
-                                      if (learning > 0) Expanded(flex: learning, child: Container(color: Theme.of(context).colorScheme.primary)),
+                                      if (learning > 0) Expanded(flex: learning, child: Container(color: const Color(0xFF2F6FA8))),
                                       if (revision > 0) Expanded(flex: revision, child: Container(color: const Color(0xFFC28A2C))),
                                       if (count > recordedCount) Expanded(flex: count - recordedCount, child: Container(color: Theme.of(context).colorScheme.surfaceContainerHighest)),
                                     ],
