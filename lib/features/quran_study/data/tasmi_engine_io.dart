@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
-import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import 'tasmi_live_recognizer_io.dart';
 import 'tasmi_model_store.dart';
 
 typedef TasmiDownloadProgress = void Function(int received, int? total);
@@ -25,7 +27,8 @@ class TasmiEngine {
       'https://huggingface.co/Abdou/quran-asr-small/resolve/$modelRevision';
 
   final http.Client _client;
-  sherpa.OfflineRecognizer? _recognizer;
+  TasmiLiveRecognizer? _liveRecognizer;
+  Future<TasmiLiveRecognizer>? _liveTask;
   Future<void>? _modelTask;
   Future<void>? _initializeTask;
   Map<String, File>? _modelFiles;
@@ -48,23 +51,18 @@ class TasmiEngine {
     );
   }
 
-  Future<bool> isModelAvailable() async =>
-      (await _createModelStore()).isAvailable();
+  Future<bool> isModelAvailable() async => (await _createModelStore()).isAvailable();
 
   Future<void> deleteModel() async {
     if (_modelTask != null || _initializeTask != null) {
       throw StateError('ألغِ تجهيز المحرك قبل حذفه.');
     }
-    _recognizer?.free();
-    _recognizer = null;
+    await stopLiveRecognition();
     _modelFiles = null;
     await (await _createModelStore()).deleteAll();
   }
 
-  Future<void> ensureModel({
-    TasmiDownloadProgress? onProgress,
-    bool Function()? isCancelled,
-  }) async {
+  Future<void> ensureModel({TasmiDownloadProgress? onProgress, bool Function()? isCancelled}) async {
     if (_closed) throw StateError('Tasmi engine is closed.');
     if (_modelFiles != null) return;
     final pending = _modelTask;
@@ -82,20 +80,14 @@ class TasmiEngine {
     }
   }
 
-  Future<void> _ensureModelFiles(
-    TasmiDownloadProgress? onProgress,
-    bool Function()? isCancelled,
-  ) async {
+  Future<void> _ensureModelFiles(TasmiDownloadProgress? onProgress, bool Function()? isCancelled) async {
     final store = await _createModelStore();
-    _modelFiles = await store.ensureAvailable(
-      onProgress: onProgress,
-      isCancelled: isCancelled,
-    );
+    _modelFiles = await store.ensureAvailable(onProgress: onProgress, isCancelled: isCancelled);
   }
 
   Future<void> initialize({TasmiDownloadProgress? onProgress}) async {
     if (_closed) throw StateError('Tasmi engine is closed.');
-    if (_recognizer != null) return;
+    if (_liveRecognizer != null) return;
     final pending = _initializeTask;
     if (pending != null) {
       await pending;
@@ -114,57 +106,62 @@ class TasmiEngine {
   Future<void> _initializeRecognizer(TasmiDownloadProgress? onProgress) async {
     await ensureModel(onProgress: onProgress);
     if (_closed) throw StateError('Tasmi engine is closed.');
-    await sherpa.initBindingsAsync();
+    await startLiveRecognition();
+  }
+
+  Future<void> startLiveRecognition() async {
+    if (_closed) throw StateError('Tasmi engine is closed.');
+    await ensureModel();
+    if (_liveRecognizer != null) return;
+    final pending = _liveTask;
+    if (pending != null) {
+      _liveRecognizer = await pending;
+      return;
+    }
     final files = _modelFiles!;
-    _recognizer = await sherpa.OfflineRecognizer.createAsync(
-      sherpa.OfflineRecognizerConfig(
-        model: sherpa.OfflineModelConfig(
-          zipformerCtc: sherpa.OfflineZipformerCtcModelConfig(
-            model: files['model.int8.onnx']!.path,
-          ),
-          tokens: files['tokens.txt']!.path,
-          numThreads: 2,
-          debug: false,
-          provider: 'cpu',
-        ),
-      ),
+    final task = TasmiLiveRecognizer.start(
+      modelPath: files['model.int8.onnx']!.path,
+      tokensPath: files['tokens.txt']!.path,
     );
+    _liveTask = task;
+    try {
+      _liveRecognizer = await task;
+    } finally {
+      if (identical(_liveTask, task)) _liveTask = null;
+    }
+  }
+
+  Future<String> transcribeLiveWindow(Float32List samples) async {
+    await startLiveRecognition();
+    return _liveRecognizer!.transcribe(samples);
+  }
+
+  Future<void> stopLiveRecognition() async {
+    final pending = _liveTask;
+    if (pending != null) {
+      try { await pending; } catch (_) {}
+    }
+    final worker = _liveRecognizer;
+    _liveRecognizer = null;
+    await worker?.close();
   }
 
   Future<String> transcribeWav(String wavPath) async {
     if (_closed) throw StateError('Tasmi engine is closed.');
-    await initialize();
-    final wave = sherpa.readWave(wavPath);
-    if (wave.samples.isEmpty) {
-      throw const FormatException('التسجيل فارغ أو بصيغة صوت غير مدعومة.');
-    }
-    if (wave.sampleRate != 16000) {
-      throw FormatException(
-        'معدل تسجيل الصوت غير مدعوم: ${wave.sampleRate}Hz؛ المطلوب 16000Hz.',
+    await startLiveRecognition();
+    final transcript = await _liveRecognizer!.transcribeFile(wavPath);
+    if (transcript.isEmpty) {
+      throw const FormatException(
+        'لم يتمكن المحرك من تمييز التلاوة بوضوح. حاول التسجيل مرة أخرى.',
       );
     }
-    final recognizer = _recognizer!;
-    final stream = recognizer.createStream();
-    try {
-      stream.acceptWaveform(samples: wave.samples, sampleRate: wave.sampleRate);
-      recognizer.decode(stream);
-      final transcript = recognizer.getResult(stream).text.trim();
-      if (transcript.isEmpty) {
-        throw const FormatException(
-          'لم يتمكن المحرك من تمييز التلاوة بوضوح. حاول التسجيل مرة أخرى.',
-        );
-      }
-      return transcript;
-    } finally {
-      stream.free();
-    }
+    return transcript;
   }
 
   void close() {
     if (_closed) return;
     _closed = true;
-    _recognizer?.free();
-    _recognizer = null;
+    unawaited(stopLiveRecognition());
     _client.close();
   }
 }
