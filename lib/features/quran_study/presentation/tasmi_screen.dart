@@ -135,22 +135,17 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   Future<void> _prepareEngine() async {
     if (_preparing || _ready) return;
-    if (!await _engine.isModelAvailable()) {
-      if (mounted) context.push<void>('/downloads');
-      return;
-    }
     setState(() {
       _preparing = true;
       _error = null;
       _downloadProgress = null;
     });
     try {
-      await _engine.initialize(
-        onProgress: (received, total) {
-          if (!mounted || total == null || total <= 0) return;
-          setState(() => _downloadProgress = received / total);
-        },
-      );
+      if (!await _engine.isModelAvailable()) {
+        if (mounted) await context.push<void>('/downloads');
+        return;
+      }
+      await _engine.initialize();
       if (mounted) setState(() => _ready = true);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
