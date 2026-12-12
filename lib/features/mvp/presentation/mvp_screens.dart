@@ -805,7 +805,7 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                     final recognized = mistake['recognized'] as String;
                     return Card(
                       child: ListTile(
-                        leading: const Icon(Icons.history_rounded),
+                        leading: Icon(Icons.history_rounded, color: Theme.of(context).colorScheme.error),
                         title: Text('$name · الآية $ayah'),
                         subtitle: Text(
                           recognized.isEmpty ? expected : '$expected ← $recognized',
