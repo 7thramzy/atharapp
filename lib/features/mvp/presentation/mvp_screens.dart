@@ -600,7 +600,14 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
     await context.push<void>(
       '/tasmi?surah=$surah&ayah=$ayah&name=${Uri.encodeComponent(name)}',
     );
+    _ayahStatuses.remove(surah);
     await _load();
+    if (mounted && _expandedSurah == surah) {
+      final statuses = await ref
+          .read(athaarFeatureStoreProvider)
+          .memorizationAyahStatuses(surah);
+      if (mounted) setState(() => _ayahStatuses[surah] = statuses);
+    }
   }
 
   @override
