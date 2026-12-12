@@ -292,6 +292,19 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
+  int _ayahForExpectedOrdinal(int ordinal) {
+    var offset = 0;
+    for (final row in _ayahs) {
+      final number = row['number'] as int;
+      if (number < (_startAyah ?? 1) || number > (_endAyah ?? number)) continue;
+      final text = (row['text'] as String).trim();
+      final wordCount = text.isEmpty ? 0 : text.split(RegExp(r'\\s+')).length;
+      if (ordinal < offset + wordCount) return number;
+      offset += wordCount;
+    }
+    return _startAyah ?? 1;
+  }
+
   Future<void> _stopLiveRecording() async {
     if (!_recording) return;
     setState(() {
@@ -313,19 +326,26 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             setState(() {
               _liveWords = words;
               _transcript = transcript;
-              _reviewCandidates = words
-                  .where((word) => word.status == TasmiLiveWordStatus.mismatch)
-                  .map((word) => <String, Object?>{
-                    'expected_text': word.expected,
-                    'recognized_text': word.recognized ?? '',
-                    'mistake_kind': word.expected.isEmpty
-                        ? 'extra'
-                        : word.recognized == null
-                        ? 'missing'
-                        : 'substituted',
-                    'ayah_number': _startAyah!,
-                  })
-                  .toList();
+              var expectedOrdinal = 0;
+              final candidates = <Map<String, Object?>>[];
+              for (final word in words) {
+                final ordinal = expectedOrdinal;
+                if (word.expected.isNotEmpty) expectedOrdinal++;
+                if (word.status != TasmiLiveWordStatus.mismatch) continue;
+                candidates.add({
+                  'expected_text': word.expected,
+                  'recognized_text': word.recognized ?? '',
+                  'mistake_kind': word.expected.isEmpty
+                      ? 'extra'
+                      : word.recognized == null
+                      ? 'missing'
+                      : 'substituted',
+                  'ayah_number': word.expected.isEmpty
+                      ? (_startAyah ?? 1)
+                      : _ayahForExpectedOrdinal(ordinal),
+                });
+              }
+              _reviewCandidates = candidates;
               _confirmedReviewCandidates.clear();
               _reviewPending = true;
             });
@@ -482,7 +502,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     TasmiLiveWordStatus.current => Theme.of(context).colorScheme.primary,
     TasmiLiveWordStatus.provisional => Colors.amber.shade800,
     TasmiLiveWordStatus.pending => Theme.of(context).colorScheme.outline,
-    TasmiLiveWordStatus.mismatch => Theme.of(context).colorScheme.error,
+    TasmiLiveWordStatus.mismatch => Colors.amber.shade800,
   };
 
   Widget _liveWordsCard() {
@@ -523,8 +543,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             Text(
               _tasmiText(
                 context,
-                'أخضر: ثبتت المطابقة · أزرق: الكلمة الحالية · أصفر: غير مستقرة · رمادي: لم تُقرأ بعد · أحمر: اختلاف مؤكد بعد الوقف.',
-                'Green: confirmed · Blue: current · Amber: provisional · Grey: not reached · Red: confirmed mismatch after pause.',
+                'أخضر: مطابقة مستقرة · أزرق: الكلمة الحالية · كهرماني: اختلاف مرشح يحتاج تأكيدك · رمادي: لم تُقرأ بعد.',
+                'Green: stable match · Blue: current · Amber: candidate difference awaiting your confirmation · Grey: not reached.',
               ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -606,20 +626,27 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         setState(() {
           _transcript = text;
           _comparison = comparison;
-          _reviewCandidates = comparison.words
-              .where((word) => word.kind != TasmiWordMatchKind.matched)
-              .map((word) => <String, Object?>{
-                'expected_text': word.expected,
-                'recognized_text': word.recognized ?? '',
-                'mistake_kind': switch (word.kind) {
-                  TasmiWordMatchKind.substituted => 'substituted',
-                  TasmiWordMatchKind.missing => 'missing',
-                  TasmiWordMatchKind.extra => 'extra',
-                  TasmiWordMatchKind.matched => 'missing',
-                },
-                'ayah_number': _startAyah!,
-              })
-              .toList();
+          var expectedOrdinal = 0;
+          final candidates = <Map<String, Object?>>[];
+          for (final word in comparison.words) {
+            final ordinal = expectedOrdinal;
+            if (word.expected.isNotEmpty) expectedOrdinal++;
+            if (word.kind == TasmiWordMatchKind.matched) continue;
+            candidates.add({
+              'expected_text': word.expected,
+              'recognized_text': word.recognized ?? '',
+              'mistake_kind': switch (word.kind) {
+                TasmiWordMatchKind.substituted => 'substituted',
+                TasmiWordMatchKind.missing => 'missing',
+                TasmiWordMatchKind.extra => 'extra',
+                TasmiWordMatchKind.matched => 'missing',
+              },
+              'ayah_number': word.expected.isEmpty
+                  ? (_startAyah ?? 1)
+                  : _ayahForExpectedOrdinal(ordinal),
+            });
+          }
+          _reviewCandidates = candidates;
           _confirmedReviewCandidates.clear();
           _reviewPending = true;
           _showTargetText = false;
@@ -639,8 +666,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   Color _color(TasmiWordMatchKind kind) => switch (kind) {
     TasmiWordMatchKind.matched => Colors.green.shade700,
     TasmiWordMatchKind.substituted => Colors.orange.shade800,
-    TasmiWordMatchKind.missing => Theme.of(context).colorScheme.error,
-    TasmiWordMatchKind.extra => Colors.blue.shade700,
+    TasmiWordMatchKind.missing => Colors.amber.shade800,
+    TasmiWordMatchKind.extra => Colors.amber.shade800,
   };
 
   Widget _comparisonCard() {
