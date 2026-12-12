@@ -336,9 +336,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       : word.recognized == null
                       ? 'missing'
                       : 'substituted',
-                  'ayah_number': word.expected.isEmpty
-                      ? (_startAyah ?? 1)
-                      : _ayahForExpectedOrdinal(ordinal),
+                  'ayah_number': _ayahForExpectedOrdinal(
+                    word.expected.isEmpty && ordinal > 0 ? ordinal - 1 : ordinal,
+                  ),
                 });
               }
               _reviewCandidates = candidates;
@@ -370,7 +370,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   }
 
   Future<void> _saveRecitationReview() async {
-    if (!_reviewPending || _reviewRating == null || _startAyah == null || _endAyah == null) return;
+    if (!_reviewPending || _reviewRating == null || _startAyah == null || _endAyah == null) {
+      return;
+    }
     setState(() {
       _recognizing = true;
       _error = null;
@@ -499,7 +501,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
 
   Color _liveWordColor(TasmiLiveWordStatus status) => switch (status) {
     TasmiLiveWordStatus.confirmed => Colors.green.shade700,
-    TasmiLiveWordStatus.current => Theme.of(context).colorScheme.primary,
+    TasmiLiveWordStatus.current => const Color(0xFF2F6FA8),
     TasmiLiveWordStatus.provisional => Colors.amber.shade800,
     TasmiLiveWordStatus.pending => Theme.of(context).colorScheme.outline,
     TasmiLiveWordStatus.mismatch => Colors.amber.shade800,
