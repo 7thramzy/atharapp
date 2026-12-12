@@ -7,9 +7,9 @@ import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
 import 'package:athaar/features/quran_study/data/tasmi_matcher.dart';
 import 'package:athaar/features/quran_study/data/tasmi_recording_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
-import 'package:go_router/go_router.dart';
 
 import '../data/tasmi_live_alignment.dart';
 
@@ -906,7 +906,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _preparing || _ready ? null : _prepareEngine,
-                      icon: const Icon(Icons.download_for_offline_outlined),
+                      icon: const Icon(Icons.open_in_new_rounded),
                       label: Text(
                         _preparing
                             ? _tasmiText(
