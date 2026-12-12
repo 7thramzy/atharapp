@@ -10,11 +10,17 @@ class AyahShareScreen extends ConsumerStatefulWidget {
   const AyahShareScreen({
     required this.surahNumber,
     required this.ayahNumber,
+    this.initialTranslation,
+    this.initialTafsir,
+    this.initialSource,
     super.key,
   });
 
   final int surahNumber;
   final int ayahNumber;
+  final String? initialTranslation;
+  final String? initialTafsir;
+  final String? initialSource;
 
   @override
   ConsumerState<AyahShareScreen> createState() => _AyahShareScreenState();
@@ -35,6 +41,9 @@ class _AyahShareScreenState extends ConsumerState<AyahShareScreen> {
   @override
   void initState() {
     super.initState();
+    _translation.text = widget.initialTranslation ?? '';
+    _tafsir.text = widget.initialTafsir ?? '';
+    _source.text = widget.initialSource ?? '';
     unawaited(_load());
   }
 

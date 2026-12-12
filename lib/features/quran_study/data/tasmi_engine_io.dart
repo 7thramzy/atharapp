@@ -48,7 +48,19 @@ class TasmiEngine {
     );
   }
 
-  Future<void> ensureModel({TasmiDownloadProgress? onProgress}) async {
+  Future<bool> isModelAvailable() async => (await _createModelStore()).isAvailable();
+
+  Future<void> deleteModel() async {
+    if (_modelTask != null || _initializeTask != null) {
+      throw StateError('ألغِ تجهيز المحرك قبل حذفه.');
+    }
+    _recognizer?.free();
+    _recognizer = null;
+    _modelFiles = null;
+    await (await _createModelStore()).deleteAll();
+  }
+
+  Future<void> ensureModel({TasmiDownloadProgress? onProgress, bool Function()? isCancelled}) async {
     if (_closed) throw StateError('Tasmi engine is closed.');
     if (_modelFiles != null) return;
     final pending = _modelTask;
@@ -57,7 +69,7 @@ class TasmiEngine {
       return;
     }
 
-    final task = _ensureModelFiles(onProgress);
+    final task = _ensureModelFiles(onProgress, isCancelled);
     _modelTask = task;
     try {
       await task;
@@ -66,9 +78,9 @@ class TasmiEngine {
     }
   }
 
-  Future<void> _ensureModelFiles(TasmiDownloadProgress? onProgress) async {
+  Future<void> _ensureModelFiles(TasmiDownloadProgress? onProgress, bool Function()? isCancelled) async {
     final store = await _createModelStore();
-    _modelFiles = await store.ensureAvailable(onProgress: onProgress);
+    _modelFiles = await store.ensureAvailable(onProgress: onProgress, isCancelled: isCancelled);
   }
 
   Future<void> initialize({TasmiDownloadProgress? onProgress}) async {

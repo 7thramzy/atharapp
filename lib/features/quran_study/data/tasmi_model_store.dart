@@ -28,13 +28,28 @@ class TasmiModelStore {
   final List<TasmiModelAsset> assets;
   final http.Client _client;
 
+  Future<bool> isAvailable() async {
+    if (!await directory.exists()) return false;
+    for (final asset in assets) {
+      final file = File('${directory.path}${Platform.pathSeparator}${asset.name}');
+      if (!await file.exists()) return false;
+      final digest = await sha256.bind(file.openRead()).first;
+      if (digest.toString() != asset.sha256) return false;
+    }
+    return true;
+  }
+
   Future<Map<String, File>> ensureAvailable({
     void Function(int received, int? total)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     await directory.create(recursive: true);
     final files = <String, File>{};
     for (final asset in assets) {
-      files[asset.name] = await _ensureAsset(asset, onProgress: onProgress);
+      if (isCancelled?.call() == true) {
+        throw const TasmiModelDownloadCancelled();
+      }
+      files[asset.name] = await _ensureAsset(asset, onProgress: onProgress, isCancelled: isCancelled);
     }
     return files;
   }
@@ -42,6 +57,7 @@ class TasmiModelStore {
   Future<File> _ensureAsset(
     TasmiModelAsset asset, {
     void Function(int received, int? total)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final target = File(
       '${directory.path}${Platform.pathSeparator}${asset.name}',
@@ -57,6 +73,7 @@ class TasmiModelStore {
     final uri = Uri.parse(
       '${baseUrl.replaceFirst(RegExp(r'/$'), '')}/${asset.name}?download=true',
     );
+    if (isCancelled?.call() == true) throw const TasmiModelDownloadCancelled();
     final request = http.Request('GET', uri)
       ..headers['Accept'] = 'application/octet-stream';
     final response = await _client.send(request);
@@ -72,6 +89,9 @@ class TasmiModelStore {
     var received = 0;
     try {
       await for (final chunk in response.stream) {
+        if (isCancelled?.call() == true) {
+          throw const TasmiModelDownloadCancelled();
+        }
         sink.add(chunk);
         received += chunk.length;
         onProgress?.call(received, response.contentLength);
@@ -93,4 +113,12 @@ class TasmiModelStore {
     }
     return partial.rename(target.path);
   }
+
+  Future<void> deleteAll() async {
+    if (await directory.exists()) await directory.delete(recursive: true);
+  }
+}
+
+class TasmiModelDownloadCancelled implements Exception {
+  const TasmiModelDownloadCancelled();
 }
