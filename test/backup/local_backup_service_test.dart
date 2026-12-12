@@ -50,6 +50,23 @@ void main() {
       notes: 'مراجعة صباحية',
     );
     await store.recordReadingCompletion('1:1-7');
+    await store.saveRecitationReview(
+      sessionId: 'recitation-backup-1',
+      surah: 1,
+      startAyah: 1,
+      endAyah: 2,
+      transcript: 'بسم الله',
+      rating: 'good',
+      startedAt: DateTime.utc(2026, 1, 1),
+      confirmedMistakes: [
+        {
+          'ayah_number': 2,
+          'expected_text': 'الرحمن',
+          'recognized_text': 'الرحيم',
+          'mistake_kind': 'substituted',
+        },
+      ],
+    );
     await store.createAdhkarItem(
       textArabic: 'ذكر مخصص للمستخدم',
       targetCount: 33,
@@ -89,7 +106,7 @@ void main() {
     final decoded = jsonDecode(exported) as Map<String, dynamic>;
     final payload = decoded['payload'] as Map<String, dynamic>;
 
-    expect(decoded['schemaVersion'], 1);
+    expect(decoded['schemaVersion'], 2);
     expect(decoded['exportedAtUtc'], isA<String>());
     expect(
       decoded['sha256'],
@@ -99,6 +116,9 @@ void main() {
     expect(payload.containsKey('quran_surahs'), isFalse);
     expect(payload.containsKey('quran_ayahs'), isFalse);
     expect(payload.containsKey('quran_content_manifest'), isFalse);
+    expect((payload['recitation_sessions'] as List), hasLength(1));
+    expect((payload['recitation_mistakes'] as List), hasLength(1));
+    expect((payload['review_schedule'] as List), hasLength(2));
     expect(payload['local_reminder_configs_json'], reminderJson);
 
     expect(
@@ -118,7 +138,7 @@ void main() {
     );
   });
 
-  test('restore recovers settings, bookmarks, notes, memorization, adhkar, reminders, and points', () async {
+  test('restore recovers settings, memorization, recitation, mistakes, reviews, adhkar, reminders, and points', () async {
     await seedUserData();
     const reminderJson =
         '[{"id":"morning_adhkar","notificationId":4201,"titleAr":"أذكار الصباح","bodyAr":"تذكير محلي","titleEn":"Morning Adhkar","bodyEn":"Local reminder","hour":5,"minute":45,"enabled":true,"daysOfWeek":[1,3,5]}]';
@@ -144,7 +164,10 @@ void main() {
     expect(summary.customAdhkarCount, 1);
     expect(summary.favoriteAdhkarCount, 2);
     expect(summary.adhkarProgressCount, 2);
-    expect(summary.activityPointsCount, 2);
+    expect(summary.activityPointsCount, 3);
+    expect(summary.recitationSessionsCount, 1);
+    expect(summary.recitationMistakesCount, 1);
+    expect(summary.reviewScheduleCount, 2);
 
     expect(
       await freshDb.readMetadata(LocalBackupService.localReminderMetadataKey),
@@ -174,7 +197,7 @@ void main() {
     expect(memSummary['stable'], 3);
 
     final points = await freshStore.activityPointsSummary();
-    expect(points['points'], 6); // 1 reading + 5 memorization
+    expect(points['points'], 11); // reading + memorization + one Tasmi event
 
     final adhkar = await freshStore.listAdhkar();
     expect(adhkar, hasLength(2));
@@ -236,7 +259,10 @@ void main() {
       hasLength(1),
     );
     expect(await store.listAdhkar(), hasLength(2));
-    expect((await store.activityPointsSummary())['points'], 6);
+    expect((await store.activityPointsSummary())['points'], 11);
+    expect(await db.customSelect('SELECT * FROM recitation_sessions').get(), hasLength(1));
+    expect(await db.customSelect('SELECT * FROM recitation_mistakes').get(), hasLength(1));
+    expect(await db.customSelect('SELECT * FROM review_schedule').get(), hasLength(2));
   });
 
   test(
@@ -269,6 +295,9 @@ void main() {
         await db.customSelect('SELECT * FROM memorization_sessions').get(),
         isEmpty,
       );
+      expect(await db.customSelect('SELECT * FROM recitation_sessions').get(), isEmpty);
+      expect(await db.customSelect('SELECT * FROM recitation_mistakes').get(), isEmpty);
+      expect(await db.customSelect('SELECT * FROM review_schedule').get(), isEmpty);
       expect(
         await db.customSelect('SELECT * FROM adhkar_progress').get(),
         isEmpty,
