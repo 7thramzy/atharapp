@@ -18,11 +18,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   int? _lastSurah;
   int? _lastAyah;
   bool _loadingPosition = true;
+  Map<String, int> _dailySummary = const {};
+  bool _loadingDailySummary = true;
 
   @override
   void initState() {
     super.initState();
     unawaited(_loadReadingPosition());
+    unawaited(_loadDailySummary());
   }
 
   Future<void> _loadReadingPosition() async {
@@ -41,6 +44,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _loadingPosition = false);
+    }
+  }
+
+  Future<void> _loadDailySummary() async {
+    try {
+      final summary = await ref.read(athaarFeatureStoreProvider).dailyAthaarSummary();
+      if (!mounted) return;
+      setState(() {
+        _dailySummary = summary;
+        _loadingDailySummary = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loadingDailySummary = false);
     }
   }
 
@@ -77,7 +94,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
       appBar: AppBar(
@@ -144,7 +160,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 label: _t(context, 'متابعة القراءة', 'Continue reading'),
                 actionLabel: _t(context, 'افتح المصحف', 'Open Mushaf'),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
+              _DailyAthaarCard(
+                loading: _loadingDailySummary,
+                summary: _dailySummary,
+                onReviews: () => context.push<void>('/memorization'),
+                onAdhkar: () => context.push<void>('/adhkar'),
+              ),
+              const SizedBox(height: 18),
               AthaarSectionHeader(
                 title: _t(context, 'مساحتك في أثَر', 'Your space in Athaar'),
                 subtitle: _t(
@@ -191,91 +214,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _FeatureCard(
                         width: cardWidth,
                         icon: Icons.auto_stories_rounded,
-                        title: _t(context, 'الحفظ والمراجعة', 'Memorization'),
-                        subtitle: _t(context, 'خطوات ثابتة', 'Steady progress'),
+                        title: _t(context, 'الحفظ والمراجعة', 'Memorization & Review'),
+                        subtitle: _t(context, 'تسميع وأخطاء ومراجعات مستحقة', 'Tasmi, mistakes and due reviews'),
                         tint: const Color(0xFF587A8A),
                         onTap: () => context.push<void>('/memorization'),
-                      ),
-                      _FeatureCard(
-                        width: cardWidth,
-                        icon: Icons.graphic_eq_rounded,
-                        title: _t(context, 'التسميع', 'Recitation practice'),
-                        subtitle: _t(
-                          context,
-                          'تسميع آلي ومراجعة',
-                          'Automatic recitation review',
-                        ),
-                        tint: const Color(0xFF826A91),
-                        onTap: () => context.push<void>('/tasmi'),
-                      ),
-                      _FeatureCard(
-                        width: cardWidth,
-                        icon: Icons.insights_rounded,
-                        title: _t(context, 'أثري الشخصي', 'My impact'),
-                        subtitle: _t(
-                          context,
-                          'تابع استمراريتك',
-                          'Track your journey',
-                        ),
-                        tint: const Color(0xFF9A715B),
-                        onTap: () => context.push<void>('/impact'),
-                      ),
-                      _FeatureCard(
-                        width: cardWidth,
-                        icon: Icons.notifications_active_outlined,
-                        title: _t(context, 'التذكيرات', 'Reminders'),
-                        subtitle: _t(
-                          context,
-                          'نظّم أوقاتك',
-                          'Set your routine',
-                        ),
-                        tint: const Color(0xFF6B866B),
-                        onTap: () => context.push<void>('/reminders'),
                       ),
                     ],
                   );
                 },
               ),
               const SizedBox(height: 18),
-              Card(
-                child: ListTile(
-                  contentPadding: const EdgeInsetsDirectional.fromSTEB(
-                    16,
-                    8,
-                    16,
-                    8,
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: colors.primary.withValues(alpha: 0.10),
-                    child: Icon(Icons.grid_view_rounded, color: colors.primary),
-                  ),
-                  title: Text(
-                    _t(
-                      context,
-                      'كل الأدوات والخدمات',
-                      'All tools and services',
-                    ),
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  subtitle: Text(
-                    _t(
-                      context,
-                      'الإشعارات، المشاركة، النسخ الاحتياطي والمزيد',
-                      'Notifications, sharing, backup and more',
-                    ),
-                  ),
-                  trailing: Icon(
-                    isArabic
-                        ? Icons.chevron_left_rounded
-                        : Icons.chevron_right_rounded,
-                  ),
-                  onTap: () => showAthaarMoreSheet(
-                    context,
-                    initialSurah: _lastSurah ?? 1,
-                    initialAyah: _lastAyah ?? 1,
-                  ),
-                ),
-              ),
               const SizedBox(height: 12),
               Text(
                 _t(
@@ -289,6 +237,78 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyAthaarCard extends StatelessWidget {
+  const _DailyAthaarCard({
+    required this.loading,
+    required this.summary,
+    required this.onReviews,
+    required this.onAdhkar,
+  });
+
+  final bool loading;
+  final Map<String, int> summary;
+  final VoidCallback onReviews;
+  final VoidCallback onAdhkar;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme;
+    Widget metric(IconData icon, String label, int value, VoidCallback? action) {
+      return InkWell(
+        onTap: action,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 17, color: color.primary),
+              const SizedBox(width: 5),
+              Text('$value $label', style: Theme.of(context).textTheme.labelMedium),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.wb_sunny_outlined, color: color.primary, size: 20),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'يومك في أثَر',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                if (loading)
+                  const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 4,
+              runSpacing: 2,
+              children: [
+                metric(Icons.menu_book_outlined, 'قراءات', summary['reading'] ?? 0, null),
+                metric(Icons.spa_outlined, 'أذكار', summary['adhkar'] ?? 0, onAdhkar),
+                metric(Icons.event_repeat_outlined, 'مراجعات', summary['due_reviews'] ?? 0, onReviews),
+                metric(Icons.mic_none_rounded, 'تسميع', summary['recitations'] ?? 0, onReviews),
+              ],
+            ),
+          ],
         ),
       ),
     );
