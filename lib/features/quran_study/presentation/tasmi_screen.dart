@@ -62,7 +62,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   bool _pendingFinalWindow = false;
   DateTime? _sessionStartedAt;
   bool _reviewPending = false;
-  String _reviewRating = 'good';
+  String? _reviewRating;
   final Set<int> _confirmedReviewCandidates = {};
   List<Map<String, Object?>> _reviewCandidates = const [];
 
@@ -189,6 +189,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       setState(() {
         _recording = true;
         _reviewPending = false;
+        _reviewRating = null;
         _reviewCandidates = const [];
         _confirmedReviewCandidates.clear();
         _transcript = null;
@@ -369,7 +370,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   }
 
   Future<void> _saveRecitationReview() async {
-    if (!_reviewPending || _startAyah == null || _endAyah == null) return;
+    if (!_reviewPending || _reviewRating == null || _startAyah == null || _endAyah == null) return;
     setState(() {
       _recognizing = true;
       _error = null;
@@ -388,7 +389,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         startAyah: _startAyah!,
         endAyah: _endAyah!,
         transcript: transcript,
-        rating: _reviewRating,
+        rating: _reviewRating!,
         startedAt: _sessionStartedAt ?? DateTime.now().toUtc(),
         confirmedMistakes: confirmed,
       );
@@ -484,7 +485,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: _recognizing ? null : _saveRecitationReview,
+              onPressed: _recognizing || _reviewRating == null
+                  ? null
+                  : _saveRecitationReview,
               icon: const Icon(Icons.save_outlined),
               label: Text(_tasmiText(context, 'حفظ الجلسة وجدولة المراجعة', 'Save session and schedule review')),
             ),
