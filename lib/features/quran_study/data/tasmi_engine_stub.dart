@@ -4,7 +4,10 @@ class TasmiEngine {
   Future<bool> isModelAvailable() async => false;
 
   Future<void> deleteModel() async {}
-  Future<void> ensureModel({TasmiDownloadProgress? onProgress, bool Function()? isCancelled}) async {
+  Future<void> ensureModel({
+    TasmiDownloadProgress? onProgress,
+    bool Function()? isCancelled,
+  }) async {
     throw UnsupportedError('التسميع التلقائي المحلي غير متاح على الويب.');
   }
 

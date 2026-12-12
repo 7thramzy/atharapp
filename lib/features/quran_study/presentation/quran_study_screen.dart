@@ -1735,7 +1735,8 @@ class _QuranStudyScreenState extends ConsumerState<QuranStudyScreen>
                     ].join('؛ '),
                 };
                 final shareUri = Uri(
-                  path: '/share-ayah/${widget.surahNumber}/${widget.ayahNumber}',
+                  path:
+                      '/share-ayah/${widget.surahNumber}/${widget.ayahNumber}',
                   queryParameters: query.isEmpty ? null : query,
                 );
                 unawaited(context.push<void>(shareUri.toString()));

@@ -67,7 +67,6 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
     unawaited(_refresh());
   }
 
-
   String _formatBytes(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
@@ -90,19 +89,30 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       final reciters = results[3] as List<QuranAudioEdition>;
       final matchingTranslations = _selectedTranslation == null
           ? <QuranTranslationEdition>[]
-          : translations.where((item) =>
-              item.key == _selectedTranslation!.key &&
-              item.version == _selectedTranslation!.version).toList();
+          : translations
+                .where(
+                  (item) =>
+                      item.key == _selectedTranslation!.key &&
+                      item.version == _selectedTranslation!.version,
+                )
+                .toList();
       final selectedTranslation = matchingTranslations.isNotEmpty
           ? matchingTranslations.first
-          : translations.isEmpty ? null : translations.first;
+          : translations.isEmpty
+          ? null
+          : translations.first;
       final matchingReciters = _selectedReciter == null
           ? <QuranAudioEdition>[]
-          : reciters.where((item) =>
-              item.identifier == _selectedReciter!.identifier).toList();
+          : reciters
+                .where(
+                  (item) => item.identifier == _selectedReciter!.identifier,
+                )
+                .toList();
       final selectedReciter = matchingReciters.isNotEmpty
           ? matchingReciters.first
-          : reciters.isEmpty ? null : reciters.first;
+          : reciters.isEmpty
+          ? null
+          : reciters.first;
       var translationAvailable = false;
       var translationBytes = 0;
       if (selectedTranslation != null) {
@@ -157,15 +167,17 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       _error = null;
     });
     try {
-      await ref.read(quranStudyRepositoryProvider).downloadTafsirPack(
-        cancellation: cancellation,
-        onProgress: (_, received, total) {
-          if (!mounted) return;
-          setState(() {
-            _wajizProgress = (_wajizBytesOnDisk + received) / _wajizBytes;
-          });
-        },
-      );
+      await ref
+          .read(quranStudyRepositoryProvider)
+          .downloadTafsirPack(
+            cancellation: cancellation,
+            onProgress: (_, received, total) {
+              if (!mounted) return;
+              setState(() {
+                _wajizProgress = (_wajizBytesOnDisk + received) / _wajizBytes;
+              });
+            },
+          );
       await _refresh();
     } catch (error) {
       if (mounted) setState(() => _error = 'تعذر تنزيل تفسير الوجيز: $error');
@@ -192,19 +204,21 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       _error = null;
     });
     try {
-      await ref.read(quranStudyRepositoryProvider).downloadTranslationEdition(
-        key: edition.key,
-        version: edition.version,
-        cancellation: cancellation,
-        onProgress: (completed, total, bytes) {
-          if (!mounted) return;
-          setState(() {
-            _translationCompleted = completed;
-            _translationBytesOnDisk = bytes;
-            _translationProgress = total == 0 ? null : completed / total;
-          });
-        },
-      );
+      await ref
+          .read(quranStudyRepositoryProvider)
+          .downloadTranslationEdition(
+            key: edition.key,
+            version: edition.version,
+            cancellation: cancellation,
+            onProgress: (completed, total, bytes) {
+              if (!mounted) return;
+              setState(() {
+                _translationCompleted = completed;
+                _translationBytesOnDisk = bytes;
+                _translationProgress = total == 0 ? null : completed / total;
+              });
+            },
+          );
       await _refresh();
     } catch (error) {
       if (mounted) setState(() => _error = 'تعذر تنزيل الترجمة: $error');
@@ -217,10 +231,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   Future<void> _deleteTranslation() async {
     final edition = _selectedTranslation;
     if (edition == null) return;
-    await ref.read(quranStudyRepositoryProvider).deleteTranslationEdition(
-      key: edition.key,
-      version: edition.version,
-    );
+    await ref
+        .read(quranStudyRepositoryProvider)
+        .deleteTranslationEdition(key: edition.key, version: edition.version);
     await _refresh();
   }
 
@@ -237,21 +250,23 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
       _error = null;
     });
     try {
-      await ref.read(offlineRecitationStoreProvider).downloadSurah(
-        edition: edition.identifier,
-        surah: _selectedSurah,
-        cancellation: cancellation,
-        onProgress: (received, total) {
-          if (!mounted) return;
-          setState(() {
-            _audioReceived = received;
-            _audioTotal = total;
-            _audioProgress = total == null || total <= 0
-                ? null
-                : (received / total).clamp(0.0, 1.0);
-          });
-        },
-      );
+      await ref
+          .read(offlineRecitationStoreProvider)
+          .downloadSurah(
+            edition: edition.identifier,
+            surah: _selectedSurah,
+            cancellation: cancellation,
+            onProgress: (received, total) {
+              if (!mounted) return;
+              setState(() {
+                _audioReceived = received;
+                _audioTotal = total;
+                _audioProgress = total == null || total <= 0
+                    ? null
+                    : (received / total).clamp(0.0, 1.0);
+              });
+            },
+          );
       await _refresh();
     } catch (error) {
       if (mounted) setState(() => _error = 'تعذر تنزيل التلاوة: $error');
@@ -264,10 +279,9 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   Future<void> _deleteAudioSurah() async {
     final edition = _selectedReciter;
     if (edition == null) return;
-    await ref.read(offlineRecitationStoreProvider).deleteSurah(
-      edition: edition.identifier,
-      surah: _selectedSurah,
-    );
+    await ref
+        .read(offlineRecitationStoreProvider)
+        .deleteSurah(edition: edition.identifier, surah: _selectedSurah);
     await _refresh();
   }
 
@@ -321,10 +335,20 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
   Widget _status(String label, {bool installed = false, bool busy = false}) =>
       Chip(
         avatar: Icon(
-          busy ? Icons.downloading_rounded : installed ? Icons.check_circle : Icons.cloud_download_outlined,
+          busy
+              ? Icons.downloading_rounded
+              : installed
+              ? Icons.check_circle
+              : Icons.cloud_download_outlined,
           size: 17,
         ),
-        label: Text(busy ? 'جاري التنزيل' : installed ? 'مثبّت' : label),
+        label: Text(
+          busy
+              ? 'جاري التنزيل'
+              : installed
+              ? 'مثبّت'
+              : label,
+        ),
       );
 
   Widget _packCard({
@@ -345,7 +369,12 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
             children: [
               CircleAvatar(child: Icon(icon)),
               const SizedBox(width: 12),
-              Expanded(child: Text(title, style: const TextStyle(fontWeight: FontWeight.w800))),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
               status,
             ],
           ),
@@ -392,16 +421,26 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(Icons.menu_book_rounded),
                           title: Text('القرآن الكريم'),
-                          subtitle: Text('مدمج ويعمل أوفلاين — لا يحتاج إلى تنزيل.'),
-                          trailing: Icon(Icons.check_circle, color: Colors.green),
+                          subtitle: Text(
+                            'مدمج ويعمل أوفلاين — لا يحتاج إلى تنزيل.',
+                          ),
+                          trailing: Icon(
+                            Icons.check_circle,
+                            color: Colors.green,
+                          ),
                         ),
                         Divider(),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: Icon(Icons.auto_awesome_outlined),
                           title: Text('الأذكار'),
-                          subtitle: Text('مدمجة وتعمل أوفلاين — لا تحتاج إلى تنزيل.'),
-                          trailing: Icon(Icons.check_circle, color: Colors.green),
+                          subtitle: Text(
+                            'مدمجة وتعمل أوفلاين — لا تحتاج إلى تنزيل.',
+                          ),
+                          trailing: Icon(
+                            Icons.check_circle,
+                            color: Colors.green,
+                          ),
                         ),
                       ],
                     ),
@@ -410,53 +449,127 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                   _packCard(
                     icon: Icons.menu_book_outlined,
                     title: 'تفسير الوجيز',
-                    subtitle: 'الحجم الكلي: ${_formatBytes(_wajizBytes)} · الموجود محلياً: ${_formatBytes(_wajizBytesOnDisk)}',
-                    status: _status('غير مثبّت', installed: _wajizInstalled, busy: _wajizBusy),
-                    progress: _wajizBusy ? _progress(_wajizProgress, 'تنزيل ملفات التفسير والتحقق منها…') : null,
+                    subtitle:
+                        'الحجم الكلي: ${_formatBytes(_wajizBytes)} · الموجود محلياً: ${_formatBytes(_wajizBytesOnDisk)}',
+                    status: _status(
+                      'غير مثبّت',
+                      installed: _wajizInstalled,
+                      busy: _wajizBusy,
+                    ),
+                    progress: _wajizBusy
+                        ? _progress(
+                            _wajizProgress,
+                            'تنزيل ملفات التفسير والتحقق منها…',
+                          )
+                        : null,
                     controls: [
                       if (_wajizBusy)
-                        OutlinedButton.icon(onPressed: _wajizCancellation?.cancel, icon: const Icon(Icons.cancel_outlined), label: const Text('إلغاء'))
+                        OutlinedButton.icon(
+                          onPressed: _wajizCancellation?.cancel,
+                          icon: const Icon(Icons.cancel_outlined),
+                          label: const Text('إلغاء'),
+                        )
                       else if (!_wajizInstalled)
-                        FilledButton.icon(onPressed: _downloadWajiz, icon: const Icon(Icons.download_rounded), label: const Text('تنزيل / إعادة المحاولة'))
+                        FilledButton.icon(
+                          onPressed: _downloadWajiz,
+                          icon: const Icon(Icons.download_rounded),
+                          label: const Text('تنزيل / إعادة المحاولة'),
+                        )
                       else
-                        OutlinedButton.icon(onPressed: _deleteWajiz, icon: const Icon(Icons.delete_outline), label: const Text('حذف الحزمة')),
+                        OutlinedButton.icon(
+                          onPressed: _deleteWajiz,
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('حذف الحزمة'),
+                        ),
                     ],
                   ),
                   _packCard(
                     icon: Icons.translate_rounded,
                     title: 'ترجمات QuranEnc',
-                    subtitle: 'الحجم المثبّت فعلياً: ${_formatBytes(_translationBytesOnDisk)} · ${_translationInstalled ? '114 سورة متاحة دون اتصال' : 'اختر ترجمة لتنزيلها'}',
-                    status: _status('غير مثبّت', installed: _translationInstalled, busy: _translationBusy),
-                    progress: _translationBusy ? _progress(_translationProgress, 'اكتمل $_translationCompleted من 114 سورة · ${_formatBytes(_translationBytesOnDisk)}') : null,
+                    subtitle:
+                        'الحجم المثبّت فعلياً: ${_formatBytes(_translationBytesOnDisk)} · ${_translationInstalled ? '114 سورة متاحة دون اتصال' : 'اختر ترجمة لتنزيلها'}',
+                    status: _status(
+                      'غير مثبّت',
+                      installed: _translationInstalled,
+                      busy: _translationBusy,
+                    ),
+                    progress: _translationBusy
+                        ? _progress(
+                            _translationProgress,
+                            'اكتمل $_translationCompleted من 114 سورة · ${_formatBytes(_translationBytesOnDisk)}',
+                          )
+                        : null,
                     controls: [
                       if (_translations.isNotEmpty)
                         SizedBox(
                           width: 260,
-                          child: DropdownButtonFormField<QuranTranslationEdition>(
-                            isExpanded: true,
-                            initialValue: _selectedTranslation,
-                            decoration: const InputDecoration(labelText: 'الترجمة'),
-                            items: _translations.map((item) => DropdownMenuItem(value: item, child: Text(item.title, overflow: TextOverflow.ellipsis))).toList(),
-                            onChanged: _translationBusy ? null : (value) async {
-                              setState(() => _selectedTranslation = value);
-                              await _refresh();
-                            },
-                          ),
+                          child:
+                              DropdownButtonFormField<QuranTranslationEdition>(
+                                isExpanded: true,
+                                initialValue: _selectedTranslation,
+                                decoration: const InputDecoration(
+                                  labelText: 'الترجمة',
+                                ),
+                                items: _translations
+                                    .map(
+                                      (item) => DropdownMenuItem(
+                                        value: item,
+                                        child: Text(
+                                          item.title,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    )
+                                    .toList(),
+                                onChanged: _translationBusy
+                                    ? null
+                                    : (value) async {
+                                        setState(
+                                          () => _selectedTranslation = value,
+                                        );
+                                        await _refresh();
+                                      },
+                              ),
                         ),
                       if (_translationBusy)
-                        OutlinedButton.icon(onPressed: _translationCancellation?.cancel, icon: const Icon(Icons.cancel_outlined), label: const Text('إلغاء'))
-                      else if (_selectedTranslation != null && !_translationInstalled)
-                        FilledButton.icon(onPressed: _downloadTranslation, icon: const Icon(Icons.download_rounded), label: const Text('تنزيل / إعادة المحاولة'))
+                        OutlinedButton.icon(
+                          onPressed: _translationCancellation?.cancel,
+                          icon: const Icon(Icons.cancel_outlined),
+                          label: const Text('إلغاء'),
+                        )
+                      else if (_selectedTranslation != null &&
+                          !_translationInstalled)
+                        FilledButton.icon(
+                          onPressed: _downloadTranslation,
+                          icon: const Icon(Icons.download_rounded),
+                          label: const Text('تنزيل / إعادة المحاولة'),
+                        )
                       else if (_translationInstalled)
-                        OutlinedButton.icon(onPressed: _deleteTranslation, icon: const Icon(Icons.delete_outline), label: const Text('حذف الترجمة')),
+                        OutlinedButton.icon(
+                          onPressed: _deleteTranslation,
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('حذف الترجمة'),
+                        ),
                     ],
                   ),
                   _packCard(
                     icon: Icons.headphones_rounded,
                     title: 'التلاوات الصوتية',
-                    subtitle: 'المحفوظ محلياً للقارئ: ${_formatBytes(_audioBytesOnDisk)} · ${_downloadedSurahs.length} من 114 سورة',
-                    status: _status('السورة غير مثبّتة', installed: selectedAudioDownloaded, busy: _audioBusy),
-                    progress: _audioBusy ? _progress(_audioProgress, _audioTotal == null ? _formatBytes(_audioReceived) : '${_formatBytes(_audioReceived)} من ${_formatBytes(_audioTotal!)}') : null,
+                    subtitle:
+                        'المحفوظ محلياً للقارئ: ${_formatBytes(_audioBytesOnDisk)} · ${_downloadedSurahs.length} من 114 سورة',
+                    status: _status(
+                      'السورة غير مثبّتة',
+                      installed: selectedAudioDownloaded,
+                      busy: _audioBusy,
+                    ),
+                    progress: _audioBusy
+                        ? _progress(
+                            _audioProgress,
+                            _audioTotal == null
+                                ? _formatBytes(_audioReceived)
+                                : '${_formatBytes(_audioReceived)} من ${_formatBytes(_audioTotal!)}',
+                          )
+                        : null,
                     controls: [
                       if (_reciters.isNotEmpty)
                         SizedBox(
@@ -464,41 +577,105 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                           child: DropdownButtonFormField<QuranAudioEdition>(
                             isExpanded: true,
                             initialValue: _selectedReciter,
-                            decoration: const InputDecoration(labelText: 'القارئ'),
-                            items: _reciters.map((item) => DropdownMenuItem(value: item, child: Text(item.displayName, overflow: TextOverflow.ellipsis))).toList(),
-                            onChanged: _audioBusy ? null : (value) async {
-                              setState(() => _selectedReciter = value);
-                              await _refresh();
-                            },
+                            decoration: const InputDecoration(
+                              labelText: 'القارئ',
+                            ),
+                            items: _reciters
+                                .map(
+                                  (item) => DropdownMenuItem(
+                                    value: item,
+                                    child: Text(
+                                      item.displayName,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _audioBusy
+                                ? null
+                                : (value) async {
+                                    setState(() => _selectedReciter = value);
+                                    await _refresh();
+                                  },
                           ),
                         ),
                       DropdownButton<int>(
                         value: _selectedSurah,
-                        items: List.generate(114, (index) => DropdownMenuItem(value: index + 1, child: Text('السورة ${index + 1}'))),
-                        onChanged: _audioBusy ? null : (value) => setState(() => _selectedSurah = value ?? 1),
+                        items: List.generate(
+                          114,
+                          (index) => DropdownMenuItem(
+                            value: index + 1,
+                            child: Text('السورة ${index + 1}'),
+                          ),
+                        ),
+                        onChanged: _audioBusy
+                            ? null
+                            : (value) =>
+                                  setState(() => _selectedSurah = value ?? 1),
                       ),
                       if (_audioBusy)
-                        OutlinedButton.icon(onPressed: _audioCancellation?.cancel, icon: const Icon(Icons.cancel_outlined), label: const Text('إلغاء'))
-                      else if (!selectedAudioDownloaded && _selectedReciter != null)
-                        FilledButton.icon(onPressed: _downloadAudioSurah, icon: const Icon(Icons.download_rounded), label: const Text('تنزيل السورة / إعادة المحاولة'))
+                        OutlinedButton.icon(
+                          onPressed: _audioCancellation?.cancel,
+                          icon: const Icon(Icons.cancel_outlined),
+                          label: const Text('إلغاء'),
+                        )
+                      else if (!selectedAudioDownloaded &&
+                          _selectedReciter != null)
+                        FilledButton.icon(
+                          onPressed: _downloadAudioSurah,
+                          icon: const Icon(Icons.download_rounded),
+                          label: const Text('تنزيل السورة / إعادة المحاولة'),
+                        )
                       else if (selectedAudioDownloaded)
-                        OutlinedButton.icon(onPressed: _deleteAudioSurah, icon: const Icon(Icons.delete_outline), label: const Text('حذف السورة')),
+                        OutlinedButton.icon(
+                          onPressed: _deleteAudioSurah,
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('حذف السورة'),
+                        ),
                     ],
                   ),
                   _packCard(
                     icon: Icons.graphic_eq_rounded,
                     title: 'محرك التسميع Sherpa-ONNX',
-                    subtitle: 'الحجم التقريبي: ${_formatBytes(_sherpaBytes)} · الموجود: ${_tasmiInstalled ? 'مثبّت ومتحقق منه' : 'غير مثبّت'}',
-                    status: _status('غير مثبّت', installed: _tasmiInstalled, busy: _tasmiBusy),
-                    progress: _tasmiBusy ? _progress(_tasmiProgress, _tasmiTotal == null ? _formatBytes(_tasmiReceived) : '${_formatBytes(_tasmiReceived)} من ${_formatBytes(_tasmiTotal!)}') : null,
+                    subtitle:
+                        'الحجم التقريبي: ${_formatBytes(_sherpaBytes)} · الموجود: ${_tasmiInstalled ? 'مثبّت ومتحقق منه' : 'غير مثبّت'}',
+                    status: _status(
+                      'غير مثبّت',
+                      installed: _tasmiInstalled,
+                      busy: _tasmiBusy,
+                    ),
+                    progress: _tasmiBusy
+                        ? _progress(
+                            _tasmiProgress,
+                            _tasmiTotal == null
+                                ? _formatBytes(_tasmiReceived)
+                                : '${_formatBytes(_tasmiReceived)} من ${_formatBytes(_tasmiTotal!)}',
+                          )
+                        : null,
                     controls: [
                       if (_tasmiBusy)
-                        OutlinedButton.icon(onPressed: () => setState(() => _tasmiCancelled = true), icon: const Icon(Icons.cancel_outlined), label: const Text('إلغاء'))
+                        OutlinedButton.icon(
+                          onPressed: () =>
+                              setState(() => _tasmiCancelled = true),
+                          icon: const Icon(Icons.cancel_outlined),
+                          label: const Text('إلغاء'),
+                        )
                       else if (!_tasmiInstalled)
-                        FilledButton.icon(onPressed: _downloadTasmi, icon: const Icon(Icons.download_rounded), label: const Text('تنزيل / إعادة المحاولة'))
+                        FilledButton.icon(
+                          onPressed: _downloadTasmi,
+                          icon: const Icon(Icons.download_rounded),
+                          label: const Text('تنزيل / إعادة المحاولة'),
+                        )
                       else
-                        OutlinedButton.icon(onPressed: _deleteTasmi, icon: const Icon(Icons.delete_outline), label: const Text('حذف المحرك')),
-                      TextButton(onPressed: () => context.push<void>('/tasmi'), child: const Text('فتح التسميع')),
+                        OutlinedButton.icon(
+                          onPressed: _deleteTasmi,
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('حذف المحرك'),
+                        ),
+                      TextButton(
+                        onPressed: () => context.push<void>('/tasmi'),
+                        child: const Text('فتح التسميع'),
+                      ),
                     ],
                   ),
                   if (_error case final error?)

@@ -224,23 +224,22 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     );
     controller.dispose();
     if (note == null || note.trim().isEmpty) return;
-    await ref.read(athaarFeatureStoreProvider).saveNote(
-      selection.surahNumber,
-      selection.ayahNumber,
-      note.trim(),
-    );
+    await ref
+        .read(athaarFeatureStoreProvider)
+        .saveNote(selection.surahNumber, selection.ayahNumber, note.trim());
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('تم حفظ الملاحظة محلياً')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('تم حفظ الملاحظة محلياً')));
   }
 
   void _openTasmiForSelectedAyah() {
     final selection = _selectedAyah;
     if (selection == null) return;
-    unawaited(context.push<void>(
-      '/tasmi?surah=${selection.surahNumber}&ayah=${selection.ayahNumber}',
-    ));
+    unawaited(
+      context.push<void>(
+        '/tasmi?surah=${selection.surahNumber}&ayah=${selection.ayahNumber}',
+      ),
+    );
   }
 
   Future<void> _bookmarkSelectedAyah() async {

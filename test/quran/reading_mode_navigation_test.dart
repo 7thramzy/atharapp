@@ -40,52 +40,52 @@ void main() {
 
   testWidgets(
     'the fixed Mushaf reader restores and preserves the selected ayah in Drift',
-    (
-    tester,
-  ) async {
-    final adapter = TanzilHafsRendererAdapter();
-    await adapter.initialize();
-    final database = await _createDatabase();
-    addTearDown(database.close);
+    (tester) async {
+      final adapter = TanzilHafsRendererAdapter();
+      await adapter.initialize();
+      final database = await _createDatabase();
+      addTearDown(database.close);
 
-    final router = GoRouter(
-      initialLocation: '/quran/mushaf?surah=2&ayah=2',
-      routes: [
-        GoRoute(
-          path: '/quran/mushaf',
-          builder: (context, state) => HafsMushafScreen(
-            initialSurahNumber: int.tryParse(
-              state.uri.queryParameters['surah'] ?? '',
-            ),
-            initialAyahNumber: int.tryParse(
-              state.uri.queryParameters['ayah'] ?? '',
+      final router = GoRouter(
+        initialLocation: '/quran/mushaf?surah=2&ayah=2',
+        routes: [
+          GoRoute(
+            path: '/quran/mushaf',
+            builder: (context, state) => HafsMushafScreen(
+              initialSurahNumber: int.tryParse(
+                state.uri.queryParameters['surah'] ?? '',
+              ),
+              initialAyahNumber: int.tryParse(
+                state.uri.queryParameters['ayah'] ?? '',
+              ),
             ),
           ),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWith((ref) => database),
-          hafsRendererAdapterProvider.overrideWithValue(adapter),
         ],
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await _pumpUi(tester);
+      );
+      addTearDown(router.dispose);
 
-    expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
-    expect(find.textContaining('السورة 2 · الآية 2'), findsOneWidget);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDatabaseProvider.overrideWith((ref) => database),
+            hafsRendererAdapterProvider.overrideWithValue(adapter),
+          ],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await _pumpUi(tester);
 
-    expect(find.byTooltip('القراءة النصية المحلية — تنزيل'), findsNothing);
-    expect(find.byTooltip('علاماتي المحفوظة'), findsOneWidget);
+      expect(find.text('المصحف المعتمد — حفص عن عاصم'), findsOneWidget);
+      expect(find.textContaining('السورة 2 · الآية 2'), findsOneWidget);
 
-    final saved = await database.getReadingPosition();
-    expect(saved?.surahNumber, 2);
-    expect(saved?.ayahNumber, 2);
-    expect(saved?.readingMode, 'hafs_mushaf');
-  }, timeout: const Timeout(Duration(seconds: 45)));
+      expect(find.byTooltip('القراءة النصية المحلية — تنزيل'), findsNothing);
+      expect(find.byTooltip('علاماتي المحفوظة'), findsOneWidget);
+
+      final saved = await database.getReadingPosition();
+      expect(saved?.surahNumber, 2);
+      expect(saved?.ayahNumber, 2);
+      expect(saved?.readingMode, 'hafs_mushaf');
+    },
+    timeout: const Timeout(Duration(seconds: 45)),
+  );
 }

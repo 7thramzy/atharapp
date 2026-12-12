@@ -31,7 +31,9 @@ class TasmiModelStore {
   Future<bool> isAvailable() async {
     if (!await directory.exists()) return false;
     for (final asset in assets) {
-      final file = File('${directory.path}${Platform.pathSeparator}${asset.name}');
+      final file = File(
+        '${directory.path}${Platform.pathSeparator}${asset.name}',
+      );
       if (!await file.exists()) return false;
       final digest = await sha256.bind(file.openRead()).first;
       if (digest.toString() != asset.sha256) return false;
@@ -49,7 +51,11 @@ class TasmiModelStore {
       if (isCancelled?.call() == true) {
         throw const TasmiModelDownloadCancelled();
       }
-      files[asset.name] = await _ensureAsset(asset, onProgress: onProgress, isCancelled: isCancelled);
+      files[asset.name] = await _ensureAsset(
+        asset,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      );
     }
     return files;
   }

@@ -63,8 +63,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   ayahNumber:
                       int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
                   initialTab:
-                      int.tryParse(state.uri.queryParameters['tab'] ?? '') ??
-                      0,
+                      int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
                 ),
               ),
             ],
@@ -118,8 +117,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => AyahShareScreen(
               surahNumber:
                   int.tryParse(state.pathParameters['surah'] ?? '') ?? 1,
-              ayahNumber:
-                  int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
+              ayahNumber: int.tryParse(state.pathParameters['ayah'] ?? '') ?? 1,
               initialTranslation: state.uri.queryParameters['translation'],
               initialTafsir: state.uri.queryParameters['tafsir'],
               initialSource: state.uri.queryParameters['source'],

@@ -77,30 +77,35 @@ class _FakeTasmiEngine extends TasmiEngine {
 }
 
 void main() {
-  testWidgets('unified downloads hub shows actual optional packs and offline core', (tester) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          quranStudyRepositoryProvider.overrideWith((ref) => _FakeStudyRepository()),
-          offlineRecitationStoreProvider.overrideWith(
-            (ref) => _FakeOfflineRecitationStore(),
-          ),
-          tasmiEngineProvider.overrideWith((ref) => _FakeTasmiEngine()),
-        ],
-        child: const MaterialApp(home: DownloadsScreen()),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'unified downloads hub shows actual optional packs and offline core',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            quranStudyRepositoryProvider.overrideWith(
+              (ref) => _FakeStudyRepository(),
+            ),
+            offlineRecitationStoreProvider.overrideWith(
+              (ref) => _FakeOfflineRecitationStore(),
+            ),
+            tasmiEngineProvider.overrideWith((ref) => _FakeTasmiEngine()),
+          ],
+          child: const MaterialApp(home: DownloadsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('القرآن الكريم'), findsOneWidget);
-    expect(find.textContaining('مدمج ويعمل أوفلاين'), findsOneWidget);
-    expect(find.text('الأذكار'), findsOneWidget);
-    expect(find.textContaining('مدمجة وتعمل أوفلاين'), findsOneWidget);
-    expect(find.text('تفسير الوجيز'), findsOneWidget);
-    expect(find.text('ترجمات QuranEnc'), findsOneWidget);
-    expect(find.text('التلاوات الصوتية'), findsOneWidget);
-    expect(find.text('محرك التسميع Sherpa-ONNX'), findsOneWidget);
-    expect(find.text('تنزيل القرآن'), findsNothing);
-    expect(find.text('تنزيل / إعادة المحاولة'), findsNWidgets(4));
-  });
+      expect(find.text('القرآن الكريم'), findsOneWidget);
+      expect(find.textContaining('مدمج ويعمل أوفلاين'), findsOneWidget);
+      expect(find.text('الأذكار'), findsOneWidget);
+      expect(find.textContaining('مدمجة وتعمل أوفلاين'), findsOneWidget);
+      expect(find.text('تفسير الوجيز'), findsOneWidget);
+      expect(find.text('ترجمات QuranEnc'), findsOneWidget);
+      expect(find.text('التلاوات الصوتية'), findsOneWidget);
+      expect(find.text('محرك التسميع Sherpa-ONNX'), findsOneWidget);
+      expect(find.text('تنزيل القرآن'), findsNothing);
+      expect(find.text('تنزيل / إعادة المحاولة'), findsNWidgets(4));
+    },
+  );
 }
