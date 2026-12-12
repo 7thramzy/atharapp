@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/features/audio_capture/audio_capture_gateway.dart';
 import 'package:athaar/features/audio_capture/audio_capture_screen.dart';
-import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
+import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +15,7 @@ void main() {
 
     setUp(() => gateway = FakeAudioCaptureGateway());
 
-    testWidgets('home Tasmi shortcut opens the Tasmi route', (tester) async {
+    testWidgets('home memorization shortcut opens the unified review hub', (tester) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -31,9 +31,8 @@ void main() {
       // cannot finish. Advance the initial frame without waiting for idle.
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Reveal the shortcut through all of its ancestor scrollables, then
-      // advance the scroll animation before attempting the hit test.
-      final entry = find.text('التسميع');
+      // Reveal the unified memorization and review shortcut before tapping.
+      final entry = find.text('الحفظ والمراجعة');
       await tester.ensureVisible(entry);
       await tester.pump(const Duration(milliseconds: 250));
       expect(tester.getCenter(entry).dy, lessThan(600));
@@ -41,9 +40,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // The home "التسميع" shortcut opens the Quran Tasmi workflow.
-      // Audio capture is a separate feature and has its own route.
-      expect(find.byType(TasmiScreen), findsOneWidget);
+      expect(find.byType(MemorizationScreen), findsOneWidget);
+      expect(find.text('المراجعات المستحقة'), findsOneWidget);
+      expect(find.text('خريطة المحفوظ'), findsOneWidget);
     });
 
     testWidgets('shows accessible record, playback, and delete controls', (
