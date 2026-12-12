@@ -120,12 +120,6 @@ class SettingsScreen extends ConsumerWidget {
               onTap: () => _showTextScaleDialog(context, ref),
             ),
             AthaarActionTile(
-              icon: Icons.alarm_rounded,
-              title: 'التذكيرات المحلية للأذكار والورد',
-              subtitle: 'تعمل دون إنترنت مع تحديد الوقت والأيام',
-              onTap: () => context.push('/reminders'),
-            ),
-            AthaarActionTile(
               icon: Icons.notifications_none_rounded,
               title: 'الإشعارات والتذكيرات',
               subtitle: 'تذكيرات محلية وإعلانات الإدارة المباشرة الاختيارية',
