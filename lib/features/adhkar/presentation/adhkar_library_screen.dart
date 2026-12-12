@@ -202,9 +202,9 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
               children: [
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(22),
+                    borderRadius: BorderRadius.circular(16),
                     gradient: const LinearGradient(
                       begin: Alignment.topRight,
                       end: Alignment.bottomLeft,
@@ -223,7 +223,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                         'قليلٌ دائم، خيرٌ من كثيرٍ منقطع',
                         style: TextStyle(
                           color: Colors.white,
-                          fontSize: 19,
+                          fontSize: 16,
                           fontWeight: FontWeight.w800,
                           height: 1.6,
                         ),
@@ -385,7 +385,7 @@ class _AdhkarLibraryScreenState extends ConsumerState<AdhkarLibraryScreen> {
                 }),
                 const SizedBox(height: 8),
                 Text(
-                  'تُعرض الأذكار من حصن المسلم مع نسبة المصدر. تُحفظ البيانات محلياً لتعمل المكتبة دون اتصال بعد الاستيراد الأول.',
+                  'تُحفظ الأذكار وتقدّمك محلياً على هذا الجهاز.',
                   style: Theme.of(context).textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
