@@ -884,9 +884,13 @@ class AthaarFeatureStore {
   }
 
   Future<Map<String, int>> dailyAthaarSummary() async {
+    final localNow = DateTime.now().toLocal();
+    final localStart = DateTime(localNow.year, localNow.month, localNow.day);
+    final startUtc = localStart.toUtc().toIso8601String();
+    final endUtc = localStart.add(const Duration(days: 1)).toUtc().toIso8601String();
     final reading = await db.customSelect(
-      "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'reading_completed' AND substr(created_at, 1, 10) = ?",
-      variables: [Variable.withString(_today)],
+      "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'reading_completed' AND created_at >= ? AND created_at < ?",
+      variables: [Variable.withString(startUtc), Variable.withString(endUtc)],
     ).getSingle();
     final adhkar = await db.customSelect(
       'SELECT COALESCE(SUM(count), 0) AS c FROM adhkar_progress WHERE local_date = ?',
@@ -897,8 +901,8 @@ class AthaarFeatureStore {
       variables: [Variable.withString(_now)],
     ).getSingle();
     final recitations = await db.customSelect(
-      'SELECT COUNT(*) AS c FROM recitation_sessions WHERE substr(completed_at, 1, 10) = ?',
-      variables: [Variable.withString(_today)],
+      'SELECT COUNT(*) AS c FROM recitation_sessions WHERE completed_at >= ? AND completed_at < ?',
+      variables: [Variable.withString(startUtc), Variable.withString(endUtc)],
     ).getSingle();
     return {
       'reading': reading.read<int>('c'),
