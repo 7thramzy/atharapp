@@ -588,6 +588,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         _recordingPath = pendingPath;
         _recording = true;
         _reviewPending = false;
+        _reviewRating = null;
         _reviewCandidates = const [];
         _confirmedReviewCandidates.clear();
         _transcript = null;
