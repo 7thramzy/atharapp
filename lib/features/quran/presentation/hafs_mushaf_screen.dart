@@ -666,10 +666,13 @@ class _SelectedAyahPanel extends StatelessWidget {
                     switch (action) {
                       case 'dictionary':
                         onDictionary();
+                        break;
                       case 'note':
                         onNote();
+                        break;
                       case 'share':
                         onShare();
+                        break;
                     }
                   },
                   itemBuilder: (context) => [
