@@ -166,8 +166,8 @@ class _BackupRestoreScreenState extends ConsumerState<BackupRestoreScreen> {
 
       _setStatus(
         _t(
-          'تمت الاستعادة بنجاح: ${summary.bookmarksCount} إشارة، ${summary.notesCount} ملاحظة، ${summary.memorizationSessionsCount} جلسة حفظ، ${summary.activityPointsCount} سجل نقاط.',
-          'Restore completed: ${summary.bookmarksCount} bookmarks, ${summary.notesCount} notes, ${summary.memorizationSessionsCount} sessions, ${summary.activityPointsCount} point events.',
+          'تمت الاستعادة بنجاح: ${summary.bookmarksCount} إشارة، ${summary.notesCount} ملاحظة، ${summary.memorizationSessionsCount} جلسة حفظ، ${summary.activityPointsCount} سجل نقاط، ${summary.recitationSessionsCount} جلسة تسميع، ${summary.recitationMistakesCount} خطأ مؤكد، ${summary.reviewScheduleCount} مراجعة مجدولة.',
+          'Restore completed: ${summary.bookmarksCount} bookmarks, ${summary.notesCount} notes, ${summary.memorizationSessionsCount} sessions, ${summary.activityPointsCount} point events, ${summary.recitationSessionsCount} recitation sessions, ${summary.recitationMistakesCount} confirmed mistakes, ${summary.reviewScheduleCount} scheduled reviews.',
         ),
       );
     } on FormatException catch (e) {
