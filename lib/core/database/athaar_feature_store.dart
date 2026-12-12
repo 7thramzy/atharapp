@@ -750,7 +750,14 @@ class AthaarFeatureStore {
         );
       }
 
+      final selfRatedStatus = switch (rating) {
+        'forgot' => 'needs_revision',
+        'hard' => 'learning',
+        'good' || 'easy' => 'stable',
+        _ => 'learning',
+      };
       for (var ayah = startAyah; ayah <= endAyah; ayah++) {
+        await _writeMemorizationStatus(surah, ayah, selfRatedStatus);
         final existing = await db.customSelect(
           'SELECT interval_days, repetitions, ease_factor FROM review_schedule WHERE surah_number = ? AND ayah_number = ?',
           variables: [Variable.withInt(surah), Variable.withInt(ayah)],
@@ -767,12 +774,12 @@ class AthaarFeatureStore {
           } else if (repetitions == 1) {
             interval = 6;
           } else {
-            interval = (interval * ease).round().clamp(1, 3650);
+            interval = (interval * ease).round().clamp(1, 3650).toInt();
           }
           repetitions += 1;
         }
         final delta = 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02);
-        ease = (ease + delta).clamp(1.3, 3.0);
+        ease = (ease + delta).clamp(1.3, 3.0).toDouble();
         final dueAt = completedAt.add(Duration(days: interval));
         await db.customStatement(
           '''INSERT INTO review_schedule
