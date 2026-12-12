@@ -34,7 +34,7 @@ void main() {
     test(
       'creates default settings, reading position and schema metadata',
       () async {
-        expect(database.schemaVersion, 4);
+        expect(database.schemaVersion, 5);
 
         final settings = await database.getLocalSettings();
         final position = await database.getReadingPosition();
@@ -51,7 +51,7 @@ void main() {
         expect(position.ayahNumber, 1);
         expect(position.readingMode, 'surah');
 
-        expect(metadata.value, '4');
+        expect(metadata.value, '5');
       },
     );
 
@@ -144,6 +144,72 @@ void main() {
         expect(userVersion.read<int>('user_version'), 4);
       },
     );
+
+
+    test('v4 to v5 migration preserves all existing user data and creates only the three review tables', () async {
+      await database.customStatement(
+        "INSERT INTO quran_surahs(surah_number, name_arabic, name_transliteration, ayah_count) VALUES(1, 'الفاتحة', 'Al-Fatihah', 7)",
+      );
+      await database.customStatement(
+        "INSERT INTO quran_ayahs(surah_number, ayah_number, text_uthmani, normalized_text, juz_number, page_number) VALUES(1, 1, 'بسم الله', 'بسم الله', 1, 1)",
+      );
+      await database.customStatement(
+        "INSERT INTO quran_bookmarks(id, surah_number, ayah_number, created_at) VALUES('bookmark-v4', 1, 1, '2026-12-01T08:00:00Z')",
+      );
+      await database.customStatement(
+        "INSERT INTO memorization_progress(surah_number, ayah_number, status, updated_at) VALUES(1, 1, 'stable', '2026-12-01T08:00:00Z')",
+      );
+      await database.customStatement(
+        "INSERT INTO memorization_sessions(id, surah_number, start_ayah, end_ayah, outcome, notes, started_at, completed_at) VALUES('memo-v4', 1, 1, 1, 'stable', 'kept', '2026-12-01T08:00:00Z', '2026-12-01T08:05:00Z')",
+      );
+      await database.customStatement(
+        "INSERT INTO activity_events(event_id, event_type, reference, points, created_at) VALUES('reading-v4', 'reading_completed', '1:1', 1, '2026-12-01T08:00:00Z')",
+      );
+      await database.customStatement(
+        "INSERT INTO adhkar_categories(id, name_ar, name_en) VALUES('test', 'اختبار', 'Test')",
+      );
+      await database.customStatement(
+        "INSERT INTO adhkar_items(id, category_id, text_ar, target_count, source_reference, source_verified, created_at) VALUES('adhkar-v4', 'test', 'ذكر', 3, 'source', 1, '2026-12-01T08:00:00Z')",
+      );
+      await database.customStatement(
+        "INSERT INTO adhkar_progress(item_id, local_date, count, updated_at) VALUES('adhkar-v4', '2026-12-01', 2, '2026-12-01T08:00:00Z')",
+      );
+      await database.customStatement('PRAGMA user_version = 4');
+      final before = <String, Object?>{
+        'bookmark': (await database.customSelect("SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'").getSingle()).read<String>('id'),
+        'ayah': (await database.customSelect('SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('text_uthmani'),
+        'progress': (await database.customSelect('SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('status'),
+        'session': (await database.customSelect("SELECT notes FROM memorization_sessions WHERE id='memo-v4'").getSingle()).read<String>('notes'),
+        'activity': (await database.customSelect("SELECT points FROM activity_events WHERE event_id='reading-v4'").getSingle()).read<int>('points'),
+        'adhkar': (await database.customSelect("SELECT count FROM adhkar_progress WHERE item_id='adhkar-v4'").getSingle()).read<int>('count'),
+      };
+
+      await database.close();
+      databaseClosed = true;
+      database = AppDatabase.forTesting(NativeDatabase(databaseFile));
+      databaseClosed = false;
+
+      final after = <String, Object?>{
+        'bookmark': (await database.customSelect("SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'").getSingle()).read<String>('id'),
+        'ayah': (await database.customSelect('SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('text_uthmani'),
+        'progress': (await database.customSelect('SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('status'),
+        'session': (await database.customSelect("SELECT notes FROM memorization_sessions WHERE id='memo-v4'").getSingle()).read<String>('notes'),
+        'activity': (await database.customSelect("SELECT points FROM activity_events WHERE event_id='reading-v4'").getSingle()).read<int>('points'),
+        'adhkar': (await database.customSelect("SELECT count FROM adhkar_progress WHERE item_id='adhkar-v4'").getSingle()).read<int>('count'),
+      };
+      expect(after, before);
+
+      final tables = await database.customSelect(
+        "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('recitation_sessions', 'recitation_mistakes', 'review_schedule') ORDER BY name",
+      ).get();
+      expect(tables.map((row) => row.read<String>('name')).toSet(), {
+        'recitation_sessions',
+        'recitation_mistakes',
+        'review_schedule',
+      });
+      final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
+      expect(userVersion.read<int>('user_version'), 5);
+    });
 
     test('updates user settings without replacing other values', () async {
       await database.updateLocalSettings(locale: 'en');
