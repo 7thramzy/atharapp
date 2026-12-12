@@ -205,6 +205,30 @@ void main() {
     expect(adhkar.every((item) => item['count'] == 1), isTrue);
   });
 
+
+  test('restores legacy v1 backups without recitation records', () async {
+    await seedUserData();
+    final decoded = jsonDecode(await backupService.exportBackupJson())
+        as Map<String, dynamic>;
+    final payload = decoded['payload'] as Map<String, dynamic>;
+    payload.remove('recitation_sessions');
+    payload.remove('recitation_mistakes');
+    payload.remove('review_schedule');
+    decoded['schemaVersion'] = 1;
+    decoded['sha256'] = LocalBackupService.calculatePayloadSha256(payload);
+
+    await backupService.wipeUserData();
+    final summary = await backupService.restoreBackupJson(jsonEncode(decoded));
+
+    expect(summary.recitationSessionsCount, 0);
+    expect(summary.recitationMistakesCount, 0);
+    expect(summary.reviewScheduleCount, 0);
+    expect(await db.customSelect('SELECT * FROM recitation_sessions').get(), isEmpty);
+    expect(await db.customSelect('SELECT * FROM recitation_mistakes').get(), isEmpty);
+    expect(await db.customSelect('SELECT * FROM review_schedule').get(), isEmpty);
+    expect(await store.listBookmarks(), hasLength(1));
+  });
+
   test('rejects corrupted JSON or mismatched sha256 checksum', () async {
     await seedUserData();
     final exported = await backupService.exportBackupJson();
