@@ -317,7 +317,10 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           Float32List.fromList(_rollingSamples),
         );
         if (transcript.isNotEmpty && mounted) {
-          final words = _liveAlignment?.update(transcript, utteranceFinal: true);
+          final words = _liveAlignment?.update(
+            transcript,
+            utteranceFinal: true,
+          );
           if (words != null) {
             setState(() {
               _liveWords = words;
@@ -337,7 +340,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                       ? 'missing'
                       : 'substituted',
                   'ayah_number': _ayahForExpectedOrdinal(
-                    word.expected.isEmpty && ordinal > 0 ? ordinal - 1 : ordinal,
+                    word.expected.isEmpty && ordinal > 0
+                        ? ordinal - 1
+                        : ordinal,
                   ),
                 });
               }
@@ -370,7 +375,10 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   }
 
   Future<void> _saveRecitationReview() async {
-    if (!_reviewPending || _reviewRating == null || _startAyah == null || _endAyah == null) {
+    if (!_reviewPending ||
+        _reviewRating == null ||
+        _startAyah == null ||
+        _endAyah == null) {
       return;
     }
     setState(() {
@@ -382,30 +390,40 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           .where((index) => index >= 0 && index < _reviewCandidates.length)
           .map((index) => _reviewCandidates[index])
           .toList(growable: false);
-      final transcript = _transcript ??
-          _liveWords.map((word) => word.recognized).whereType<String>().join(' ');
+      final transcript =
+          _transcript ??
+          _liveWords
+              .map((word) => word.recognized)
+              .whereType<String>()
+              .join(' ');
       final sessionId = 'recitation-${DateTime.now().microsecondsSinceEpoch}';
-      await ref.read(athaarFeatureStoreProvider).saveRecitationReview(
-        sessionId: sessionId,
-        surah: widget.surahNumber,
-        startAyah: _startAyah!,
-        endAyah: _endAyah!,
-        transcript: transcript,
-        rating: _reviewRating!,
-        startedAt: _sessionStartedAt ?? DateTime.now().toUtc(),
-        confirmedMistakes: confirmed,
-      );
+      await ref
+          .read(athaarFeatureStoreProvider)
+          .saveRecitationReview(
+            sessionId: sessionId,
+            surah: widget.surahNumber,
+            startAyah: _startAyah!,
+            endAyah: _endAyah!,
+            transcript: transcript,
+            rating: _reviewRating!,
+            startedAt: _sessionStartedAt ?? DateTime.now().toUtc(),
+            confirmedMistakes: confirmed,
+          );
       if (!mounted) return;
       setState(() {
         _reviewPending = false;
         _confirmedReviewCandidates.clear();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_tasmiText(
-          context,
-          'حُفظت الجلسة والأخطاء التي أكّدتها، وأُضيفت المراجعات وفق تقييمك.',
-          'Session and confirmed mistakes saved; reviews scheduled from your rating.',
-        ))),
+        SnackBar(
+          content: Text(
+            _tasmiText(
+              context,
+              'حُفظت الجلسة والأخطاء التي أكّدتها، وأُضيفت المراجعات وفق تقييمك.',
+              'Session and confirmed mistakes saved; reviews scheduled from your rating.',
+            ),
+          ),
+        ),
       );
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -423,12 +441,17 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              _tasmiText(context, 'راجع الاختلافات المرشحة', 'Review candidate differences'),
+              _tasmiText(
+                context,
+                'راجع الاختلافات المرشحة',
+                'Review candidate differences',
+              ),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              _tasmiText(context,
+              _tasmiText(
+                context,
                 'التعرّف الآلي قد يخطئ. لا يُحفظ أي خطأ إلا بعد تحديده هنا.',
                 'Automatic recognition can be wrong. Nothing is saved as a mistake unless you confirm it here.',
               ),
@@ -437,14 +460,21 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             if (_reviewCandidates.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(_tasmiText(context, 'لم تظهر اختلافات مرشحة في هذا النطاق.', 'No candidate differences were detected in this passage.')),
+                child: Text(
+                  _tasmiText(
+                    context,
+                    'لم تظهر اختلافات مرشحة في هذا النطاق.',
+                    'No candidate differences were detected in this passage.',
+                  ),
+                ),
               )
             else
               ..._reviewCandidates.asMap().entries.map((entry) {
                 final index = entry.key;
                 final candidate = entry.value;
                 final expected = candidate['expected_text'] as String? ?? '';
-                final recognized = candidate['recognized_text'] as String? ?? '';
+                final recognized =
+                    candidate['recognized_text'] as String? ?? '';
                 final label = expected.isEmpty
                     ? 'كلمة زائدة: $recognized'
                     : recognized.isEmpty
@@ -461,29 +491,48 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     }
                   }),
                   title: Text(label, textDirection: TextDirection.rtl),
-                  subtitle: Text(_tasmiText(context, 'تأكيد الخطأ لإضافته إلى سجلك', 'Confirm to add this to your mistake history')),
+                  subtitle: Text(
+                    _tasmiText(
+                      context,
+                      'تأكيد الخطأ لإضافته إلى سجلك',
+                      'Confirm to add this to your mistake history',
+                    ),
+                  ),
                 );
               }),
             const Divider(),
-            Text(_tasmiText(context, 'كيف وجدت المراجعة؟', 'How did this review feel?')),
+            Text(
+              _tasmiText(
+                context,
+                'كيف وجدت المراجعة؟',
+                'How did this review feel?',
+              ),
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 8,
-              children: [
-                ('forgot', 'لم أتذكر', 'Forgot'),
-                ('hard', 'صعب', 'Hard'),
-                ('good', 'جيد', 'Good'),
-                ('easy', 'سهل', 'Easy'),
-              ].map((option) => ChoiceChip(
-                label: Text(_tasmiText(context, option.$2, option.$3)),
-                selected: _reviewRating == option.$1,
-                onSelected: (selected) {
-                  if (selected) {
-                    setState(() => _reviewRating = option.$1);
-                  }
-                },
-              )).toList(),
+              children:
+                  [
+                        ('forgot', 'لم أتذكر', 'Forgot'),
+                        ('hard', 'صعب', 'Hard'),
+                        ('good', 'جيد', 'Good'),
+                        ('easy', 'سهل', 'Easy'),
+                      ]
+                      .map(
+                        (option) => ChoiceChip(
+                          label: Text(
+                            _tasmiText(context, option.$2, option.$3),
+                          ),
+                          selected: _reviewRating == option.$1,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() => _reviewRating = option.$1);
+                            }
+                          },
+                        ),
+                      )
+                      .toList(),
             ),
             const SizedBox(height: 12),
             FilledButton.icon(
@@ -491,7 +540,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                   ? null
                   : _saveRecitationReview,
               icon: const Icon(Icons.save_outlined),
-              label: Text(_tasmiText(context, 'حفظ الجلسة وجدولة المراجعة', 'Save session and schedule review')),
+              label: Text(
+                _tasmiText(
+                  context,
+                  'حفظ الجلسة وجدولة المراجعة',
+                  'Save session and schedule review',
+                ),
+              ),
             ),
           ],
         ),
@@ -997,10 +1052,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               const SizedBox(height: 12),
               _liveWordsCard(),
             ],
-            if (_reviewPending) ...[
-              const SizedBox(height: 12),
-              _reviewCard(),
-            ],
+            if (_reviewPending) ...[const SizedBox(height: 12), _reviewCard()],
             if (_recognizing) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(),

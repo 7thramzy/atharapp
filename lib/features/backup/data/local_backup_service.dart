@@ -118,7 +118,6 @@ class LocalBackupService {
         )
         .get();
 
-
     final recitationSessions = await db.customSelect(
       '''SELECT session_id, surah_number, start_ayah, end_ayah, transcript,
                 rating, started_at, completed_at
@@ -611,7 +610,6 @@ class LocalBackupService {
         );
       }
 
-
       for (final row in recitationSessions) {
         await db.customStatement(
           '''INSERT INTO recitation_sessions
@@ -810,7 +808,6 @@ class LocalBackupService {
     }
     return result;
   }
-
 
   static double _requireDouble(Map<String, dynamic> map, String key) {
     final value = map[key];

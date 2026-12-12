@@ -118,10 +118,12 @@ void main() {
                 .map((row) => row.data)
                 .toList();
         expect(after, before);
-      final v5Tables = await database.customSelect(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('recitation_sessions', 'recitation_mistakes', 'review_schedule')",
-      ).get();
-      expect(v5Tables, hasLength(3));
+        final v5Tables = await database
+            .customSelect(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('recitation_sessions', 'recitation_mistakes', 'review_schedule')",
+            )
+            .get();
+        expect(v5Tables, hasLength(3));
 
         await database.customStatement(
           '''INSERT INTO activity_events
@@ -149,7 +151,6 @@ void main() {
         expect(userVersion.read<int>('user_version'), 5);
       },
     );
-
 
     test('v4 to v5 migration preserves all existing user data and creates only the three review tables', () async {
       await database.customStatement(
@@ -188,23 +189,86 @@ void main() {
       await database.customStatement('DROP TABLE review_schedule');
       // Recreate the real v4 state: remove all v5-only tables before
       // downgrading user_version and reopening through the migration path.
-      await database.customStatement('DROP TABLE IF EXISTS recitation_mistakes');
+      await database.customStatement(
+        'DROP TABLE IF EXISTS recitation_mistakes',
+      );
       await database.customStatement('DROP TABLE IF EXISTS review_schedule');
-      await database.customStatement('DROP TABLE IF EXISTS recitation_sessions');
+      await database.customStatement(
+        'DROP TABLE IF EXISTS recitation_sessions',
+      );
       await database.customStatement('PRAGMA user_version = 4');
-      final tablesBefore = (await database.customSelect(
-        "SELECT name FROM sqlite_master WHERE type='table'",
-      ).get()).map((row) => row.read<String>('name')).toSet();
+      final tablesBefore =
+          (await database
+                  .customSelect(
+                    "SELECT name FROM sqlite_master WHERE type='table'",
+                  )
+                  .get())
+              .map((row) => row.read<String>('name'))
+              .toSet();
       final before = <String, Object?>{
-        'locale': (await database.customSelect('SELECT locale FROM local_settings WHERE id = 1').getSingle()).read<String>('locale'),
-        'position': (await database.customSelect('SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1').getSingle()).read<String>('value'),
-        'metadata': (await database.customSelect("SELECT value FROM app_metadata WHERE key='user_preference'").getSingle()).read<String>('value'),
-        'bookmark': (await database.customSelect("SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'").getSingle()).read<String>('id'),
-        'ayah': (await database.customSelect('SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('text_uthmani'),
-        'progress': (await database.customSelect('SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('status'),
-        'session': (await database.customSelect("SELECT notes FROM memorization_sessions WHERE id='memo-v4'").getSingle()).read<String>('notes'),
-        'activity': (await database.customSelect("SELECT points FROM activity_events WHERE event_id='reading-v4'").getSingle()).read<int>('points'),
-        'adhkar': (await database.customSelect("SELECT count FROM adhkar_progress WHERE item_id='adhkar-v4'").getSingle()).read<int>('count'),
+        'locale':
+            (await database
+                    .customSelect(
+                      'SELECT locale FROM local_settings WHERE id = 1',
+                    )
+                    .getSingle())
+                .read<String>('locale'),
+        'position':
+            (await database
+                    .customSelect(
+                      'SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1',
+                    )
+                    .getSingle())
+                .read<String>('value'),
+        'metadata':
+            (await database
+                    .customSelect(
+                      "SELECT value FROM app_metadata WHERE key='user_preference'",
+                    )
+                    .getSingle())
+                .read<String>('value'),
+        'bookmark':
+            (await database
+                    .customSelect(
+                      "SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'",
+                    )
+                    .getSingle())
+                .read<String>('id'),
+        'ayah':
+            (await database
+                    .customSelect(
+                      'SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1',
+                    )
+                    .getSingle())
+                .read<String>('text_uthmani'),
+        'progress':
+            (await database
+                    .customSelect(
+                      'SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1',
+                    )
+                    .getSingle())
+                .read<String>('status'),
+        'session':
+            (await database
+                    .customSelect(
+                      "SELECT notes FROM memorization_sessions WHERE id='memo-v4'",
+                    )
+                    .getSingle())
+                .read<String>('notes'),
+        'activity':
+            (await database
+                    .customSelect(
+                      "SELECT points FROM activity_events WHERE event_id='reading-v4'",
+                    )
+                    .getSingle())
+                .read<int>('points'),
+        'adhkar':
+            (await database
+                    .customSelect(
+                      "SELECT count FROM adhkar_progress WHERE item_id='adhkar-v4'",
+                    )
+                    .getSingle())
+                .read<int>('count'),
       };
 
       await database.close();
@@ -213,30 +277,90 @@ void main() {
       databaseClosed = false;
 
       final after = <String, Object?>{
-        'locale': (await database.customSelect('SELECT locale FROM local_settings WHERE id = 1').getSingle()).read<String>('locale'),
-        'position': (await database.customSelect('SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1').getSingle()).read<String>('value'),
-        'metadata': (await database.customSelect("SELECT value FROM app_metadata WHERE key='user_preference'").getSingle()).read<String>('value'),
-        'bookmark': (await database.customSelect("SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'").getSingle()).read<String>('id'),
-        'ayah': (await database.customSelect('SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('text_uthmani'),
-        'progress': (await database.customSelect('SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('status'),
-        'session': (await database.customSelect("SELECT notes FROM memorization_sessions WHERE id='memo-v4'").getSingle()).read<String>('notes'),
-        'activity': (await database.customSelect("SELECT points FROM activity_events WHERE event_id='reading-v4'").getSingle()).read<int>('points'),
-        'adhkar': (await database.customSelect("SELECT count FROM adhkar_progress WHERE item_id='adhkar-v4'").getSingle()).read<int>('count'),
+        'locale':
+            (await database
+                    .customSelect(
+                      'SELECT locale FROM local_settings WHERE id = 1',
+                    )
+                    .getSingle())
+                .read<String>('locale'),
+        'position':
+            (await database
+                    .customSelect(
+                      'SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1',
+                    )
+                    .getSingle())
+                .read<String>('value'),
+        'metadata':
+            (await database
+                    .customSelect(
+                      "SELECT value FROM app_metadata WHERE key='user_preference'",
+                    )
+                    .getSingle())
+                .read<String>('value'),
+        'bookmark':
+            (await database
+                    .customSelect(
+                      "SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'",
+                    )
+                    .getSingle())
+                .read<String>('id'),
+        'ayah':
+            (await database
+                    .customSelect(
+                      'SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1',
+                    )
+                    .getSingle())
+                .read<String>('text_uthmani'),
+        'progress':
+            (await database
+                    .customSelect(
+                      'SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1',
+                    )
+                    .getSingle())
+                .read<String>('status'),
+        'session':
+            (await database
+                    .customSelect(
+                      "SELECT notes FROM memorization_sessions WHERE id='memo-v4'",
+                    )
+                    .getSingle())
+                .read<String>('notes'),
+        'activity':
+            (await database
+                    .customSelect(
+                      "SELECT points FROM activity_events WHERE event_id='reading-v4'",
+                    )
+                    .getSingle())
+                .read<int>('points'),
+        'adhkar':
+            (await database
+                    .customSelect(
+                      "SELECT count FROM adhkar_progress WHERE item_id='adhkar-v4'",
+                    )
+                    .getSingle())
+                .read<int>('count'),
       };
       expect(after, before);
 
-      final tablesAfter = (await database.customSelect(
-        "SELECT name FROM sqlite_master WHERE type='table'",
-      ).get()).map((row) => row.read<String>('name')).toSet();
+      final tablesAfter =
+          (await database
+                  .customSelect(
+                    "SELECT name FROM sqlite_master WHERE type='table'",
+                  )
+                  .get())
+              .map((row) => row.read<String>('name'))
+              .toSet();
       expect(tablesAfter.difference(tablesBefore), {
         'recitation_sessions',
         'recitation_mistakes',
         'review_schedule',
       });
-      final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
+      final userVersion = await database
+          .customSelect('PRAGMA user_version')
+          .getSingle();
       expect(userVersion.read<int>('user_version'), 5);
     });
-
 
     test('stores only confirmed recitation mistakes and schedules reviews from self-rating', () async {
       await database.customStatement(
@@ -261,24 +385,28 @@ void main() {
         ],
       );
 
-      final sessions = await database.customSelect(
-        'SELECT COUNT(*) AS c FROM recitation_sessions',
-      ).getSingle();
-      final mistakes = await database.customSelect(
-        'SELECT COUNT(*) AS c FROM recitation_mistakes',
-      ).getSingle();
-      final schedules = await database.customSelect(
-        'SELECT COUNT(*) AS c FROM review_schedule',
-      ).getSingle();
-      final activity = await database.customSelect(
-        "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'tasmi_session_recorded'",
-      ).getSingle();
-      final memorizationSessions = await database.customSelect(
-        'SELECT COUNT(*) AS c FROM memorization_sessions',
-      ).getSingle();
-      final schedule = await database.customSelect(
-        'SELECT interval_days, repetitions, last_rating FROM review_schedule WHERE surah_number = 1 AND ayah_number = 1',
-      ).getSingle();
+      final sessions = await database
+          .customSelect('SELECT COUNT(*) AS c FROM recitation_sessions')
+          .getSingle();
+      final mistakes = await database
+          .customSelect('SELECT COUNT(*) AS c FROM recitation_mistakes')
+          .getSingle();
+      final schedules = await database
+          .customSelect('SELECT COUNT(*) AS c FROM review_schedule')
+          .getSingle();
+      final activity = await database
+          .customSelect(
+            "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'tasmi_session_recorded'",
+          )
+          .getSingle();
+      final memorizationSessions = await database
+          .customSelect('SELECT COUNT(*) AS c FROM memorization_sessions')
+          .getSingle();
+      final schedule = await database
+          .customSelect(
+            'SELECT interval_days, repetitions, last_rating FROM review_schedule WHERE surah_number = 1 AND ayah_number = 1',
+          )
+          .getSingle();
 
       expect(sessions.read<int>('c'), 1);
       expect(mistakes.read<int>('c'), 1);

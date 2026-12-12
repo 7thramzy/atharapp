@@ -638,12 +638,18 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _surahs.isEmpty
           ? AthaarEmptyState(
-              title: _t(context, 'المصحف غير جاهز بعد', 'Quran data is not ready'),
-              message: _error ?? _t(
+              title: _t(
                 context,
-                'استورد نص القرآن المعتمد لعرض خريطة المحفوظ.',
-                'Import the approved Quran text to show your memorization map.',
+                'المصحف غير جاهز بعد',
+                'Quran data is not ready',
               ),
+              message:
+                  _error ??
+                  _t(
+                    context,
+                    'استورد نص القرآن المعتمد لعرض خريطة المحفوظ.',
+                    'Import the approved Quran text to show your memorization map.',
+                  ),
               icon: Icons.auto_stories_outlined,
             )
           : ListView(
@@ -659,7 +665,11 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                _t(context, 'المراجعات المستحقة', 'Reviews due'),
+                                _t(
+                                  context,
+                                  'المراجعات المستحقة',
+                                  'Reviews due',
+                                ),
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                             ),
@@ -672,8 +682,16 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                         const SizedBox(height: 6),
                         Text(
                           _due.isEmpty
-                              ? _t(context, 'لا توجد مراجعات مستحقة الآن.', 'Nothing is due right now.')
-                              : _t(context, 'ابدأ بالمقاطع التي حان موعد مراجعتها.', 'Start with passages whose review date has arrived.'),
+                              ? _t(
+                                  context,
+                                  'لا توجد مراجعات مستحقة الآن.',
+                                  'Nothing is due right now.',
+                                )
+                              : _t(
+                                  context,
+                                  'ابدأ بالمقاطع التي حان موعد مراجعتها.',
+                                  'Start with passages whose review date has arrived.',
+                                ),
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         if (_due.isNotEmpty) ...[
@@ -688,26 +706,44 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                               leading: const Icon(Icons.event_repeat_rounded),
                               title: Text('$name · الآية $ayah'),
                               trailing: IconButton(
-                                tooltip: _t(context, 'ابدأ التسميع', 'Start Tasmi'),
+                                tooltip: _t(
+                                  context,
+                                  'ابدأ التسميع',
+                                  'Start Tasmi',
+                                ),
                                 onPressed: () => _openTasmi(surah, ayah, name),
-                                icon: const Icon(Icons.play_circle_outline_rounded),
+                                icon: const Icon(
+                                  Icons.play_circle_outline_rounded,
+                                ),
                               ),
                               onTap: () => _openTasmi(surah, ayah, name),
                             );
                           }),
                           if (_due.length > 6)
-                            Text(_t(context, 'و ${_due.length - 6} مراجعات أخرى…', 'and ${_due.length - 6} more…')),
+                            Text(
+                              _t(
+                                context,
+                                'و ${_due.length - 6} مراجعات أخرى…',
+                                'and ${_due.length - 6} more…',
+                              ),
+                            ),
                         ],
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                Text(_t(context, 'خريطة المحفوظ', 'Memorization map'),
-                    style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  _t(context, 'خريطة المحفوظ', 'Memorization map'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  _t(context, '$recorded آية لها حالة محفوظة من $total', '$recorded ayahs tracked out of $total'),
+                  _t(
+                    context,
+                    '$recorded آية لها حالة محفوظة من $total',
+                    '$recorded ayahs tracked out of $total',
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
@@ -720,7 +756,8 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                   final revision = row['needs_revision'] as int? ?? 0;
                   final recordedCount = row['recorded'] as int? ?? 0;
                   final expanded = _expandedSurah == surah;
-                  final statuses = _ayahStatuses[surah] ?? const <int, String>{};
+                  final statuses =
+                      _ayahStatuses[surah] ?? const <int, String>{};
                   return Card(
                     margin: const EdgeInsets.only(bottom: 8),
                     clipBehavior: Clip.antiAlias,
@@ -739,19 +776,49 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                                   height: 7,
                                   child: Row(
                                     children: [
-                                      if (stable > 0) Expanded(flex: stable, child: Container(color: const Color(0xFF28745B))),
-                                      if (learning > 0) Expanded(flex: learning, child: Container(color: const Color(0xFF2F6FA8))),
-                                      if (revision > 0) Expanded(flex: revision, child: Container(color: const Color(0xFFC28A2C))),
-                                      if (count > recordedCount) Expanded(flex: count - recordedCount, child: Container(color: Theme.of(context).colorScheme.surfaceContainerHighest)),
+                                      if (stable > 0)
+                                        Expanded(
+                                          flex: stable,
+                                          child: Container(
+                                            color: const Color(0xFF28745B),
+                                          ),
+                                        ),
+                                      if (learning > 0)
+                                        Expanded(
+                                          flex: learning,
+                                          child: Container(
+                                            color: const Color(0xFF2F6FA8),
+                                          ),
+                                        ),
+                                      if (revision > 0)
+                                        Expanded(
+                                          flex: revision,
+                                          child: Container(
+                                            color: const Color(0xFFC28A2C),
+                                          ),
+                                        ),
+                                      if (count > recordedCount)
+                                        Expanded(
+                                          flex: count - recordedCount,
+                                          child: Container(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text('$recordedCount / $count · مستقر $stable · قيد الحفظ $learning · مراجعة $revision'),
+                              Text(
+                                '$recordedCount / $count · مستقر $stable · قيد الحفظ $learning · مراجعة $revision',
+                              ),
                             ],
                           ),
-                          trailing: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+                          trailing: Icon(
+                            expanded ? Icons.expand_less : Icons.expand_more,
+                          ),
                         ),
                         if (expanded)
                           Padding(
@@ -760,26 +827,44 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: count,
-                              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 7,
-                                mainAxisSpacing: 6,
-                                crossAxisSpacing: 6,
-                                childAspectRatio: 1,
-                              ),
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 7,
+                                    mainAxisSpacing: 6,
+                                    crossAxisSpacing: 6,
+                                    childAspectRatio: 1,
+                                  ),
                               itemBuilder: (context, index) {
                                 final ayah = index + 1;
                                 final status = statuses[ayah] ?? 'not_started';
                                 return InkWell(
                                   borderRadius: BorderRadius.circular(8),
-                                  onTap: () => context.push<void>('/quran/mushaf?surah=$surah&ayah=$ayah'),
+                                  onTap: () => context.push<void>(
+                                    '/quran/mushaf?surah=$surah&ayah=$ayah',
+                                  ),
                                   child: Container(
                                     alignment: Alignment.center,
                                     decoration: BoxDecoration(
-                                      color: _statusColor(context, status).withValues(alpha: status == 'not_started' ? 0.08 : 0.18),
-                                      border: Border.all(color: _statusColor(context, status).withValues(alpha: 0.55)),
+                                      color: _statusColor(context, status)
+                                          .withValues(
+                                            alpha: status == 'not_started'
+                                                ? 0.08
+                                                : 0.18,
+                                          ),
+                                      border: Border.all(
+                                        color: _statusColor(
+                                          context,
+                                          status,
+                                        ).withValues(alpha: 0.55),
+                                      ),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: Text('$ayah', style: Theme.of(context).textTheme.labelSmall),
+                                    child: Text(
+                                      '$ayah',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
+                                    ),
                                   ),
                                 );
                               },
@@ -790,11 +875,17 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                   );
                 }),
                 const SizedBox(height: 16),
-                Text(_t(context, 'أخطائي المؤكدة', 'My confirmed mistakes'),
-                    style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  _t(context, 'أخطائي المؤكدة', 'My confirmed mistakes'),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  _t(context, 'تظهر هنا الاختلافات التي أكّدتها بنفسك بعد جلسة التسميع فقط.', 'Only differences you explicitly confirmed after Tasmi appear here.'),
+                  _t(
+                    context,
+                    'تظهر هنا الاختلافات التي أكّدتها بنفسك بعد جلسة التسميع فقط.',
+                    'Only differences you explicitly confirmed after Tasmi appear here.',
+                  ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
@@ -802,7 +893,13 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(_t(context, 'لا توجد أخطاء مؤكدة محفوظة بعد.', 'No confirmed mistakes saved yet.')),
+                      child: Text(
+                        _t(
+                          context,
+                          'لا توجد أخطاء مؤكدة محفوظة بعد.',
+                          'No confirmed mistakes saved yet.',
+                        ),
+                      ),
                     ),
                   )
                 else
@@ -813,7 +910,10 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                     final recognized = mistake['recognized'] as String;
                     return Card(
                       child: ListTile(
-                        leading: Icon(Icons.history_rounded, color: Theme.of(context).colorScheme.error),
+                        leading: Icon(
+                          Icons.history_rounded,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                         title: Text('$name · الآية $ayah'),
                         subtitle: Text(
                           expected.isEmpty
@@ -825,7 +925,8 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                         ),
                         trailing: IconButton(
                           tooltip: _t(context, 'راجع الموضع', 'Review passage'),
-                          onPressed: () => _openTasmi(mistake['surah'] as int, ayah, name),
+                          onPressed: () =>
+                              _openTasmi(mistake['surah'] as int, ayah, name),
                           icon: const Icon(Icons.replay_rounded),
                         ),
                       ),
@@ -833,7 +934,12 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                   }),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
-                  Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ],
               ],
             ),

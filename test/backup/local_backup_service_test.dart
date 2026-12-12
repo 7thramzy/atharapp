@@ -205,11 +205,11 @@ void main() {
     expect(adhkar.every((item) => item['count'] == 1), isTrue);
   });
 
-
   test('restores legacy v1 backups without recitation records', () async {
     await seedUserData();
-    final decoded = jsonDecode(await backupService.exportBackupJson())
-        as Map<String, dynamic>;
+    final decoded = jsonDecode(
+      await backupService.exportBackupJson(),
+    ) as Map<String, dynamic>;
     final payload = decoded['payload'] as Map<String, dynamic>;
     payload.remove('recitation_sessions');
     payload.remove('recitation_mistakes');
@@ -223,9 +223,18 @@ void main() {
     expect(summary.recitationSessionsCount, 0);
     expect(summary.recitationMistakesCount, 0);
     expect(summary.reviewScheduleCount, 0);
-    expect(await db.customSelect('SELECT * FROM recitation_sessions').get(), isEmpty);
-    expect(await db.customSelect('SELECT * FROM recitation_mistakes').get(), isEmpty);
-    expect(await db.customSelect('SELECT * FROM review_schedule').get(), isEmpty);
+    expect(
+      await db.customSelect('SELECT * FROM recitation_sessions').get(),
+      isEmpty,
+    );
+    expect(
+      await db.customSelect('SELECT * FROM recitation_mistakes').get(),
+      isEmpty,
+    );
+    expect(
+      await db.customSelect('SELECT * FROM review_schedule').get(),
+      isEmpty,
+    );
     expect(await store.listBookmarks(), hasLength(1));
   });
 
@@ -284,9 +293,18 @@ void main() {
     );
     expect(await store.listAdhkar(), hasLength(2));
     expect((await store.activityPointsSummary())['points'], 11);
-    expect(await db.customSelect('SELECT * FROM recitation_sessions').get(), hasLength(1));
-    expect(await db.customSelect('SELECT * FROM recitation_mistakes').get(), hasLength(1));
-    expect(await db.customSelect('SELECT * FROM review_schedule').get(), hasLength(2));
+    expect(
+      await db.customSelect('SELECT * FROM recitation_sessions').get(),
+      hasLength(1),
+    );
+    expect(
+      await db.customSelect('SELECT * FROM recitation_mistakes').get(),
+      hasLength(1),
+    );
+    expect(
+      await db.customSelect('SELECT * FROM review_schedule').get(),
+      hasLength(2),
+    );
   });
 
   test(
@@ -319,9 +337,18 @@ void main() {
         await db.customSelect('SELECT * FROM memorization_sessions').get(),
         isEmpty,
       );
-      expect(await db.customSelect('SELECT * FROM recitation_sessions').get(), isEmpty);
-      expect(await db.customSelect('SELECT * FROM recitation_mistakes').get(), isEmpty);
-      expect(await db.customSelect('SELECT * FROM review_schedule').get(), isEmpty);
+      expect(
+        await db.customSelect('SELECT * FROM recitation_sessions').get(),
+        isEmpty,
+      );
+      expect(
+        await db.customSelect('SELECT * FROM recitation_mistakes').get(),
+        isEmpty,
+      );
+      expect(
+        await db.customSelect('SELECT * FROM review_schedule').get(),
+        isEmpty,
+      );
       expect(
         await db.customSelect('SELECT * FROM adhkar_progress').get(),
         isEmpty,

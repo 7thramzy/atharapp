@@ -227,7 +227,6 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-
   Future<void> _createRecitationTables() async {
     await customStatement('''
       CREATE TABLE IF NOT EXISTS recitation_sessions (

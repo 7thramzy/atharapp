@@ -15,7 +15,9 @@ void main() {
 
     setUp(() => gateway = FakeAudioCaptureGateway());
 
-    testWidgets('home memorization shortcut opens the unified review hub', (tester) async {
+    testWidgets('home memorization shortcut opens the unified review hub', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -35,7 +37,11 @@ void main() {
       // unified memorization and review shortcut is materialized.
       final list = find.byType(ListView).first;
       final entry = find.byIcon(Icons.auto_stories_rounded);
-      for (var attempt = 0; attempt < 4 && entry.evaluate().isEmpty; attempt++) {
+      for (
+        var attempt = 0;
+        attempt < 4 && entry.evaluate().isEmpty;
+        attempt++
+      ) {
         await tester.drag(list, const Offset(0, -350));
         await tester.pump(const Duration(milliseconds: 250));
       }
