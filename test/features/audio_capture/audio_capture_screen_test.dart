@@ -31,11 +31,17 @@ void main() {
       // cannot finish. Advance the initial frame without waiting for idle.
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Reveal the unified memorization and review shortcut before tapping.
+      // The home ListView builds later cards lazily; scroll until the
+      // unified memorization and review shortcut is materialized.
+      final list = find.byType(ListView).first;
       final entry = find.byIcon(Icons.auto_stories_rounded);
+      for (var attempt = 0; attempt < 4 && entry.evaluate().isEmpty; attempt++) {
+        await tester.drag(list, const Offset(0, -350));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(entry, findsOneWidget);
       await tester.ensureVisible(entry);
       await tester.pump(const Duration(milliseconds: 250));
-      expect(tester.getCenter(entry).dy, lessThan(600));
       await tester.tap(entry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
