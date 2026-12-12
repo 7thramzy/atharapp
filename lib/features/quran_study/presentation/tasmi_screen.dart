@@ -546,6 +546,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       if (!await _audioRecorder.isEncoderSupported(AudioEncoder.wav)) {
         throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
       }
+      _sessionStartedAt = DateTime.now().toUtc();
       await _audioRecorder.start(
         const RecordConfig(
           encoder: AudioEncoder.wav,
