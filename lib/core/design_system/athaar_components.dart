@@ -339,12 +339,10 @@ void showAthaarMoreSheet(
     (Icons.spa_outlined, 'الأذكار', '/adhkar'),
     (Icons.auto_stories_outlined, 'الحفظ والمراجعة', '/memorization'),
     (Icons.graphic_eq_rounded, 'التسجيل الصوتي', '/audio-capture'),
-    (Icons.mic_rounded, 'التسميع الآلي', '/tasmi'),
     (Icons.download_for_offline_outlined, 'مركز التنزيلات', '/downloads'),
     (Icons.bookmarks_outlined, 'علاماتي', '/quran/bookmarks'),
     (Icons.insights_outlined, 'أثري الشخصي', '/impact'),
     (Icons.notifications_outlined, 'الإشعارات', '/notifications'),
-    (Icons.alarm_outlined, 'التذكيرات', '/reminders'),
     (
       Icons.share_outlined,
       'مشاركة آخر آية',
