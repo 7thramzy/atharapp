@@ -855,7 +855,7 @@ class AthaarFeatureStore {
                 SUM(CASE WHEN p.status = 'stable' THEN 1 ELSE 0 END) AS stable_count,
                 SUM(CASE WHEN p.status = 'learning' THEN 1 ELSE 0 END) AS learning_count,
                 SUM(CASE WHEN p.status = 'needs_revision' THEN 1 ELSE 0 END) AS revision_count,
-                COUNT(p.ayah_number) AS recorded_count
+                COUNT(CASE WHEN p.status != 'not_started' THEN p.ayah_number END) AS recorded_count
          FROM quran_surahs s
          LEFT JOIN memorization_progress p USING(surah_number)
          GROUP BY s.surah_number, s.name_arabic, s.ayah_count
