@@ -152,6 +152,9 @@ void main() {
         "INSERT INTO quran_surahs(surah_number, name_arabic, name_transliteration, ayah_count) VALUES(1, 'الفاتحة', 'Al-Fatihah', 7)",
       );
       await database.customStatement(
+        "INSERT INTO app_metadata(key, value, updated_at) VALUES('user_preference', 'preserve-me', '2026-12-01T08:00:00Z')",
+      );
+      await database.customStatement(
         "INSERT INTO quran_ayahs(surah_number, ayah_number, text_uthmani, normalized_text, juz_number, page_number) VALUES(1, 1, 'بسم الله', 'بسم الله', 1, 1)",
       );
       await database.customStatement(
@@ -177,6 +180,9 @@ void main() {
       );
       await database.customStatement('PRAGMA user_version = 4');
       final before = <String, Object?>{
+        'locale': (await database.customSelect('SELECT locale FROM local_settings WHERE id = 1').getSingle()).read<String>('locale'),
+        'position': (await database.customSelect('SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1').getSingle()).read<String>('value'),
+        'metadata': (await database.customSelect("SELECT value FROM app_metadata WHERE key='user_preference'").getSingle()).read<String>('value'),
         'bookmark': (await database.customSelect("SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'").getSingle()).read<String>('id'),
         'ayah': (await database.customSelect('SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('text_uthmani'),
         'progress': (await database.customSelect('SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('status'),
@@ -191,6 +197,9 @@ void main() {
       databaseClosed = false;
 
       final after = <String, Object?>{
+        'locale': (await database.customSelect('SELECT locale FROM local_settings WHERE id = 1').getSingle()).read<String>('locale'),
+        'position': (await database.customSelect('SELECT surah_number || \' : \' || ayah_number AS value FROM reading_positions WHERE id = 1').getSingle()).read<String>('value'),
+        'metadata': (await database.customSelect("SELECT value FROM app_metadata WHERE key='user_preference'").getSingle()).read<String>('value'),
         'bookmark': (await database.customSelect("SELECT id FROM quran_bookmarks WHERE id='bookmark-v4'").getSingle()).read<String>('id'),
         'ayah': (await database.customSelect('SELECT text_uthmani FROM quran_ayahs WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('text_uthmani'),
         'progress': (await database.customSelect('SELECT status FROM memorization_progress WHERE surah_number=1 AND ayah_number=1').getSingle()).read<String>('status'),
