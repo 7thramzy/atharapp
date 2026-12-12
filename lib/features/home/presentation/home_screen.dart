@@ -290,7 +290,7 @@ class _DailyAthaarCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'يومك في أثَر',
+                    isArabic ? 'يومك في أثَر' : 'Your day in Athaar',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
