@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
@@ -8,6 +9,8 @@ import 'package:athaar/features/quran_study/data/tasmi_recording_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
+
+import '../data/tasmi_live_alignment.dart';
 
 String _tasmiText(BuildContext context, String ar, String en) =>
     Localizations.localeOf(context).languageCode == 'ar' ? ar : en;
@@ -30,7 +33,8 @@ class TasmiScreen extends ConsumerStatefulWidget {
 
 class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   final TasmiEngine _engine = TasmiEngine();
-  final AudioRecorder _recorder = AudioRecorder();
+  AudioRecorder? _recorder;
+  AudioRecorder get _audioRecorder => _recorder ??= AudioRecorder();
   List<Map<String, Object?>> _ayahs = const [];
   int? _startAyah;
   int? _endAyah;
@@ -45,6 +49,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   String? _recordingPath;
   String? _transcript;
   TasmiComparison? _comparison;
+  bool _liveMode = true;
+  StreamSubscription<Uint8List>? _liveSubscription;
+  TasmiLiveAlignment? _liveAlignment;
+  List<TasmiLiveWordState> _liveWords = const [];
+  final List<double> _rollingSamples = [];
+  int _samplesSinceDecode = 0;
+  int _silenceSamples = 0;
+  bool _utteranceOpen = false;
+  bool _liveDecoding = false;
+  bool _pendingFinalWindow = false;
 
   @override
   void initState() {
@@ -56,18 +70,20 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   void dispose() {
     final path = _recordingPath;
     unawaited(_disposeRecorder(path));
-    _engine.close();
     super.dispose();
   }
 
   Future<void> _disposeRecorder(String? path) async {
     if (_recording) {
       try {
-        await _recorder.stop();
+        await _audioRecorder.stop();
       } catch (_) {}
     }
+    await _liveSubscription?.cancel();
     if (path != null) await _deleteRecording(path);
-    await _recorder.dispose();
+    await _engine.stopLiveRecognition();
+    await _recorder?.dispose();
+    _engine.close();
   }
 
   Future<void> _loadAyahs() async {
@@ -133,19 +149,242 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
+  Future<void> _startLiveRecording() async {
+    if (!_ready || _recording || _recognizing) return;
+    try {
+      if (!await _audioRecorder.hasPermission()) {
+        throw StateError('يجب السماح باستخدام الميكروفون لبدء التسميع.');
+      }
+      if (!await _audioRecorder.isEncoderSupported(AudioEncoder.pcm16bits)) {
+        throw UnsupportedError('تدفق PCM16 غير مدعوم على هذا الجهاز.');
+      }
+      await _engine.startLiveRecognition();
+      final stream = await _audioRecorder.startStream(
+        const RecordConfig(
+          encoder: AudioEncoder.pcm16bits,
+          sampleRate: 16000,
+          numChannels: 1,
+          autoGain: false,
+          echoCancel: false,
+          noiseSuppress: false,
+        ),
+      );
+      _rollingSamples.clear();
+      _samplesSinceDecode = 0;
+      _silenceSamples = 0;
+      _utteranceOpen = false;
+      _liveDecoding = false;
+      _pendingFinalWindow = false;
+      _liveAlignment = TasmiLiveAlignment(expectedText: _expectedText);
+      if (!mounted) {
+        await _audioRecorder.stop();
+        return;
+      }
+      setState(() {
+        _recording = true;
+        _transcript = null;
+        _comparison = null;
+        _liveWords = const [];
+        _showTargetText = false;
+        _error = null;
+      });
+      _liveSubscription = stream.listen(
+        _onLivePcm,
+        onError: (Object error) {
+          if (mounted) setState(() => _error = error.toString());
+          unawaited(_stopLiveRecording());
+        },
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+      await _engine.stopLiveRecognition();
+    }
+  }
+
+  void _onLivePcm(Uint8List bytes) {
+    if (!_recording || bytes.length < 2) return;
+    final data = ByteData.sublistView(bytes);
+    var energy = 0.0;
+    final count = bytes.length ~/ 2;
+    final samples = List<double>.filled(count, 0);
+    for (var i = 0; i < count; i++) {
+      final sample = data.getInt16(i * 2, Endian.little) / 32768.0;
+      samples[i] = sample;
+      energy += sample.abs();
+    }
+    final averageEnergy = energy / count;
+    final speech = averageEnergy >= 0.012;
+    _rollingSamples.addAll(samples);
+    _samplesSinceDecode += count;
+    if (speech) {
+      _utteranceOpen = true;
+      _silenceSamples = 0;
+    } else if (_utteranceOpen) {
+      _silenceSamples += count;
+    }
+
+    const maxWindowSamples = 80000; // 5 seconds at 16 kHz.
+    if (_rollingSamples.length > maxWindowSamples) {
+      _rollingSamples.removeRange(0, _rollingSamples.length - maxWindowSamples);
+    }
+
+    if (_utteranceOpen &&
+        _rollingSamples.length >= 64000 &&
+        _samplesSinceDecode >= 32000) {
+      unawaited(_decodeLiveWindow(utteranceFinal: false));
+    }
+
+    if (_utteranceOpen && _silenceSamples >= 9600) {
+      _utteranceOpen = false;
+      if (_rollingSamples.length >= 8000) {
+        unawaited(_decodeLiveWindow(utteranceFinal: true));
+      }
+      _silenceSamples = 0;
+    }
+  }
+
+  Future<void> _decodeLiveWindow({required bool utteranceFinal}) async {
+    if (_liveDecoding) {
+      if (utteranceFinal) _pendingFinalWindow = true;
+      return;
+    }
+    if (_rollingSamples.isEmpty || !_recording) return;
+    _liveDecoding = true;
+    _samplesSinceDecode = 0;
+    final window = Float32List.fromList(_rollingSamples);
+    try {
+      final transcript = await _engine.transcribeLiveWindow(window);
+      if (!mounted || transcript.isEmpty) return;
+      final words = _liveAlignment?.update(
+        transcript,
+        utteranceFinal: utteranceFinal,
+      );
+      if (words != null) {
+        setState(() => _liveWords = words);
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      _liveDecoding = false;
+      if (_recording && _pendingFinalWindow) {
+        _pendingFinalWindow = false;
+        unawaited(_decodeLiveWindow(utteranceFinal: true));
+      } else if (_recording &&
+          _utteranceOpen &&
+          _samplesSinceDecode >= 32000 &&
+          _rollingSamples.length >= 64000) {
+        unawaited(_decodeLiveWindow(utteranceFinal: false));
+      }
+    }
+  }
+
+  Future<void> _stopLiveRecording() async {
+    if (!_recording) return;
+    setState(() {
+      _recording = false;
+      _recognizing = true;
+      _error = null;
+    });
+    try {
+      await _audioRecorder.stop();
+      await _liveSubscription?.cancel();
+      _liveSubscription = null;
+      if (_rollingSamples.length >= 8000) {
+        final transcript = await _engine.transcribeLiveWindow(
+          Float32List.fromList(_rollingSamples),
+        );
+        if (transcript.isNotEmpty && mounted) {
+          final words = _liveAlignment?.update(
+            transcript,
+            utteranceFinal: true,
+          );
+          if (words != null) setState(() => _liveWords = words);
+        }
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      await _engine.stopLiveRecognition();
+      _rollingSamples.clear();
+      if (mounted) {
+        setState(() {
+          _recognizing = false;
+          _liveDecoding = false;
+        });
+      }
+    }
+  }
+
+  Color _liveWordColor(TasmiLiveWordStatus status) => switch (status) {
+    TasmiLiveWordStatus.confirmed => Colors.green.shade700,
+    TasmiLiveWordStatus.current => Theme.of(context).colorScheme.primary,
+    TasmiLiveWordStatus.provisional => Colors.amber.shade800,
+    TasmiLiveWordStatus.pending => Theme.of(context).colorScheme.outline,
+    TasmiLiveWordStatus.mismatch => Theme.of(context).colorScheme.error,
+  };
+
+  Widget _liveWordsCard() {
+    if (_liveWords.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _tasmiText(context, 'متابعة الكلمات الحية', 'Live word tracking'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              textDirection: TextDirection.rtl,
+              spacing: 6,
+              runSpacing: 8,
+              children: _liveWords.map((word) {
+                final label = word.expected.isEmpty
+                    ? '${word.recognized ?? ''} · زائدة'
+                    : word.status == TasmiLiveWordStatus.mismatch &&
+                          word.recognized != null
+                    ? '${word.expected} ← ${word.recognized}'
+                    : word.expected;
+                return Chip(
+                  label: Text(label),
+                  backgroundColor: _liveWordColor(word.status)
+                      .withValues(alpha: 0.14),
+                  side: BorderSide(
+                    color: _liveWordColor(word.status).withValues(alpha: 0.45),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _tasmiText(
+                context,
+                'أخضر: ثبتت المطابقة · أزرق: الكلمة الحالية · أصفر: غير مستقرة · رمادي: لم تُقرأ بعد · أحمر: اختلاف مؤكد بعد الوقف.',
+                'Green: confirmed · Blue: current · Amber: provisional · Grey: not reached · Red: confirmed mismatch after pause.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _startRecording() async {
     if (!_ready || _recording || _recognizing) return;
     String? pendingPath;
     var recorderStarted = false;
     try {
-      if (!await _recorder.hasPermission()) {
+      if (!await _audioRecorder.hasPermission()) {
         throw StateError('يجب السماح باستخدام الميكروفون لبدء التسميع.');
       }
       pendingPath = await createTasmiRecordingPath();
-      if (!await _recorder.isEncoderSupported(AudioEncoder.wav)) {
+      if (!await _audioRecorder.isEncoderSupported(AudioEncoder.wav)) {
         throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
       }
-      await _recorder.start(
+      await _audioRecorder.start(
         const RecordConfig(
           encoder: AudioEncoder.wav,
           sampleRate: 16000,
@@ -158,7 +397,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       );
       recorderStarted = true;
       if (!mounted) {
-        await _recorder.stop();
+        await _audioRecorder.stop();
         await _deleteRecording(pendingPath);
         return;
       }
@@ -174,7 +413,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     } catch (error) {
       if (recorderStarted) {
         try {
-          await _recorder.stop();
+          await _audioRecorder.stop();
         } catch (_) {}
       }
       if (pendingPath != null) await _deleteRecording(pendingPath);
@@ -191,7 +430,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       _error = null;
     });
     try {
-      await _recorder.stop();
+      await _audioRecorder.stop();
       final text = await _engine.transcribeWav(path);
       final comparison = TasmiMatcher.compare(
         expectedText: _expectedText,
@@ -500,17 +739,49 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               ),
             ),
             const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text(
+                    _tasmiText(context, 'التسميع الحي', 'Live Tasmi'),
+                  ),
+                  selected: _liveMode,
+                  onSelected: _recording || _recognizing
+                      ? null
+                      : (_) => setState(() => _liveMode = true),
+                ),
+                ChoiceChip(
+                  label: Text(
+                    _tasmiText(
+                      context,
+                      'التسجيل ثم التحليل',
+                      'Record then analyze',
+                    ),
+                  ),
+                  selected: !_liveMode,
+                  onSelected: _recording || _recognizing
+                      ? null
+                      : (_) => setState(() => _liveMode = false),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: !_ready || _recognizing
                   ? null
-                  : (_recording ? _stopAndAnalyze : _startRecording),
+                  : _recording
+                  ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
+                  : (_liveMode ? _startLiveRecording : _startRecording),
               icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
               label: Text(
                 _recording
                     ? _tasmiText(
                         context,
-                        'إنهاء التسميع ومراجعته',
-                        'Stop and review',
+                        _liveMode
+                            ? 'إنهاء التسميع الحي'
+                            : 'إنهاء التسميع ومراجعته',
+                        _liveMode ? 'Stop live tracking' : 'Stop and review',
                       )
                     : _recognizing
                     ? _tasmiText(
@@ -518,9 +789,17 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                         'جارٍ تحليل التلاوة…',
                         'Analyzing recitation…',
                       )
-                    : _tasmiText(context, 'ابدأ التسميع', 'Start recitation'),
+                    : _tasmiText(
+                        context,
+                        _liveMode ? 'ابدأ التسميع الحي' : 'ابدأ التسجيل',
+                        _liveMode ? 'Start live recitation' : 'Start recording',
+                      ),
               ),
             ),
+            if (_liveMode && _liveWords.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _liveWordsCard(),
+            ],
             if (_recognizing) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(),
@@ -569,8 +848,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             Text(
               _tasmiText(
                 context,
-                'هذه مطابقة نصية تقريبية فقط، وليست تقييماً للتجويد أو المخارج أو حكماً على صحة التلاوة. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. التسجيل يعالج محلياً ويحذف بعد التحليل.',
-                'This is approximate text matching only, not a tajweed, pronunciation, or religious correctness assessment. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Audio is processed locally and deleted after analysis.',
+                'هذه مطابقة نصية تقريبية فقط، وليست تقييماً للتجويد أو المخارج أو حكماً على صحة التلاوة. قد يخطئ التعرف؛ راجع المصحف أو معلماً مؤهلاً. الصوت يعالج محلياً في الذاكرة ولا يُحفظ افتراضياً.',
+                'This is approximate text matching only, not a tajweed, pronunciation, or religious correctness assessment. Recognition can be wrong; verify with the Mushaf or a qualified teacher. Live audio is processed locally in memory and is not saved by default.',
               ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
