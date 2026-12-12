@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:athaar/core/database/app_database.dart';
+import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,7 +142,7 @@ void main() {
         final userVersion = await database
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(userVersion.read<int>('user_version'), 4);
+        expect(userVersion.read<int>('user_version'), 5);
       },
     );
 
@@ -209,6 +210,59 @@ void main() {
       });
       final userVersion = await database.customSelect('PRAGMA user_version').getSingle();
       expect(userVersion.read<int>('user_version'), 5);
+    });
+
+
+    test('stores only confirmed recitation mistakes and schedules reviews from self-rating', () async {
+      await database.customStatement(
+        "INSERT INTO quran_surahs(surah_number, name_arabic, name_transliteration, ayah_count) VALUES(1, 'الفاتحة', 'Al-Fatihah', 7)",
+      );
+      final store = AthaarFeatureStore(database);
+      await store.saveRecitationReview(
+        sessionId: 'recitation-test-1',
+        surah: 1,
+        startAyah: 1,
+        endAyah: 2,
+        transcript: 'الحمد لله',
+        rating: 'good',
+        startedAt: DateTime.utc(2026, 12, 1),
+        confirmedMistakes: [
+          {
+            'ayah_number': 2,
+            'expected_text': 'رب العالمين',
+            'recognized_text': 'رب العالمون',
+            'mistake_kind': 'substituted',
+          },
+        ],
+      );
+
+      final sessions = await database.customSelect(
+        'SELECT COUNT(*) AS c FROM recitation_sessions',
+      ).getSingle();
+      final mistakes = await database.customSelect(
+        'SELECT COUNT(*) AS c FROM recitation_mistakes',
+      ).getSingle();
+      final schedules = await database.customSelect(
+        'SELECT COUNT(*) AS c FROM review_schedule',
+      ).getSingle();
+      final activity = await database.customSelect(
+        "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'tasmi_session_recorded'",
+      ).getSingle();
+      final memorizationSessions = await database.customSelect(
+        'SELECT COUNT(*) AS c FROM memorization_sessions',
+      ).getSingle();
+      final schedule = await database.customSelect(
+        'SELECT interval_days, repetitions, last_rating FROM review_schedule WHERE surah_number = 1 AND ayah_number = 1',
+      ).getSingle();
+
+      expect(sessions.read<int>('c'), 1);
+      expect(mistakes.read<int>('c'), 1);
+      expect(schedules.read<int>('c'), 2);
+      expect(activity.read<int>('c'), 1);
+      expect(memorizationSessions.read<int>('c'), 0);
+      expect(schedule.read<int>('interval_days'), 1);
+      expect(schedule.read<int>('repetitions'), 1);
+      expect(schedule.read<String>('last_rating'), 'good');
     });
 
     test('updates user settings without replacing other values', () async {
