@@ -255,6 +255,26 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
     ).showSnackBar(const SnackBar(content: Text('تم حفظ علامة الآية في أثَر')));
   }
 
+  Future<void> _openDownloadedTextReader() async {
+    final adapter = ref.read(hafsRendererAdapterProvider);
+    final location = _selectedAyah == null
+        ? adapter.pageStart(_currentPage)
+        : HafsPageStart(
+            surahNumber: _selectedAyah!.surahNumber,
+            ayahNumber: _selectedAyah!.ayahNumber,
+          );
+    if (location == null) return;
+    await ref.read(athaarFeatureStoreProvider).saveReadingPosition(
+      location.surahNumber,
+      location.ayahNumber,
+      readingMode: 'downloaded_text',
+    );
+    if (!mounted) return;
+    context.go(
+      '/quran/text?surah=${location.surahNumber}&ayah=${location.ayahNumber}',
+    );
+  }
+
   Future<void> _askForPage() async {
     final controller = TextEditingController(text: '$_currentPage');
     final requestedPage = await showDialog<int>(
@@ -331,6 +351,13 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
             tooltip: 'فهرس السور والبحث',
             onPressed: () => context.push<void>('/quran/index'),
             icon: const Icon(Icons.search_rounded),
+          ),
+          IconButton(
+            tooltip: 'فتح القارئ النصي المحلي',
+            onPressed: _initializing || _error != null
+                ? null
+                : _openDownloadedTextReader,
+            icon: const Icon(Icons.subject_rounded),
           ),
           IconButton(
             tooltip: 'الانتقال إلى صفحة',
