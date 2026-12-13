@@ -227,11 +227,13 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                 FilledButton.icon(
                   onPressed: () => context.push<void>('/quran/text'),
                   icon: const Icon(Icons.menu_book_rounded),
-                  label: Text(_t(
-                    context,
-                    'ابدأ القراءة النصية دون اتصال',
-                    'Open offline text reader',
-                  )),
+                  label: Text(
+                    _t(
+                      context,
+                      'ابدأ القراءة النصية دون اتصال',
+                      'Open offline text reader',
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(

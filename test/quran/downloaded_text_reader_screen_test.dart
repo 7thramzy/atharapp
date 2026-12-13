@@ -45,17 +45,18 @@ void main() {
         GoRoute(
           path: '/quran/text',
           builder: (context, state) => DownloadedTextReaderScreen(
-            initialSurahNumber:
-                int.tryParse(state.uri.queryParameters['surah'] ?? ''),
-            initialAyahNumber:
-                int.tryParse(state.uri.queryParameters['ayah'] ?? ''),
+            initialSurahNumber: int.tryParse(
+              state.uri.queryParameters['surah'] ?? '',
+            ),
+            initialAyahNumber: int.tryParse(
+              state.uri.queryParameters['ayah'] ?? '',
+            ),
           ),
         ),
         GoRoute(
           path: '/quran/mushaf',
-          builder: (context, state) => const Scaffold(
-            body: Text('Mushaf mode'),
-          ),
+          builder: (context, state) =>
+              const Scaffold(body: Text('Mushaf mode')),
         ),
       ],
     );
@@ -63,9 +64,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWith((ref) => db),
-        ],
+        overrides: [appDatabaseProvider.overrideWith((ref) => db)],
         child: MaterialApp.router(routerConfig: router),
       ),
     );
@@ -82,55 +81,55 @@ void main() {
     expect(saved?.readingMode, 'downloaded_text');
   });
 
-  testWidgets('ayah navigation, typography and night contrast persist offline', (
-    tester,
-  ) async {
-    final db = await _databaseWithLocalQuran();
-    addTearDown(db.close);
-    await db.saveReadingPosition(
-      surahNumber: 2,
-      ayahNumber: 1,
-      readingMode: 'downloaded_text',
-    );
-    final router = GoRouter(
-      initialLocation: '/quran/text?surah=2&ayah=1',
-      routes: [
-        GoRoute(
-          path: '/quran/text',
-          builder: (context, state) => DownloadedTextReaderScreen(
-            initialSurahNumber: 2,
-            initialAyahNumber: 1,
+  testWidgets(
+    'ayah navigation, typography and night contrast persist offline',
+    (tester) async {
+      final db = await _databaseWithLocalQuran();
+      addTearDown(db.close);
+      await db.saveReadingPosition(
+        surahNumber: 2,
+        ayahNumber: 1,
+        readingMode: 'downloaded_text',
+      );
+      final router = GoRouter(
+        initialLocation: '/quran/text?surah=2&ayah=1',
+        routes: [
+          GoRoute(
+            path: '/quran/text',
+            builder: (context, state) => DownloadedTextReaderScreen(
+              initialSurahNumber: 2,
+              initialAyahNumber: 1,
+            ),
           ),
-        ),
-        GoRoute(
-          path: '/quran/mushaf',
-          builder: (context, state) => const Scaffold(body: Text('Mushaf mode')),
-        ),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWith((ref) => db),
+          GoRoute(
+            path: '/quran/mushaf',
+            builder: (context, state) =>
+                const Scaffold(body: Text('Mushaf mode')),
+          ),
         ],
-        child: MaterialApp.router(routerConfig: router),
-      ),
-    );
-    await _pumpReader(tester);
+      );
+      addTearDown(router.dispose);
 
-    await tester.tap(find.text('لَا رَيْبَ فِيهِ'));
-    await _pumpReader(tester);
-    expect((await db.getReadingPosition())?.ayahNumber, 2);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [appDatabaseProvider.overrideWith((ref) => db)],
+          child: MaterialApp.router(routerConfig: router),
+        ),
+      );
+      await _pumpReader(tester);
 
-    await tester.tap(find.byTooltip('تكبير النص'));
-    await _pumpReader(tester);
-    expect(await db.readMetadata('quran_text_font_size'), '29.0');
+      await tester.tap(find.text('لَا رَيْبَ فِيهِ'));
+      await _pumpReader(tester);
+      expect((await db.getReadingPosition())?.ayahNumber, 2);
 
-    await tester.tap(find.byTooltip('الوضع الليلي'));
-    await _pumpReader(tester);
-    expect(await db.readMetadata('quran_text_night_mode'), 'true');
-    expect((await db.getReadingPosition())?.readingMode, 'downloaded_text');
-  });
+      await tester.tap(find.byTooltip('تكبير النص'));
+      await _pumpReader(tester);
+      expect(await db.readMetadata('quran_text_font_size'), '29.0');
+
+      await tester.tap(find.byTooltip('الوضع الليلي'));
+      await _pumpReader(tester);
+      expect(await db.readMetadata('quran_text_night_mode'), 'true');
+      expect((await db.getReadingPosition())?.readingMode, 'downloaded_text');
+    },
+  );
 }

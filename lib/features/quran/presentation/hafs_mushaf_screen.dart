@@ -264,11 +264,13 @@ class _HafsMushafScreenState extends ConsumerState<HafsMushafScreen> {
             ayahNumber: _selectedAyah!.ayahNumber,
           );
     if (location == null) return;
-    await ref.read(athaarFeatureStoreProvider).saveReadingPosition(
-      location.surahNumber,
-      location.ayahNumber,
-      readingMode: 'downloaded_text',
-    );
+    await ref
+        .read(athaarFeatureStoreProvider)
+        .saveReadingPosition(
+          location.surahNumber,
+          location.ayahNumber,
+          readingMode: 'downloaded_text',
+        );
     if (!mounted) return;
     context.go(
       '/quran/text?surah=${location.surahNumber}&ayah=${location.ayahNumber}',

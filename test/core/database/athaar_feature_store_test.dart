@@ -271,7 +271,10 @@ void main() {
       expect(surahs.single['number'], 2);
       expect(ayahs.single['number'], 1);
       expect(ayahs.single['text'], 'الم ذَٰلِكَ الْكِتَابُ');
-      expect((await store.getReadingPosition())?.readingMode, 'downloaded_text');
+      expect(
+        (await store.getReadingPosition())?.readingMode,
+        'downloaded_text',
+      );
     },
   );
 }
