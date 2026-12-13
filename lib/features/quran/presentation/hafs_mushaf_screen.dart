@@ -5,6 +5,7 @@ import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_entry.dart';
 import 'package:athaar/features/quran/data/quran_lexicon_store.dart';
 import 'package:athaar/features/quran/data/tanzil_hafs_renderer_adapter.dart';
+import 'package:athaar/features/quran/presentation/surah_basmala_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -467,7 +468,12 @@ class _TanzilTextPage extends StatelessWidget {
         final isSelected =
             selectedAyah?.surahNumber == ayah.surahNumber &&
             selectedAyah?.ayahNumber == ayah.ayahNumber;
-        final words = ayah.textUthmani.trim().split(RegExp(r'\s+'));
+        final displayText = SurahBasmalaHeader.displayAyahText(
+          surahNumber: ayah.surahNumber,
+          ayahNumber: ayah.ayahNumber,
+          text: ayah.textUthmani,
+        );
+        final words = displayText.trim().split(RegExp(r'\s+'));
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -485,6 +491,9 @@ class _TanzilTextPage extends StatelessWidget {
                   ),
                 ),
               ),
+            if (ayah.ayahNumber == 1 &&
+                SurahBasmalaHeader.shouldDisplay(ayah.surahNumber))
+              const SurahBasmalaHeader(),
             Material(
               color: isSelected
                   ? Theme.of(context).colorScheme.secondaryContainer
