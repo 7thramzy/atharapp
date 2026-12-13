@@ -251,4 +251,27 @@ void main() {
     expect(impact['sessions'], 1);
     expect(impact['learning_ayahs'], 2);
   });
+
+  test(
+    'downloaded text is read from local Drift rows and keeps its reader mode',
+    () async {
+      await database.customStatement(
+        'INSERT INTO quran_surahs(surah_number, name_arabic, name_transliteration, ayah_count) VALUES(?, ?, ?, ?)',
+        [2, 'البقرة', 'Al-Baqarah', 1],
+      );
+      await database.customStatement(
+        'INSERT INTO quran_ayahs(surah_number, ayah_number, text_uthmani, normalized_text, juz_number, page_number) VALUES(?, ?, ?, ?, ?, ?)',
+        [2, 1, 'الم ذَٰلِكَ الْكِتَابُ', 'الم ذلك الكتاب', 1, 2],
+      );
+
+      final surahs = await store.listSurahs();
+      final ayahs = await store.getSurahAyahs(2);
+      await store.saveReadingPosition(2, 1, readingMode: 'downloaded_text');
+
+      expect(surahs.single['number'], 2);
+      expect(ayahs.single['number'], 1);
+      expect(ayahs.single['text'], 'الم ذَٰلِكَ الْكِتَابُ');
+      expect((await store.getReadingPosition())?.readingMode, 'downloaded_text');
+    },
+  );
 }
