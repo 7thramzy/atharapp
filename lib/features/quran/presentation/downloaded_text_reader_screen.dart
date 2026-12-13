@@ -131,15 +131,38 @@ class _DownloadedTextReaderScreenState
 
   void _ensureSelectedAyahVisible() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final key = _ayahKeys[_selectedAyah];
-      final targetContext = key?.currentContext;
-      if (mounted && targetContext != null) {
-        Scrollable.ensureVisible(
-          targetContext,
-          duration: const Duration(milliseconds: 240),
-          alignment: 0.18,
-        );
+      if (!mounted || !_scrollController.hasClients) return;
+
+      // ListView.builder creates only visible cards. Estimate the target offset
+      // from the actual Uthmani text lengths first, then refine with ensureVisible
+      // once the selected ayah has been built by the sliver.
+      final availableWidth = MediaQuery.sizeOf(context).width - 60;
+      final charsPerLine = (availableWidth / (_fontSize * 0.72))
+          .floor()
+          .clamp(12, 40);
+      var estimatedOffset = 64.0;
+      for (var index = 0;
+          index < _selectedAyah - 1 && index < _ayahs.length;
+          index++) {
+        final text = _ayahs[index]['text'] as String;
+        final lines = (text.runes.length / charsPerLine).ceil();
+        estimatedOffset += lines * _fontSize * 1.9 + 78;
       }
+      final maxOffset = _scrollController.position.maxScrollExtent;
+      _scrollController.jumpTo(
+        estimatedOffset.clamp(0, maxOffset).toDouble(),
+      );
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final targetContext = _ayahKeys[_selectedAyah]?.currentContext;
+        if (mounted && targetContext != null) {
+          Scrollable.ensureVisible(
+            targetContext,
+            duration: const Duration(milliseconds: 240),
+            alignment: 0.18,
+          );
+        }
+      });
     });
   }
 
