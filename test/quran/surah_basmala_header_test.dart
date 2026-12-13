@@ -26,6 +26,33 @@ void main() {
       );
     });
 
+    test('keeps Ar-Ra\'d opening letters attached to ayah 1', () {
+      const firstAyah =
+          'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ الٓمٓر تِلْكَ آيَاتُ الْكِتَابِ';
+      expect(SurahBasmalaHeader.shouldDisplay(13), isTrue);
+      expect(
+        SurahBasmalaHeader.displayAyahText(
+          surahNumber: 13,
+          ayahNumber: 1,
+          text: firstAyah,
+        ),
+        'الٓمٓر تِلْكَ آيَاتُ الْكِتَابِ',
+      );
+    });
+
+    test('does not strip the opening letters of Surah An-Naml', () {
+      const firstAyah = 'طس تِلْكَ آيَاتُ الْقُرْآنِ';
+      expect(SurahBasmalaHeader.shouldDisplay(27), isTrue);
+      expect(
+        SurahBasmalaHeader.displayAyahText(
+          surahNumber: 27,
+          ayahNumber: 1,
+          text: firstAyah,
+        ),
+        firstAyah,
+      );
+    });
+
     test('removes a basmala prefix from the displayed first ayah', () {
       const firstAyah =
           'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ المر تِلْكَ آيَاتُ الْكِتَابِ';
