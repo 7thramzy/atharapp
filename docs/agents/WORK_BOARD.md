@@ -25,6 +25,7 @@
 | M5-REFLECT | Source-grounded reflections and human review | PLANNED | Content/review agent | lib/features/reflections/**; review fixtures | Approved tafsir/reference sources |
 | M6-COMM | Mentorship, safe groups and initiatives | PLANNED | Community agent | lib/features/mentorship/**; communities/**; initiatives/** | Auth/sync design + safeguarding review |
 | M7-DON | Donation system and financial controls | BLOCKED | Financial systems lead | docs/finance/**; future backend module | Legal operator + provider eligibility + ledger design |
+| QUR-BAS | [#31](https://github.com/7thramzy/atharapp/issues/31) | Basmala presentation in Hafs and local Quran text surfaces | ACTIVE | Integration lead | fix/quran-basmala-display-main; `lib/features/quran/presentation/hafs_mushaf_screen.dart`, `lib/features/mvp/presentation/mvp_screens.dart` (if required), `test/quran/surah_basmala_header_test.dart`, `test/quran/hafs_basmala_rendering_test.dart` | Tanzil source unchanged; exact-head Android + iOS CI |
 
 ## Reservation protocol
 
