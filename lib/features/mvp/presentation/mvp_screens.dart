@@ -524,20 +524,19 @@ class _AdhkarScreenState extends ConsumerState<AdhkarScreen> {
 
 class MemorizationScreen extends ConsumerStatefulWidget {
   const MemorizationScreen({super.key});
+
   @override
   ConsumerState<MemorizationScreen> createState() => _MemorizationScreenState();
 }
 
 class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
   List<Map<String, Object?>> _surahs = const [];
-  int _selectedSurah = 1;
-  int _ayahCount = 7;
-  int _startAyah = 1;
-  int _endAyah = 1;
-  String _status = 'learning';
-  Map<String, int> _summary = {};
+  List<Map<String, Object?>> _map = const [];
+  List<Map<String, Object?>> _due = const [];
+  List<Map<String, Object?>> _mistakes = const [];
+  final Map<int, Map<int, String>> _ayahStatuses = {};
+  int? _expandedSurah;
   bool _loading = true;
-  bool _saving = false;
   String? _error;
 
   @override
@@ -551,19 +550,16 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       final store = ref.read(athaarFeatureStoreProvider);
       final results = await Future.wait([
         store.listSurahs(),
-        store.memorizationSummary(),
+        store.memorizationMap(),
+        store.listDueReviews(),
+        store.listConfirmedRecitationMistakes(),
       ]);
       if (!mounted) return;
-      final surahs = results[0] as List<Map<String, Object?>>;
-      final summary = results[1] as Map<String, int>;
-      final selected = surahs.where((item) => item['number'] == _selectedSurah);
-      final count = selected.isEmpty ? 7 : selected.first['ayah_count'] as int;
       setState(() {
-        _surahs = surahs;
-        _summary = summary;
-        _ayahCount = count;
-        _startAyah = _startAyah.clamp(1, count).toInt();
-        _endAyah = _endAyah.clamp(_startAyah, count).toInt();
+        _surahs = results[0];
+        _map = results[1];
+        _due = results[2];
+        _mistakes = results[3];
         _loading = false;
         _error = null;
       });
@@ -571,71 +567,72 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = _t(
-          context,
-          'تعذر تحميل بيانات الحفظ. حاول إعادة المحاولة.',
-          'Could not load memorization data. Please try again.',
-        );
+        _error = error.toString();
       });
     }
   }
 
-  void _selectSurah(int? number) {
-    if (number == null) return;
-    final selected = _surahs.where((item) => item['number'] == number);
-    if (selected.isEmpty) return;
-    final count = selected.first['ayah_count'] as int;
-    setState(() {
-      _selectedSurah = number;
-      _ayahCount = count;
-      _startAyah = 1;
-      _endAyah = 1;
-    });
+  Future<void> _expandSurah(int surah) async {
+    setState(() => _expandedSurah = _expandedSurah == surah ? null : surah);
+    if (_expandedSurah == surah && !_ayahStatuses.containsKey(surah)) {
+      try {
+        final statuses = await ref
+            .read(athaarFeatureStoreProvider)
+            .memorizationAyahStatuses(surah);
+        if (mounted) setState(() => _ayahStatuses[surah] = statuses);
+      } catch (error) {
+        if (mounted) setState(() => _error = error.toString());
+      }
+    }
   }
 
-  Future<void> _saveSession() async {
-    if (_startAyah < 1 || _endAyah < _startAyah || _endAyah > _ayahCount) {
-      setState(
-        () => _error = _t(
-          context,
-          'نطاق الآيات غير صحيح لهذه السورة.',
-          'The ayah range is invalid for this surah.',
-        ),
-      );
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      await ref
+  Color _statusColor(BuildContext context, String status) {
+    final colors = Theme.of(context).colorScheme;
+    return switch (status) {
+      'stable' => const Color(0xFF28745B),
+      'learning' => const Color(0xFF2F6FA8),
+      'needs_revision' => const Color(0xFFC28A2C),
+      _ => colors.outlineVariant,
+    };
+  }
+
+  Future<void> _openTasmi(int surah, int ayah, String name) async {
+    await context.push<void>(
+      '/tasmi?surah=$surah&ayah=$ayah&name=${Uri.encodeComponent(name)}',
+    );
+    if (!mounted) return;
+    _ayahStatuses.remove(surah);
+    await _load();
+    if (mounted && _expandedSurah == surah) {
+      final statuses = await ref
           .read(athaarFeatureStoreProvider)
-          .recordMemorizationSession(
-            surah: _selectedSurah,
-            startAyah: _startAyah,
-            endAyah: _endAyah,
-            outcome: _status,
-          );
-      await _load();
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString());
-    } finally {
-      if (mounted) setState(() => _saving = false);
+          .memorizationAyahStatuses(surah);
+      if (mounted) setState(() => _ayahStatuses[surah] = statuses);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final recorded =
-        (_summary['learning'] ?? 0) +
-        (_summary['needs_revision'] ?? 0) +
-        (_summary['stable'] ?? 0);
+    final recorded = _map.fold<int>(
+      0,
+      (sum, row) => sum + (row['recorded'] as int? ?? 0),
+    );
+    final total = _map.fold<int>(
+      0,
+      (sum, row) => sum + (row['ayah_count'] as int? ?? 0),
+    );
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leading: const AthaarBackButton(),
-        title: Text(_t(context, 'الحفظ والمراجعة', 'Memorization')),
+        title: Text(_t(context, 'الحفظ والمراجعة', 'Memorization & Review')),
+        actions: [
+          IconButton(
+            tooltip: _t(context, 'إعادة تحميل', 'Refresh'),
+            onPressed: _load,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -643,166 +640,298 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
           ? AthaarEmptyState(
               title: _t(
                 context,
-                'الحفظ غير جاهز بعد',
-                'Memorization is not ready yet',
+                'المصحف غير جاهز بعد',
+                'Quran data is not ready',
               ),
               message:
                   _error ??
                   _t(
                     context,
-                    'استورد نص القرآن المعتمد أولاً لتفعيل جلسات الحفظ.',
-                    'Import the approved Quran dataset to enable memorization sessions.',
+                    'استورد نص القرآن المعتمد لعرض خريطة المحفوظ.',
+                    'Import the approved Quran text to show your memorization map.',
                   ),
               icon: Icons.auto_stories_outlined,
             )
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
               children: [
-                Text(
-                  _t(
-                    context,
-                    'جلسة حفظ ومراجعة',
-                    'Memorization and revision session',
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _t(
+                                  context,
+                                  'المراجعات المستحقة',
+                                  'Reviews due',
+                                ),
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                            ),
+                            Text(
+                              '${_due.length}',
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _due.isEmpty
+                              ? _t(
+                                  context,
+                                  'لا توجد مراجعات مستحقة الآن.',
+                                  'Nothing is due right now.',
+                                )
+                              : _t(
+                                  context,
+                                  'ابدأ بالمقاطع التي حان موعد مراجعتها.',
+                                  'Start with passages whose review date has arrived.',
+                                ),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        if (_due.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          ..._due.take(6).map((item) {
+                            final surah = item['surah'] as int;
+                            final ayah = item['ayah'] as int;
+                            final name = item['surah_name'] as String;
+                            return ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.event_repeat_rounded),
+                              title: Text('$name · الآية $ayah'),
+                              trailing: IconButton(
+                                tooltip: _t(
+                                  context,
+                                  'ابدأ التسميع',
+                                  'Start Tasmi',
+                                ),
+                                onPressed: () => _openTasmi(surah, ayah, name),
+                                icon: const Icon(
+                                  Icons.play_circle_outline_rounded,
+                                ),
+                              ),
+                              onTap: () => _openTasmi(surah, ayah, name),
+                            );
+                          }),
+                          if (_due.length > 6)
+                            Text(
+                              _t(
+                                context,
+                                'و ${_due.length - 6} مراجعات أخرى…',
+                                'and ${_due.length - 6} more…',
+                              ),
+                            ),
+                        ],
+                      ],
+                    ),
                   ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  _t(context, 'خريطة المحفوظ', 'Memorization map'),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 4),
                 Text(
                   _t(
                     context,
-                    'اختر السورة ونطاق الآيات من بيانات المصحف المستوردة؛ لن نقبل نطاقًا يتجاوز عدد آيات السورة.',
-                    'Choose a surah and ayah range from the imported Mushaf data. Ranges beyond the surah length are rejected.',
+                    '$recorded آية لها حالة محفوظة من $total',
+                    '$recorded ayahs tracked out of $total',
                   ),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 14),
-                DropdownButtonFormField<int>(
-                  initialValue: _selectedSurah,
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: _t(context, 'السورة', 'Surah'),
-                    border: const OutlineInputBorder(),
-                  ),
-                  items: _surahs
-                      .map(
-                        (item) => DropdownMenuItem<int>(
-                          value: item['number'] as int,
-                          child: Text('${item['number']} — ${item['name']}'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: _selectSurah,
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: _startAyah,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: _t(context, 'من الآية', 'From ayah'),
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: List.generate(
-                          _ayahCount,
-                          (index) => DropdownMenuItem(
-                            value: index + 1,
-                            child: Text('${index + 1}'),
+                const SizedBox(height: 8),
+                ..._map.map((row) {
+                  final surah = row['surah'] as int;
+                  final name = row['name'] as String;
+                  final count = row['ayah_count'] as int;
+                  final stable = row['stable'] as int? ?? 0;
+                  final learning = row['learning'] as int? ?? 0;
+                  final revision = row['needs_revision'] as int? ?? 0;
+                  final recordedCount = row['recorded'] as int? ?? 0;
+                  final expanded = _expandedSurah == surah;
+                  final statuses =
+                      _ayahStatuses[surah] ?? const <int, String>{};
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          onTap: () => _expandSurah(surah),
+                          title: Text('$surah · $name'),
+                          subtitle: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              const SizedBox(height: 7),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: SizedBox(
+                                  height: 7,
+                                  child: Row(
+                                    children: [
+                                      if (stable > 0)
+                                        Expanded(
+                                          flex: stable,
+                                          child: Container(
+                                            color: const Color(0xFF28745B),
+                                          ),
+                                        ),
+                                      if (learning > 0)
+                                        Expanded(
+                                          flex: learning,
+                                          child: Container(
+                                            color: const Color(0xFF2F6FA8),
+                                          ),
+                                        ),
+                                      if (revision > 0)
+                                        Expanded(
+                                          flex: revision,
+                                          child: Container(
+                                            color: const Color(0xFFC28A2C),
+                                          ),
+                                        ),
+                                      if (count > recordedCount)
+                                        Expanded(
+                                          flex: count - recordedCount,
+                                          child: Container(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .surfaceContainerHighest,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$recordedCount / $count · مستقر $stable · قيد الحفظ $learning · مراجعة $revision',
+                              ),
+                            ],
+                          ),
+                          trailing: Icon(
+                            expanded ? Icons.expand_less : Icons.expand_more,
                           ),
                         ),
-                        onChanged: (value) => setState(() {
-                          if (value == null) return;
-                          _startAyah = value;
-                          if (_endAyah < value) _endAyah = value;
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: _endAyah,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: _t(context, 'إلى الآية', 'To ayah'),
-                          border: const OutlineInputBorder(),
-                        ),
-                        items: List.generate(
-                          _ayahCount - _startAyah + 1,
-                          (index) => DropdownMenuItem(
-                            value: _startAyah + index,
-                            child: Text('${_startAyah + index}'),
+                        if (expanded)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+                            child: GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: count,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 7,
+                                    mainAxisSpacing: 6,
+                                    crossAxisSpacing: 6,
+                                    childAspectRatio: 1,
+                                  ),
+                              itemBuilder: (context, index) {
+                                final ayah = index + 1;
+                                final status = statuses[ayah] ?? 'not_started';
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(8),
+                                  onTap: () => context.push<void>(
+                                    '/quran/mushaf?surah=$surah&ayah=$ayah',
+                                  ),
+                                  child: Container(
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: _statusColor(context, status)
+                                          .withValues(
+                                            alpha: status == 'not_started'
+                                                ? 0.08
+                                                : 0.18,
+                                          ),
+                                      border: Border.all(
+                                        color: _statusColor(
+                                          context,
+                                          status,
+                                        ).withValues(alpha: 0.55),
+                                      ),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '$ayah',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelSmall,
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                        onChanged: (value) => setState(() {
-                          if (value != null) _endAyah = value;
-                        }),
-                      ),
+                      ],
                     ),
-                  ],
+                  );
+                }),
+                const SizedBox(height: 16),
+                Text(
+                  _t(context, 'أخطائي المؤكدة', 'My confirmed mistakes'),
+                  style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: _status,
-                  decoration: InputDecoration(
-                    labelText: _t(context, 'نتيجة المراجعة', 'Review outcome'),
-                    border: const OutlineInputBorder(),
+                const SizedBox(height: 4),
+                Text(
+                  _t(
+                    context,
+                    'تظهر هنا الاختلافات التي أكّدتها بنفسك بعد جلسة التسميع فقط.',
+                    'Only differences you explicitly confirmed after Tasmi appear here.',
                   ),
-                  items: [
-                    DropdownMenuItem(
-                      value: 'learning',
-                      child: Text(_t(context, 'قيد الحفظ', 'Learning')),
-                    ),
-                    DropdownMenuItem(
-                      value: 'needs_revision',
-                      child: Text(
-                        _t(context, 'يحتاج مراجعة', 'Needs revision'),
-                      ),
-                    ),
-                    DropdownMenuItem(
-                      value: 'stable',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 8),
+                if (_mistakes.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
                       child: Text(
                         _t(
                           context,
-                          'مستقر حسب تقييمك',
-                          'Stable by your own review',
+                          'لا توجد أخطاء مؤكدة محفوظة بعد.',
+                          'No confirmed mistakes saved yet.',
                         ),
                       ),
                     ),
-                  ],
-                  onChanged: (value) =>
-                      setState(() => _status = value ?? 'learning'),
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: _surahs.isEmpty
-                      ? null
-                      : () => context.push<void>(
-                          '/quran/mushaf?surah=$_selectedSurah&ayah=$_startAyah',
+                  )
+                else
+                  ..._mistakes.map((mistake) {
+                    final name = mistake['surah_name'] as String;
+                    final ayah = mistake['ayah'] as int;
+                    final expected = mistake['expected'] as String;
+                    final recognized = mistake['recognized'] as String;
+                    return Card(
+                      child: ListTile(
+                        leading: Icon(
+                          Icons.history_rounded,
+                          color: Theme.of(context).colorScheme.error,
                         ),
-                  icon: const Icon(Icons.play_arrow_rounded),
-                  label: Text(
-                    _t(
-                      context,
-                      'ابدأ ممارسة الآيات المحددة',
-                      'Practice selected ayahs',
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: _saving || _surahs.isEmpty ? null : _saveSession,
-                  icon: _saving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.save_outlined),
-                  label: Text(
-                    _t(context, 'حفظ جلسة المراجعة', 'Save revision session'),
-                  ),
-                ),
+                        title: Text('$name · الآية $ayah'),
+                        subtitle: Text(
+                          expected.isEmpty
+                              ? 'كلمة زائدة: $recognized'
+                              : recognized.isEmpty
+                              ? expected
+                              : '$expected ← $recognized',
+                          textDirection: TextDirection.rtl,
+                        ),
+                        trailing: IconButton(
+                          tooltip: _t(context, 'راجع الموضع', 'Review passage'),
+                          onPressed: () =>
+                              _openTasmi(mistake['surah'] as int, ayah, name),
+                          icon: const Icon(Icons.replay_rounded),
+                        ),
+                      ),
+                    );
+                  }),
                 if (_error != null) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -812,61 +941,6 @@ class _MemorizationScreenState extends ConsumerState<MemorizationScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
-                Text(
-                  _t(context, 'ملخص تقدمك', 'Your progress'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _t(
-                    context,
-                    'آيات لها حالة محفوظة: $recorded من 6236',
-                    'Ayahs with a saved status: $recorded of 6236',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                LinearProgressIndicator(
-                  value: (recorded / 6236).clamp(0.0, 1.0),
-                ),
-                const SizedBox(height: 12),
-                ...[
-                  (
-                    'learning',
-                    _t(context, 'قيد الحفظ', 'Learning'),
-                    Icons.menu_book_outlined,
-                  ),
-                  (
-                    'needs_revision',
-                    _t(context, 'تحتاج مراجعة', 'Needs revision'),
-                    Icons.replay_rounded,
-                  ),
-                  (
-                    'stable',
-                    _t(context, 'مستقرة حسب تقييمك', 'Stable by your review'),
-                    Icons.check_circle_outline_rounded,
-                  ),
-                ].map(
-                  (entry) => Card(
-                    child: ListTile(
-                      leading: Icon(entry.$3),
-                      title: Text(entry.$2),
-                      trailing: Text(
-                        '${_summary[entry.$1] ?? 0}',
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  _t(
-                    context,
-                    'الحالة «مستقر» تعكس تقييمك الشخصي للمراجعة، وليست حكمًا آليًا على صحة التلاوة أو الإتقان.',
-                    '“Stable” reflects your own review, not an automated judgement of recitation accuracy or mastery.',
-                  ),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
               ],
             ),
     );

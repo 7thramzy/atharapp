@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:athaar/app/athaar_app.dart';
 import 'package:athaar/features/audio_capture/audio_capture_gateway.dart';
 import 'package:athaar/features/audio_capture/audio_capture_screen.dart';
-import 'package:athaar/features/quran_study/presentation/tasmi_screen.dart';
+import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/l10n/generated/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +15,9 @@ void main() {
 
     setUp(() => gateway = FakeAudioCaptureGateway());
 
-    testWidgets('home Tasmi shortcut opens the Tasmi route', (tester) async {
+    testWidgets('home memorization shortcut opens the unified review hub', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -31,19 +33,26 @@ void main() {
       // cannot finish. Advance the initial frame without waiting for idle.
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Reveal the shortcut through all of its ancestor scrollables, then
-      // advance the scroll animation before attempting the hit test.
-      final entry = find.text('التسميع');
+      // The home ListView builds later cards lazily; scroll until the
+      // unified memorization and review shortcut is materialized.
+      final list = find.byType(ListView).first;
+      final entry = find.byIcon(Icons.auto_stories_rounded);
+      for (
+        var attempt = 0;
+        attempt < 4 && entry.evaluate().isEmpty;
+        attempt++
+      ) {
+        await tester.drag(list, const Offset(0, -350));
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(entry, findsOneWidget);
       await tester.ensureVisible(entry);
       await tester.pump(const Duration(milliseconds: 250));
-      expect(tester.getCenter(entry).dy, lessThan(600));
       await tester.tap(entry);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // The home "التسميع" shortcut opens the Quran Tasmi workflow.
-      // Audio capture is a separate feature and has its own route.
-      expect(find.byType(TasmiScreen), findsOneWidget);
+      expect(find.byType(MemorizationScreen), findsOneWidget);
     });
 
     testWidgets('shows accessible record, playback, and delete controls', (

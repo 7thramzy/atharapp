@@ -66,7 +66,13 @@ void main() {
       await _pumpUi(tester);
 
       expect(find.textContaining('الكلمة 1'), findsOneWidget);
-      expect(find.byTooltip('البحث عن معنى الكلمة'), findsOneWidget);
+      expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.mic_none_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.bookmark_add_outlined), findsOneWidget);
+      expect(find.byType(PopupMenuButton<String>), findsOneWidget);
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await _pumpUi(tester);
+      expect(find.text('معنى الكلمة'), findsOneWidget);
       final saved = await database.getReadingPosition();
       expect(saved?.surahNumber, 1);
       expect(saved?.ayahNumber, 1);

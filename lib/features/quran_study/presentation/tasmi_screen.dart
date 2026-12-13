@@ -7,6 +7,7 @@ import 'package:athaar/features/quran_study/data/tasmi_engine.dart';
 import 'package:athaar/features/quran_study/data/tasmi_matcher.dart';
 import 'package:athaar/features/quran_study/data/tasmi_recording_file.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:record/record.dart';
 
@@ -59,6 +60,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   bool _utteranceOpen = false;
   bool _liveDecoding = false;
   bool _pendingFinalWindow = false;
+  DateTime? _sessionStartedAt;
+  bool _reviewPending = false;
+  String? _reviewRating;
+  final Set<int> _confirmedReviewCandidates = {};
+  List<Map<String, Object?>> _reviewCandidates = const [];
 
   @override
   void initState() {
@@ -135,12 +141,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       _downloadProgress = null;
     });
     try {
-      await _engine.initialize(
-        onProgress: (received, total) {
-          if (!mounted || total == null || total <= 0) return;
-          setState(() => _downloadProgress = received / total);
-        },
-      );
+      if (!await _engine.isModelAvailable()) {
+        if (mounted) await context.push<void>('/downloads');
+        return;
+      }
+      await _engine.initialize();
       if (mounted) setState(() => _ready = true);
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -170,6 +175,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         ),
       );
       _rollingSamples.clear();
+      _sessionStartedAt = DateTime.now().toUtc();
       _samplesSinceDecode = 0;
       _silenceSamples = 0;
       _utteranceOpen = false;
@@ -182,6 +188,10 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       }
       setState(() {
         _recording = true;
+        _reviewPending = false;
+        _reviewRating = null;
+        _reviewCandidates = const [];
+        _confirmedReviewCandidates.clear();
         _transcript = null;
         _comparison = null;
         _liveWords = const [];
@@ -278,6 +288,19 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
+  int _ayahForExpectedOrdinal(int ordinal) {
+    var offset = 0;
+    for (final row in _ayahs) {
+      final number = row['number'] as int;
+      if (number < (_startAyah ?? 1) || number > (_endAyah ?? number)) continue;
+      final text = (row['text'] as String).trim();
+      final wordCount = text.isEmpty ? 0 : text.split(RegExp(r'\s+')).length;
+      if (ordinal < offset + wordCount) return number;
+      offset += wordCount;
+    }
+    return _startAyah ?? 1;
+  }
+
   Future<void> _stopLiveRecording() async {
     if (!_recording) return;
     setState(() {
@@ -298,8 +321,44 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             transcript,
             utteranceFinal: true,
           );
-          if (words != null) setState(() => _liveWords = words);
+          if (words != null) {
+            setState(() {
+              _liveWords = words;
+              _transcript = transcript;
+              var expectedOrdinal = 0;
+              final candidates = <Map<String, Object?>>[];
+              for (final word in words) {
+                final ordinal = expectedOrdinal;
+                if (word.expected.isNotEmpty) expectedOrdinal++;
+                if (word.status != TasmiLiveWordStatus.mismatch) continue;
+                candidates.add({
+                  'expected_text': word.expected,
+                  'recognized_text': word.recognized ?? '',
+                  'mistake_kind': word.expected.isEmpty
+                      ? 'extra'
+                      : word.recognized == null
+                      ? 'missing'
+                      : 'substituted',
+                  'ayah_number': _ayahForExpectedOrdinal(
+                    word.expected.isEmpty && ordinal > 0
+                        ? ordinal - 1
+                        : ordinal,
+                  ),
+                });
+              }
+              _reviewCandidates = candidates;
+              _confirmedReviewCandidates.clear();
+              _reviewPending = true;
+            });
+          }
         }
+      }
+      if (mounted && !_reviewPending) {
+        setState(() {
+          _reviewCandidates = const [];
+          _confirmedReviewCandidates.clear();
+          _reviewPending = true;
+        });
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -315,12 +374,192 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
     }
   }
 
+  Future<void> _saveRecitationReview() async {
+    if (!_reviewPending ||
+        _reviewRating == null ||
+        _startAyah == null ||
+        _endAyah == null) {
+      return;
+    }
+    setState(() {
+      _recognizing = true;
+      _error = null;
+    });
+    try {
+      final confirmed = _confirmedReviewCandidates
+          .where((index) => index >= 0 && index < _reviewCandidates.length)
+          .map((index) => _reviewCandidates[index])
+          .toList(growable: false);
+      final transcript =
+          _transcript ??
+          _liveWords
+              .map((word) => word.recognized)
+              .whereType<String>()
+              .join(' ');
+      final sessionId = 'recitation-${DateTime.now().microsecondsSinceEpoch}';
+      await ref
+          .read(athaarFeatureStoreProvider)
+          .saveRecitationReview(
+            sessionId: sessionId,
+            surah: widget.surahNumber,
+            startAyah: _startAyah!,
+            endAyah: _endAyah!,
+            transcript: transcript,
+            rating: _reviewRating!,
+            startedAt: _sessionStartedAt ?? DateTime.now().toUtc(),
+            confirmedMistakes: confirmed,
+          );
+      if (!mounted) return;
+      setState(() {
+        _reviewPending = false;
+        _confirmedReviewCandidates.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _tasmiText(
+              context,
+              'حُفظت الجلسة والأخطاء التي أكّدتها، وأُضيفت المراجعات وفق تقييمك.',
+              'Session and confirmed mistakes saved; reviews scheduled from your rating.',
+            ),
+          ),
+        ),
+      );
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString());
+    } finally {
+      if (mounted) setState(() => _recognizing = false);
+    }
+  }
+
+  Widget _reviewCard() {
+    if (!_reviewPending) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _tasmiText(
+                context,
+                'راجع الاختلافات المرشحة',
+                'Review candidate differences',
+              ),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _tasmiText(
+                context,
+                'التعرّف الآلي قد يخطئ. لا يُحفظ أي خطأ إلا بعد تحديده هنا.',
+                'Automatic recognition can be wrong. Nothing is saved as a mistake unless you confirm it here.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            if (_reviewCandidates.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  _tasmiText(
+                    context,
+                    'لم تظهر اختلافات مرشحة في هذا النطاق.',
+                    'No candidate differences were detected in this passage.',
+                  ),
+                ),
+              )
+            else
+              ..._reviewCandidates.asMap().entries.map((entry) {
+                final index = entry.key;
+                final candidate = entry.value;
+                final expected = candidate['expected_text'] as String? ?? '';
+                final recognized =
+                    candidate['recognized_text'] as String? ?? '';
+                final label = expected.isEmpty
+                    ? 'كلمة زائدة: $recognized'
+                    : recognized.isEmpty
+                    ? 'لم يتعرّف على: $expected'
+                    : '$expected ← $recognized';
+                return CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _confirmedReviewCandidates.contains(index),
+                  onChanged: (checked) => setState(() {
+                    if (checked == true) {
+                      _confirmedReviewCandidates.add(index);
+                    } else {
+                      _confirmedReviewCandidates.remove(index);
+                    }
+                  }),
+                  title: Text(label, textDirection: TextDirection.rtl),
+                  subtitle: Text(
+                    _tasmiText(
+                      context,
+                      'تأكيد الخطأ لإضافته إلى سجلك',
+                      'Confirm to add this to your mistake history',
+                    ),
+                  ),
+                );
+              }),
+            const Divider(),
+            Text(
+              _tasmiText(
+                context,
+                'كيف وجدت المراجعة؟',
+                'How did this review feel?',
+              ),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children:
+                  [
+                        ('forgot', 'لم أتذكر', 'Forgot'),
+                        ('hard', 'صعب', 'Hard'),
+                        ('good', 'جيد', 'Good'),
+                        ('easy', 'سهل', 'Easy'),
+                      ]
+                      .map(
+                        (option) => ChoiceChip(
+                          label: Text(
+                            _tasmiText(context, option.$2, option.$3),
+                          ),
+                          selected: _reviewRating == option.$1,
+                          onSelected: (selected) {
+                            if (selected) {
+                              setState(() => _reviewRating = option.$1);
+                            }
+                          },
+                        ),
+                      )
+                      .toList(),
+            ),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: _recognizing || _reviewRating == null
+                  ? null
+                  : _saveRecitationReview,
+              icon: const Icon(Icons.save_outlined),
+              label: Text(
+                _tasmiText(
+                  context,
+                  'حفظ الجلسة وجدولة المراجعة',
+                  'Save session and schedule review',
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Color _liveWordColor(TasmiLiveWordStatus status) => switch (status) {
     TasmiLiveWordStatus.confirmed => Colors.green.shade700,
-    TasmiLiveWordStatus.current => Theme.of(context).colorScheme.primary,
+    TasmiLiveWordStatus.current => const Color(0xFF2F6FA8),
     TasmiLiveWordStatus.provisional => Colors.amber.shade800,
     TasmiLiveWordStatus.pending => Theme.of(context).colorScheme.outline,
-    TasmiLiveWordStatus.mismatch => Theme.of(context).colorScheme.error,
+    TasmiLiveWordStatus.mismatch => Colors.amber.shade800,
   };
 
   Widget _liveWordsCard() {
@@ -361,8 +600,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
             Text(
               _tasmiText(
                 context,
-                'أخضر: ثبتت المطابقة · أزرق: الكلمة الحالية · أصفر: غير مستقرة · رمادي: لم تُقرأ بعد · أحمر: اختلاف مؤكد بعد الوقف.',
-                'Green: confirmed · Blue: current · Amber: provisional · Grey: not reached · Red: confirmed mismatch after pause.',
+                'أخضر: مطابقة مستقرة · أزرق: الكلمة الحالية · كهرماني: اختلاف مرشح يحتاج تأكيدك · رمادي: لم تُقرأ بعد.',
+                'Green: stable match · Blue: current · Amber: candidate difference awaiting your confirmation · Grey: not reached.',
               ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -384,6 +623,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       if (!await _audioRecorder.isEncoderSupported(AudioEncoder.wav)) {
         throw UnsupportedError('تسجيل WAV غير مدعوم على هذا الجهاز.');
       }
+      _sessionStartedAt = DateTime.now().toUtc();
       await _audioRecorder.start(
         const RecordConfig(
           encoder: AudioEncoder.wav,
@@ -404,6 +644,10 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
       setState(() {
         _recordingPath = pendingPath;
         _recording = true;
+        _reviewPending = false;
+        _reviewRating = null;
+        _reviewCandidates = const [];
+        _confirmedReviewCandidates.clear();
         _transcript = null;
         _comparison = null;
         _showTargetText = false;
@@ -440,24 +684,32 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
         setState(() {
           _transcript = text;
           _comparison = comparison;
+          var expectedOrdinal = 0;
+          final candidates = <Map<String, Object?>>[];
+          for (final word in comparison.words) {
+            final ordinal = expectedOrdinal;
+            if (word.expected.isNotEmpty) expectedOrdinal++;
+            if (word.kind == TasmiWordMatchKind.matched) continue;
+            candidates.add({
+              'expected_text': word.expected,
+              'recognized_text': word.recognized ?? '',
+              'mistake_kind': switch (word.kind) {
+                TasmiWordMatchKind.substituted => 'substituted',
+                TasmiWordMatchKind.missing => 'missing',
+                TasmiWordMatchKind.extra => 'extra',
+                TasmiWordMatchKind.matched => 'missing',
+              },
+              'ayah_number': _ayahForExpectedOrdinal(
+                word.expected.isEmpty && ordinal > 0 ? ordinal - 1 : ordinal,
+              ),
+            });
+          }
+          _reviewCandidates = candidates;
+          _confirmedReviewCandidates.clear();
+          _reviewPending = true;
           _showTargetText = false;
           _recordingPath = null;
         });
-      }
-      if (mounted) {
-        try {
-          await ref
-              .read(athaarFeatureStoreProvider)
-              .recordTasmiSession(
-                surah: widget.surahNumber,
-                startAyah: _startAyah!,
-                endAyah: _endAyah!,
-              );
-        } catch (error) {
-          if (mounted) {
-            setState(() => _error = 'تعذر تسجيل نشاط جلسة التسميع: $error');
-          }
-        }
       }
     } catch (error) {
       if (mounted) setState(() => _error = error.toString());
@@ -472,8 +724,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
   Color _color(TasmiWordMatchKind kind) => switch (kind) {
     TasmiWordMatchKind.matched => Colors.green.shade700,
     TasmiWordMatchKind.substituted => Colors.orange.shade800,
-    TasmiWordMatchKind.missing => Theme.of(context).colorScheme.error,
-    TasmiWordMatchKind.extra => Colors.blue.shade700,
+    TasmiWordMatchKind.missing => Colors.amber.shade800,
+    TasmiWordMatchKind.extra => Colors.amber.shade800,
   };
 
   Widget _comparisonCard() {
@@ -706,8 +958,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             )
                           : _tasmiText(
                               context,
-                              'تنزيل أولي لمرة واحدة (نحو 36 ميغابايت)؛ يُحفظ على الجهاز ويعمل لاحقاً دون إنترنت.',
-                              'One-time model download (about 36 MB); saved on device for offline use.',
+                              'يُدار تنزيل المحرك وحذفه من مركز التنزيلات فقط.',
+                              'Model installation and removal are managed only in Downloads.',
                             ),
                     ),
                     if (_preparing) ...[
@@ -717,7 +969,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
                       onPressed: _preparing || _ready ? null : _prepareEngine,
-                      icon: const Icon(Icons.download_for_offline_outlined),
+                      icon: const Icon(Icons.open_in_new_rounded),
                       label: Text(
                         _preparing
                             ? _tasmiText(
@@ -729,8 +981,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
                             ? _tasmiText(context, 'المحرك جاهز', 'Engine ready')
                             : _tasmiText(
                                 context,
-                                'تنزيل المحرك وحفظه',
-                                'Download and save engine',
+                                'فتح مركز التنزيلات',
+                                'Open Downloads',
                               ),
                       ),
                     ),
@@ -800,6 +1052,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> {
               const SizedBox(height: 12),
               _liveWordsCard(),
             ],
+            if (_reviewPending) ...[const SizedBox(height: 12), _reviewCard()],
             if (_recognizing) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(),

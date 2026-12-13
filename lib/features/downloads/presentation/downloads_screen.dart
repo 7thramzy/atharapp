@@ -412,37 +412,10 @@ class _DownloadsScreenState extends ConsumerState<DownloadsScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   const AthaarSectionCard(
-                    title: 'محتوى أثَر الأساسي',
+                    title: 'المحتوى الأساسي',
                     icon: Icons.offline_bolt_outlined,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.menu_book_rounded),
-                          title: Text('القرآن الكريم'),
-                          subtitle: Text(
-                            'مدمج ويعمل أوفلاين — لا يحتاج إلى تنزيل.',
-                          ),
-                          trailing: Icon(
-                            Icons.check_circle,
-                            color: Colors.green,
-                          ),
-                        ),
-                        Divider(),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(Icons.auto_awesome_outlined),
-                          title: Text('الأذكار'),
-                          subtitle: Text(
-                            'مدمجة وتعمل أوفلاين — لا تحتاج إلى تنزيل.',
-                          ),
-                          trailing: Icon(
-                            Icons.check_circle,
-                            color: Colors.green,
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      'القرآن والأذكار مضمّنان ويعملان دون اتصال؛ لا يحتاجان إلى تنزيل.',
                     ),
                   ),
                   const SizedBox(height: 14),

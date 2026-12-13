@@ -60,6 +60,7 @@ void main() {
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('السلام عليك،'), findsOneWidget);
     expect(find.text('مساحتك في أثَر'), findsOneWidget);
+    expect(find.text('يومك في أثَر'), findsOneWidget);
   });
 
   testWidgets(
@@ -136,12 +137,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SettingsScreen), findsOneWidget);
 
-      unawaited(router.push<void>('/reminders'));
-      await tester.pumpAndSettle();
-      expect(find.byType(LocalRemindersScreen), findsOneWidget);
-      expect(router.canPop(), isTrue);
-      router.pop();
-      await tester.pumpAndSettle();
+      expect(find.text('التذكيرات المحلية للأذكار والورد'), findsNothing);
 
       unawaited(router.push<void>('/settings/backup'));
       await tester.pumpAndSettle();
@@ -154,7 +150,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NotificationsScreen), findsOneWidget);
 
-      unawaited(router.push<void>('/reminders'));
+      await tester.tap(find.byKey(const ValueKey('open_local_reminders_tile')));
       await tester.pumpAndSettle();
       expect(find.byType(LocalRemindersScreen), findsOneWidget);
       expect(router.canPop(), isTrue);

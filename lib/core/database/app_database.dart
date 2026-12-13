@@ -45,13 +45,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (migrator) async {
       await migrator.createAll();
       await _createFeatureTables();
+      await _createRecitationTables();
     },
     onUpgrade: (migrator, from, to) async {
       if (from < 2) {
@@ -62,6 +63,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 4) {
         await _migrateActivityEventsForTasmi();
+      }
+      if (from < 5) {
+        await _createRecitationTables();
       }
     },
     beforeOpen: (details) async {
@@ -223,6 +227,54 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  Future<void> _createRecitationTables() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS recitation_sessions (
+        session_id TEXT PRIMARY KEY,
+        surah_number INTEGER NOT NULL CHECK (surah_number BETWEEN 1 AND 114),
+        start_ayah INTEGER NOT NULL CHECK (start_ayah > 0),
+        end_ayah INTEGER NOT NULL CHECK (end_ayah >= start_ayah),
+        transcript TEXT NOT NULL DEFAULT '',
+        rating TEXT NOT NULL CHECK (rating IN ('forgot', 'hard', 'good', 'easy')),
+        started_at TEXT NOT NULL,
+        completed_at TEXT NOT NULL
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS recitation_mistakes (
+        mistake_id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        surah_number INTEGER NOT NULL,
+        ayah_number INTEGER NOT NULL,
+        expected_text TEXT NOT NULL,
+        recognized_text TEXT NOT NULL DEFAULT '',
+        mistake_kind TEXT NOT NULL CHECK (mistake_kind IN ('substituted', 'missing', 'extra')),
+        confirmed_at TEXT NOT NULL,
+        FOREIGN KEY (session_id) REFERENCES recitation_sessions(session_id) ON DELETE CASCADE
+      )
+    ''');
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS review_schedule (
+        schedule_id TEXT PRIMARY KEY,
+        surah_number INTEGER NOT NULL,
+        ayah_number INTEGER NOT NULL,
+        due_at TEXT NOT NULL,
+        interval_days INTEGER NOT NULL DEFAULT 0 CHECK (interval_days >= 0),
+        repetitions INTEGER NOT NULL DEFAULT 0 CHECK (repetitions >= 0),
+        ease_factor REAL NOT NULL DEFAULT 2.5 CHECK (ease_factor >= 1.3),
+        last_rating TEXT NOT NULL CHECK (last_rating IN ('forgot', 'hard', 'good', 'easy')),
+        updated_at TEXT NOT NULL,
+        UNIQUE (surah_number, ayah_number)
+      )
+    ''');
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_review_schedule_due ON review_schedule(due_at)',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_recitation_mistakes_session ON recitation_mistakes(session_id)',
+    );
+  }
+
   Future<void> initializeDefaults() async {
     await transaction(() async {
       final existingSettings = await getLocalSettings();
@@ -247,7 +299,7 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       await into(appMetadata).insertOnConflictUpdate(
-        AppMetadataCompanion.insert(key: 'schema_version', value: '4'),
+        AppMetadataCompanion.insert(key: 'schema_version', value: '5'),
       );
     });
   }

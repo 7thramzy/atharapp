@@ -697,6 +697,285 @@ class AthaarFeatureStore {
     );
   }
 
+  /// Persists one completed recitation and only the mistakes explicitly
+  /// confirmed by the learner. The self-rating, never ASR confidence, drives SM-2.
+  Future<void> saveRecitationReview({
+    required String sessionId,
+    required int surah,
+    required int startAyah,
+    required int endAyah,
+    required String transcript,
+    required String rating,
+    required DateTime startedAt,
+    required List<Map<String, Object?>> confirmedMistakes,
+  }) async {
+    if (!const {'forgot', 'hard', 'good', 'easy'}.contains(rating)) {
+      throw ArgumentError.value(rating, 'rating');
+    }
+    final ayahCount = await _ayahCountForSurah(surah);
+    if (startAyah < 1 || endAyah < startAyah || endAyah > ayahCount) {
+      throw RangeError('Invalid recitation range $surah:$startAyah-$endAyah.');
+    }
+    final quality = switch (rating) {
+      'forgot' => 0,
+      'hard' => 3,
+      'good' => 4,
+      'easy' => 5,
+      _ => 0,
+    };
+    final completedAt = DateTime.now().toUtc();
+    await db.transaction(() async {
+      await db.customStatement(
+        '''INSERT INTO recitation_sessions
+           (session_id, surah_number, start_ayah, end_ayah, transcript, rating, started_at, completed_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+        [
+          sessionId,
+          surah,
+          startAyah,
+          endAyah,
+          transcript,
+          rating,
+          startedAt.toUtc().toIso8601String(),
+          completedAt.toIso8601String(),
+        ],
+      );
+
+      for (final mistake in confirmedMistakes) {
+        final ayah = mistake['ayah_number'] as int? ?? startAyah;
+        if (ayah < startAyah || ayah > endAyah) continue;
+        final kind = mistake['mistake_kind'] as String? ?? 'missing';
+        if (!const {'substituted', 'missing', 'extra'}.contains(kind)) continue;
+        await db.customStatement(
+          '''INSERT INTO recitation_mistakes
+             (mistake_id, session_id, surah_number, ayah_number, expected_text, recognized_text, mistake_kind, confirmed_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
+          [
+            _id(),
+            sessionId,
+            surah,
+            ayah,
+            (mistake['expected_text'] as String? ?? '').trim(),
+            (mistake['recognized_text'] as String? ?? '').trim(),
+            kind,
+            completedAt.toIso8601String(),
+          ],
+        );
+      }
+
+      final selfRatedStatus = switch (rating) {
+        'forgot' => 'needs_revision',
+        'hard' => 'learning',
+        'good' || 'easy' => 'stable',
+        _ => 'learning',
+      };
+      for (var ayah = startAyah; ayah <= endAyah; ayah++) {
+        await _writeMemorizationStatus(surah, ayah, selfRatedStatus);
+        final existing = await db
+            .customSelect(
+              'SELECT interval_days, repetitions, ease_factor FROM review_schedule WHERE surah_number = ? AND ayah_number = ?',
+              variables: [Variable.withInt(surah), Variable.withInt(ayah)],
+            )
+            .getSingleOrNull();
+        var interval = existing?.read<int>('interval_days') ?? 0;
+        var repetitions = existing?.read<int>('repetitions') ?? 0;
+        var ease = existing?.read<double>('ease_factor') ?? 2.5;
+        if (quality < 3) {
+          repetitions = 0;
+          interval = 1;
+        } else {
+          if (repetitions == 0) {
+            interval = 1;
+          } else if (repetitions == 1) {
+            interval = 6;
+          } else {
+            interval = (interval * ease).round().clamp(1, 3650).toInt();
+          }
+          repetitions += 1;
+        }
+        final delta = 0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02);
+        ease = (ease + delta).clamp(1.3, 3.0).toDouble();
+        final dueAt = completedAt.add(Duration(days: interval));
+        await db.customStatement(
+          '''INSERT INTO review_schedule
+             (schedule_id, surah_number, ayah_number, due_at, interval_days, repetitions, ease_factor, last_rating, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(surah_number, ayah_number) DO UPDATE SET
+               due_at = excluded.due_at,
+               interval_days = excluded.interval_days,
+               repetitions = excluded.repetitions,
+               ease_factor = excluded.ease_factor,
+               last_rating = excluded.last_rating,
+               updated_at = excluded.updated_at''',
+          [
+            _id(),
+            surah,
+            ayah,
+            dueAt.toIso8601String(),
+            interval,
+            repetitions,
+            ease,
+            rating,
+            completedAt.toIso8601String(),
+          ],
+        );
+      }
+
+      // One canonical activity event per recitation session. We deliberately do
+      // not create a memorization_sessions row for this same Tasmi session.
+      await db.customStatement(
+        "INSERT OR IGNORE INTO activity_events(event_id, event_type, reference, points, created_at) VALUES(?, 'tasmi_session_recorded', ?, 5, ?)",
+        [
+          'tasmi:$sessionId',
+          '$surah:$startAyah-$endAyah',
+          completedAt.toIso8601String(),
+        ],
+      );
+    });
+  }
+
+  Future<List<Map<String, Object?>>> listDueReviews({int limit = 200}) async {
+    final rows = await db
+        .customSelect(
+          '''SELECT r.surah_number, r.ayah_number, r.due_at, r.interval_days,
+                s.name_arabic
+         FROM review_schedule r
+         LEFT JOIN quran_surahs s USING(surah_number)
+         WHERE r.due_at <= ?
+         ORDER BY r.due_at, r.surah_number, r.ayah_number
+         LIMIT ?''',
+          variables: [Variable.withString(_now), Variable.withInt(limit)],
+        )
+        .get();
+    return rows
+        .map(
+          (row) => <String, Object?>{
+            'surah': row.read<int>('surah_number'),
+            'ayah': row.read<int>('ayah_number'),
+            'due_at': row.read<String>('due_at'),
+            'interval_days': row.read<int>('interval_days'),
+            'surah_name': row.readNullable<String>('name_arabic') ?? 'سورة',
+          },
+        )
+        .toList();
+  }
+
+  Future<List<Map<String, Object?>>> listConfirmedRecitationMistakes({
+    int limit = 100,
+  }) async {
+    final rows = await db
+        .customSelect(
+          '''SELECT m.surah_number, m.ayah_number, m.expected_text,
+                m.recognized_text, m.mistake_kind, m.confirmed_at,
+                s.name_arabic
+         FROM recitation_mistakes m
+         LEFT JOIN quran_surahs s USING(surah_number)
+         ORDER BY m.confirmed_at DESC
+         LIMIT ?''',
+          variables: [Variable.withInt(limit)],
+        )
+        .get();
+    return rows
+        .map(
+          (row) => <String, Object?>{
+            'surah': row.read<int>('surah_number'),
+            'ayah': row.read<int>('ayah_number'),
+            'expected': row.read<String>('expected_text'),
+            'recognized': row.read<String>('recognized_text'),
+            'kind': row.read<String>('mistake_kind'),
+            'confirmed_at': row.read<String>('confirmed_at'),
+            'surah_name': row.readNullable<String>('name_arabic') ?? 'سورة',
+          },
+        )
+        .toList();
+  }
+
+  Future<List<Map<String, Object?>>> memorizationMap() async {
+    final rows = await db.customSelect(
+      '''SELECT s.surah_number, s.name_arabic, s.ayah_count,
+                SUM(CASE WHEN p.status = 'stable' THEN 1 ELSE 0 END) AS stable_count,
+                SUM(CASE WHEN p.status = 'learning' THEN 1 ELSE 0 END) AS learning_count,
+                SUM(CASE WHEN p.status = 'needs_revision' THEN 1 ELSE 0 END) AS revision_count,
+                COUNT(CASE WHEN p.status != 'not_started' THEN p.ayah_number END) AS recorded_count
+         FROM quran_surahs s
+         LEFT JOIN memorization_progress p USING(surah_number)
+         GROUP BY s.surah_number, s.name_arabic, s.ayah_count
+         ORDER BY s.surah_number''',
+    ).get();
+    return rows
+        .map(
+          (row) => <String, Object?>{
+            'surah': row.read<int>('surah_number'),
+            'name': row.read<String>('name_arabic'),
+            'ayah_count': row.read<int>('ayah_count'),
+            'stable': row.read<int>('stable_count'),
+            'learning': row.read<int>('learning_count'),
+            'needs_revision': row.read<int>('revision_count'),
+            'recorded': row.read<int>('recorded_count'),
+          },
+        )
+        .toList();
+  }
+
+  Future<Map<int, String>> memorizationAyahStatuses(int surah) async {
+    final rows = await db
+        .customSelect(
+          'SELECT ayah_number, status FROM memorization_progress WHERE surah_number = ? ORDER BY ayah_number',
+          variables: [Variable.withInt(surah)],
+        )
+        .get();
+    return {
+      for (final row in rows)
+        row.read<int>('ayah_number'): row.read<String>('status'),
+    };
+  }
+
+  Future<Map<String, int>> dailyAthaarSummary() async {
+    final localNow = DateTime.now().toLocal();
+    final localStart = DateTime(localNow.year, localNow.month, localNow.day);
+    final startUtc = localStart.toUtc().toIso8601String();
+    final endUtc = localStart
+        .add(const Duration(days: 1))
+        .toUtc()
+        .toIso8601String();
+    final reading = await db
+        .customSelect(
+          "SELECT COUNT(*) AS c FROM activity_events WHERE event_type = 'reading_completed' AND created_at >= ? AND created_at < ?",
+          variables: [
+            Variable.withString(startUtc),
+            Variable.withString(endUtc),
+          ],
+        )
+        .getSingle();
+    final adhkar = await db
+        .customSelect(
+          'SELECT COALESCE(SUM(count), 0) AS c FROM adhkar_progress WHERE local_date = ?',
+          variables: [Variable.withString(_today)],
+        )
+        .getSingle();
+    final due = await db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM review_schedule WHERE due_at <= ?',
+          variables: [Variable.withString(_now)],
+        )
+        .getSingle();
+    final recitations = await db
+        .customSelect(
+          'SELECT COUNT(*) AS c FROM recitation_sessions WHERE completed_at >= ? AND completed_at < ?',
+          variables: [
+            Variable.withString(startUtc),
+            Variable.withString(endUtc),
+          ],
+        )
+        .getSingle();
+    return {
+      'reading': reading.read<int>('c'),
+      'adhkar': adhkar.read<int>('c'),
+      'due_reviews': due.read<int>('c'),
+      'recitations': recitations.read<int>('c'),
+    };
+  }
+
   Future<void> recordTasmiSession({
     required int surah,
     required int startAyah,
