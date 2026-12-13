@@ -1,3 +1,4 @@
+import 'package:athaar/core/database/app_database.dart';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/features/quran/presentation/downloaded_text_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';

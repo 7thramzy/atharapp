@@ -57,19 +57,13 @@ class _DownloadedTextReaderScreenState
       if (surahs.isEmpty) {
         throw StateError('لم يتم استيراد نص Tanzil المحلي بعد.');
       }
-      final requestedSurah = widget.initialSurahNumber ??
-          (saved?.readingMode == 'downloaded_text'
-              ? saved?.surahNumber
-              : null) ??
-          1;
+      final requestedSurah =
+          widget.initialSurahNumber ?? saved?.surahNumber ?? 1;
       final validSurah = surahs.any((row) => row['number'] == requestedSurah)
           ? requestedSurah
           : 1;
-      final requestedAyah = widget.initialAyahNumber ??
-          (saved?.readingMode == 'downloaded_text'
-              ? saved?.ayahNumber
-              : null) ??
-          1;
+      final requestedAyah =
+          widget.initialAyahNumber ?? saved?.ayahNumber ?? 1;
       final ayahs = await store.getSurahAyahs(validSurah);
       final fontValue = await store.db.readMetadata('quran_text_font_size');
       final nightValue = await store.db.readMetadata('quran_text_night_mode');
