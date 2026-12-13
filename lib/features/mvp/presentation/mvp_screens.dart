@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
 import 'package:athaar/features/sharing/athaar_share_card_service.dart';
+import 'package:athaar/features/quran/presentation/surah_basmala_header.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -330,9 +331,32 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                   ..._results.map(
                     (v) => Card(
                       child: ListTile(
-                        title: Text(
-                          v['text'] as String,
-                          textDirection: TextDirection.rtl,
+                        title: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if ((v['ayah_number'] as int) == 1 &&
+                                SurahBasmalaHeader.shouldDisplay(
+                                  v['surah_number'] as int,
+                                ))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  SurahBasmalaHeader.text,
+                                  textDirection: TextDirection.rtl,
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            Text(
+                              SurahBasmalaHeader.displayAyahText(
+                                surahNumber: v['surah_number'] as int,
+                                ayahNumber: v['ayah_number'] as int,
+                                text: v['text'] as String,
+                              ),
+                              textDirection: TextDirection.rtl,
+                            ),
+                          ],
                         ),
                         subtitle: Text(
                           '${v['surah_name']} — ${v['ayah_number']}',
