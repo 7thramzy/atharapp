@@ -31,9 +31,7 @@ void main() {
 
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [
-          appDatabaseProvider.overrideWith((ref) => db),
-        ],
+        overrides: [appDatabaseProvider.overrideWith((ref) => db)],
         child: const MaterialApp(home: QuranReaderEntryScreen()),
       ),
     );
