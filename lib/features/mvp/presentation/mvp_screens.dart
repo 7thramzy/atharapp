@@ -201,6 +201,19 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                   selected: const {'text'},
                   showSelectedIcon: false,
                   onSelectionChanged: (selection) async {
+                    if (selection.contains('text')) {
+                      final saved = await store.getReadingPosition();
+                      await store.saveReadingPosition(
+                        saved?.surahNumber ?? 1,
+                        saved?.ayahNumber ?? 1,
+                        readingMode: 'downloaded_text',
+                      );
+                      if (!context.mounted) return;
+                      await context.push<void>(
+                        '/quran/text?surah=${saved?.surahNumber ?? 1}&ayah=${saved?.ayahNumber ?? 1}',
+                      );
+                      return;
+                    }
                     if (!selection.contains('mushaf')) return;
                     await store.db.saveMetadata(
                       key: 'quran_display_mode',
@@ -209,6 +222,16 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                     if (!context.mounted) return;
                     await context.push<void>('/quran/mushaf');
                   },
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => context.push<void>('/quran/text'),
+                  icon: const Icon(Icons.menu_book_rounded),
+                  label: Text(_t(
+                    context,
+                    'ابدأ القراءة النصية دون اتصال',
+                    'Open offline text reader',
+                  )),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -322,7 +345,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                         ),
                         leading: CircleAvatar(child: Text('${s['number']}')),
                         onTap: () => context.push<void>(
-                          '/quran/mushaf?surah=${s['number']}&ayah=1',
+                          '/quran/text?surah=${s['number']}&ayah=1',
                         ),
                       ),
                     ),
@@ -362,7 +385,7 @@ class _QuranScreenState extends ConsumerState<QuranScreen> {
                           '${v['surah_name']} — ${v['ayah_number']}',
                         ),
                         onTap: () => context.push<void>(
-                          '/quran/mushaf?surah=${v['surah_number']}&ayah=${v['ayah_number']}',
+                          '/quran/text?surah=${v['surah_number']}&ayah=${v['ayah_number']}',
                         ),
                         trailing: Wrap(
                           spacing: 0,

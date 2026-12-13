@@ -1,27 +1,31 @@
-# Athaar Quran reading modes
+# Quran reading modes in Athaar
 
-## Product rule
+## Supported v1 modes
 
-**Hafs 'an Asim is the default and reference reading mode inside Athaar.** The 604-page QCF Mushaf renderer is the primary Quran-reading experience. Its UI uses the label "المصحف المعتمد داخل أثَر — حفص عن عاصم".
+Athaar provides two presentation modes over the same licensed, locally stored Tanzil Uthmani v1.1 content:
 
-The imported Tanzil Uthmani v1.1 dataset powers a second, lightweight local text view. It is an auxiliary text-reading mode for search, quick access, and devices where a text list is more convenient. It must not be labelled as a separate riwayah, and the app must not claim that the Tanzil text data file is the same resource as the QCF 604-page Mushaf assets.
+- **Reference mode — Hafs:** the Amiri Quran reflowable page-group reader. Its 604 Tanzil page numbers are logical navigation groups, not a claim of printed Mushaf line-layout fidelity.
+- **Downloaded text mode:** a standalone, interactive surah/ayah reader backed directly by the imported Drift Quran tables. It works without a network connection after the licensed dataset is present.
 
-## Shared location
+Both modes represent the same Hafs reading; downloaded text is not a separate riwayah or translation.
 
-Both reading screens exchange one stable coordinate: (surah number, ayah number).
+## Mode restoration and navigation
 
-- Downloaded text -> Hafs: pass `surah` and `ayah` in the Mushaf route query.
-- Hafs -> downloaded text: pass the selected ayah; when no ayah is selected, use the first ayah on the currently visible QCF page.
-- Both modes save the same reading position in Drift while setting `readingMode` to `downloaded_text` or `hafs_mushaf`.
-- Returning to a screen restores the last saved surah and ayah. The Hafs adapter maps the coordinate to the standard 604-page layout.
-- Selecting an ayah or word in the Hafs Mushaf updates the shared position immediately. Selecting an ayah card in the text view does the same.
+- The single Drift `reading_positions` row stores the current surah, ayah, and `readingMode` (`hafs_mushaf` or `downloaded_text`).
+- Opening `/quran` restores the saved mode and coordinate.
+- Hafs -> downloaded text preserves the selected ayah, or the first ayah in the current logical page group when no ayah is selected.
+- Downloaded text -> Hafs preserves the selected ayah and maps it through the existing Tanzil adapter.
+- Surah selection and ayah selection in downloaded text update the local reading position immediately.
+- Text font size and the reader's independent night-mode preference are stored in Drift app metadata.
 
-## Integrity boundaries
+## Offline and content-integrity boundaries
 
-The text view displays Tanzil Uthmani v1.1 as acquired and validated by the dataset import pipeline. It does not edit the canonical text. The Hafs reader remains the reference page-layout renderer; no text-source substitution or silent merging of fonts/page coordinates is performed.
+The downloaded-text reader queries `quran_surahs` and `quran_ayahs` in the local Drift database. It does not fetch Quran text from a network service. The bundled/imported Tanzil Uthmani v1.1 payload remains the canonical text source.
 
-## UI wording
+No reader interaction rewrites source text, tashkeel, ayah numbering, surah/ayah identifiers, juz metadata, or page metadata. The basmala display helper is presentation-only and does not mutate canonical rows.
 
-- Reference mode: "المصحف المعتمد — حفص عن عاصم".
-- Auxiliary mode: "النص المحلي — Tanzil Uthmani 1.1 · وضع مساعد".
-- Switching modes must preserve the current ayah coordinate.
+## Licensing and typography
+
+- Quran text: Tanzil Uthmani v1.1, subject to the source's attribution and redistribution terms recorded in the imported manifest.
+- Quran font: Amiri Quran Regular 1.003, SIL Open Font License 1.1.
+- QCF assets and King Fahd-specific source materials are outside the v1 implementation.

@@ -7,6 +7,7 @@ import 'package:athaar/features/mvp/presentation/mvp_screens.dart';
 import 'package:athaar/features/notifications/presentation/notifications_screen.dart';
 import 'package:athaar/features/notifications/presentation/admin_notifications_screen.dart';
 import 'package:athaar/features/quran/presentation/hafs_mushaf_screen.dart';
+import 'package:athaar/features/quran/presentation/downloaded_text_reader_screen.dart';
 import 'package:athaar/features/quran/presentation/quran_reader_entry_screen.dart';
 import 'package:athaar/features/downloads/presentation/downloads_screen.dart';
 import 'package:athaar/features/quran/presentation/bookmarks_screen.dart';
@@ -46,6 +47,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: 'mushaf',
                 name: 'quran-mushaf-hafs',
                 builder: (context, state) => HafsMushafScreen(
+                  initialSurahNumber: int.tryParse(
+                    state.uri.queryParameters['surah'] ?? '',
+                  ),
+                  initialAyahNumber: int.tryParse(
+                    state.uri.queryParameters['ayah'] ?? '',
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: 'text',
+                name: 'quran-downloaded-text',
+                builder: (context, state) => DownloadedTextReaderScreen(
                   initialSurahNumber: int.tryParse(
                     state.uri.queryParameters['surah'] ?? '',
                   ),
