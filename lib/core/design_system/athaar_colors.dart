@@ -2,15 +2,15 @@ import 'package:material_ui/material_ui.dart';
 
 /// Central color tokens for Athaar's calm, editorial Quranic identity.
 abstract final class AthaarColors {
-  static const forest = Color(0xFF174C3C);
-  static const forestDeep = Color(0xFF10392E);
+  static const forest = Color(0xFF0E4D38);
+  static const forestDeep = Color(0xFF133E2E);
   static const sage = Color(0xFF78947C);
-  static const mutedGold = Color(0xFFC2A36B);
+  static const mutedGold = Color(0xFFC5A46D);
   static const sand = Color(0xFFE8DFC9);
 
-  static const lightBackground = Color(0xFFF7F6F0);
+  static const lightBackground = Color(0xFFFAF8F2);
   static const lightSurface = Color(0xFFFFFEFA);
-  static const lightSurfaceAlt = Color(0xFFF0F1E9);
+  static const lightSurfaceAlt = Color(0xFFF7F4EB);
   static const lightText = Color(0xFF202D27);
   static const lightTextMuted = Color(0xFF69766D);
 
