@@ -50,10 +50,13 @@ void main() {
         revealAll: true,
       );
       expect(words.map((word) => word.display).join(' '), source);
-      expect(TasmiSessionMachine.presentWords(
-        source,
-        revealedWordCount: 1,
-      )[1].display, isEmpty);
+      expect(
+        TasmiSessionMachine.presentWords(
+          source,
+          revealedWordCount: 1,
+        )[1].display,
+        isEmpty,
+      );
     });
   });
 }

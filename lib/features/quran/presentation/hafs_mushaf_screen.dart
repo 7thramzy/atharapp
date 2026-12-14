@@ -483,9 +483,14 @@ class _TanzilTextPage extends StatelessWidget {
     int ayahNumber,
     int wordIndex,
     String rawWord,
-  ) onWordTap;
+  )
+  onWordTap;
 
-  static String _arabicIndicNumber(int value) => value.toString().split('').map((digit) => '٠١٢٣٤٥٦٧٨٩'[int.parse(digit)]).join();
+  static String _arabicIndicNumber(int value) => value
+      .toString()
+      .split('')
+      .map((digit) => '٠١٢٣٤٥٦٧٨٩'[int.parse(digit)])
+      .join();
 
   static final LinkedHashMap<int, List<_CachedAyahLayout>> _pageLayoutCache =
       LinkedHashMap<int, List<_CachedAyahLayout>>();
@@ -588,7 +593,8 @@ class _TanzilTextPage extends StatelessWidget {
             baseline: TextBaseline.alphabetic,
             child: Semantics(
               button: true,
-              label: 'سورة ${ayah.surahNumber}، آية ${ayah.ayahNumber}، ${words[wordIndex]}',
+              label:
+                  'سورة ${ayah.surahNumber}، آية ${ayah.ayahNumber}، ${words[wordIndex]}',
               child: InkWell(
                 borderRadius: BorderRadius.circular(8),
                 onTap: () => onWordTap(
@@ -599,7 +605,10 @@ class _TanzilTextPage extends StatelessWidget {
                 ),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: isWordSelected
                         ? colorScheme.tertiaryContainer
@@ -639,7 +648,10 @@ class _TanzilTextPage extends StatelessWidget {
                 margin: const EdgeInsetsDirectional.only(start: 5, end: 3),
                 padding: const EdgeInsets.symmetric(horizontal: 7),
                 decoration: BoxDecoration(
-                  border: Border.all(color: const Color(0xFFC5A46D), width: 1.2),
+                  border: Border.all(
+                    color: const Color(0xFFC5A46D),
+                    width: 1.2,
+                  ),
                   shape: BoxShape.circle,
                 ),
                 child: Text(

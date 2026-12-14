@@ -2,15 +2,21 @@
 ///
 /// This file intentionally has no Flutter, microphone, database, or Sherpa
 /// dependencies so the session rules can be tested independently.
-enum TasmiSessionPhase { idle, preparing, ready, recording, paused, reviewing, completed, failed }
+enum TasmiSessionPhase {
+  idle,
+  preparing,
+  ready,
+  recording,
+  paused,
+  reviewing,
+  completed,
+  failed,
+}
 
 enum TasmiWordVisibility { visible, masked, hinted }
 
 class TasmiWordPresentation {
-  const TasmiWordPresentation({
-    required this.source,
-    required this.visibility,
-  });
+  const TasmiWordPresentation({required this.source, required this.visibility});
 
   final String source;
   final TasmiWordVisibility visibility;
@@ -18,7 +24,8 @@ class TasmiWordPresentation {
   String get display => switch (visibility) {
     TasmiWordVisibility.visible => source,
     TasmiWordVisibility.masked => '',
-    TasmiWordVisibility.hinted => source.isEmpty ? '' : String.fromCharCode(source.runes.first),
+    TasmiWordVisibility.hinted =>
+      source.isEmpty ? '' : String.fromCharCode(source.runes.first),
   };
 }
 

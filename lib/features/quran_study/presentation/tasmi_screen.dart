@@ -35,7 +35,8 @@ class TasmiScreen extends ConsumerStatefulWidget {
   ConsumerState<TasmiScreen> createState() => _TasmiScreenState();
 }
 
-class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingObserver {
+class _TasmiScreenState extends ConsumerState<TasmiScreen>
+    with WidgetsBindingObserver {
   final TasmiEngine _engine = TasmiEngine();
   final TasmiSessionMachine _sessionMachine = TasmiSessionMachine();
   final TextEditingController _quizAnswerController = TextEditingController();
@@ -346,9 +347,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
       );
       if (words != null) {
         final revealed = words
-            .takeWhile((word) =>
-                word.status == TasmiLiveWordStatus.confirmed ||
-                word.status == TasmiLiveWordStatus.current)
+            .takeWhile(
+              (word) =>
+                  word.status == TasmiLiveWordStatus.confirmed ||
+                  word.status == TasmiLiveWordStatus.current,
+            )
             .length;
         setState(() {
           _liveWords = words;
@@ -411,9 +414,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
             setState(() {
               _liveWords = words;
               _revealedWordCount = words
-                  .takeWhile((word) =>
-                      word.status == TasmiLiveWordStatus.confirmed ||
-                      word.status == TasmiLiveWordStatus.current)
+                  .takeWhile(
+                    (word) =>
+                        word.status == TasmiLiveWordStatus.confirmed ||
+                        word.status == TasmiLiveWordStatus.current,
+                  )
                   .length;
               _transcript = transcript;
               _comparison = TasmiMatcher.compare(
@@ -719,7 +724,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
       return Card(
         child: Padding(
           padding: const EdgeInsets.all(12),
-          child: Text(_tasmiText(context, 'هذه الآية قصيرة جداً لهذا النوع من الأسئلة.', 'This verse is too short for this question type.')),
+          child: Text(
+            _tasmiText(
+              context,
+              'هذه الآية قصيرة جداً لهذا النوع من الأسئلة.',
+              'This verse is too short for this question type.',
+            ),
+          ),
         ),
       );
     }
@@ -742,9 +753,12 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
             const SizedBox(height: 10),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.07),
+                color: Theme.of(context).colorScheme.primary
+                    .withValues(alpha: 0.07),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -752,10 +766,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                   '${question.prompt} ...',
                   textDirection: TextDirection.rtl,
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontFamily: 'AmiriQuran',
-                    height: 1.9,
-                  ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontFamily: 'AmiriQuran', height: 1.9),
                 ),
               ),
             ),
@@ -766,7 +778,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
               minLines: 2,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: _tasmiText(context, 'اكتب إكمال الآية هنا', 'Type the rest of the verse'),
+                hintText: _tasmiText(
+                  context,
+                  'اكتب إكمال الآية هنا',
+                  'Type the rest of the verse',
+                ),
                 border: const OutlineInputBorder(),
               ),
               onChanged: (_) => setState(() => _quizCorrect = null),
@@ -774,19 +790,33 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () => setState(() {
-                _quizCorrect = question.checkCompletion(_quizAnswerController.text);
+                _quizCorrect = question.checkCompletion(
+                  _quizAnswerController.text,
+                );
               }),
               icon: const Icon(Icons.check_circle_outline),
-              label: Text(_tasmiText(context, 'تحقق من الإجابة', 'Check answer')),
+              label: Text(
+                _tasmiText(context, 'تحقق من الإجابة', 'Check answer'),
+              ),
             ),
             if (_quizCorrect != null)
               Text(
                 _quizCorrect!
-                    ? _tasmiText(context, 'إجابة صحيحة، أحسنت.', 'Correct answer.')
-                    : _tasmiText(context, 'ليست مطابقة بعد. راجع النص وحاول مرة أخرى.', 'Not an exact match yet. Review and try again.'),
+                    ? _tasmiText(
+                        context,
+                        'إجابة صحيحة، أحسنت.',
+                        'Correct answer.',
+                      )
+                    : _tasmiText(
+                        context,
+                        'ليست مطابقة بعد. راجع النص وحاول مرة أخرى.',
+                        'Not an exact match yet. Review and try again.',
+                      ),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: _quizCorrect! ? Colors.green.shade700 : Theme.of(context).colorScheme.error,
+                  color: _quizCorrect!
+                      ? Colors.green.shade700
+                      : Theme.of(context).colorScheme.error,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -811,7 +841,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                       unawaited(_startLiveRecording());
                     },
               icon: const Icon(Icons.mic_none_rounded),
-              label: Text(_tasmiText(context, 'ابدأ الإجابة بالصوت', 'Answer by voice')),
+              label: Text(
+                _tasmiText(context, 'ابدأ الإجابة بالصوت', 'Answer by voice'),
+              ),
             ),
             TextButton(
               onPressed: () {
@@ -857,20 +889,22 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              children: _waveformLevels.map((level) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 100),
-                    width: 4,
-                    height: 9 + level * 36,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFC5A46D),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                );
-              }).toList(growable: false),
+              children: _waveformLevels
+                  .map((level) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 100),
+                        width: 4,
+                        height: 9 + level * 36,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFC5A46D),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    );
+                  })
+                  .toList(growable: false),
             ),
             const SizedBox(height: 12),
             Row(
@@ -908,7 +942,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
     );
     if (words.isEmpty) {
       return Text(
-        _tasmiText(context, 'حدّد نطاق الآيات أولاً.', 'Choose an ayah range first.'),
+        _tasmiText(
+          context,
+          'حدّد نطاق الآيات أولاً.',
+          'Choose an ayah range first.',
+        ),
         textAlign: TextAlign.center,
       );
     }
@@ -930,40 +968,55 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
             alignment: WrapAlignment.center,
             spacing: 6,
             runSpacing: 8,
-            children: words.map((word) {
-              final revealed = word.visibility == TasmiWordVisibility.visible;
-              final hinted = word.visibility == TasmiWordVisibility.hinted;
-              final width = (word.source.runes.length * 9.0).clamp(34.0, 82.0).toDouble();
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                constraints: BoxConstraints(
-                  minWidth: revealed ? 42 : width,
-                  minHeight: 42,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
-                decoration: BoxDecoration(
-                  color: revealed
-                      ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.10)
-                      : Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: hinted
-                        ? Theme.of(context).colorScheme.secondary
-                        : Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  revealed ? word.display : hinted ? word.display : '',
-                  textDirection: TextDirection.rtl,
-                  style: TextStyle(
-                    fontFamily: 'AmiriQuran',
-                    fontSize: 20,
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-              );
-            }).toList(growable: false),
+            children: words
+                .map((word) {
+                  final revealed =
+                      word.visibility == TasmiWordVisibility.visible;
+                  final hinted = word.visibility == TasmiWordVisibility.hinted;
+                  final width = (word.source.runes.length * 9.0)
+                      .clamp(34.0, 82.0)
+                      .toDouble();
+                  return AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    constraints: BoxConstraints(
+                      minWidth: revealed ? 42 : width,
+                      minHeight: 42,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: revealed
+                          ? Theme.of(context).colorScheme.primary
+                                .withValues(alpha: 0.10)
+                          : Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: hinted
+                            ? Theme.of(context).colorScheme.secondary
+                            : Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      revealed
+                          ? word.display
+                          : hinted
+                          ? word.display
+                          : '',
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: 'AmiriQuran',
+                        fontSize: 20,
+                        color: Theme.of(context).colorScheme.onSurface,
+                      ),
+                    ),
+                  );
+                })
+                .toList(growable: false),
           ),
         ),
       ],
@@ -1095,10 +1148,26 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
 
   Future<void> _showComparisonWordDetails(TasmiWordComparison word) async {
     final kind = switch (word.kind) {
-      TasmiWordMatchKind.matched => _tasmiText(context, 'مطابقة نصية', 'Text match'),
-      TasmiWordMatchKind.substituted => _tasmiText(context, 'كلمة بدل كلمة', 'Word substitution'),
-      TasmiWordMatchKind.missing => _tasmiText(context, 'كلمة لم تظهر في التعرف', 'Word not recognized'),
-      TasmiWordMatchKind.extra => _tasmiText(context, 'كلمة زائدة في التعرف', 'Extra recognized word'),
+      TasmiWordMatchKind.matched => _tasmiText(
+        context,
+        'مطابقة نصية',
+        'Text match',
+      ),
+      TasmiWordMatchKind.substituted => _tasmiText(
+        context,
+        'كلمة بدل كلمة',
+        'Word substitution',
+      ),
+      TasmiWordMatchKind.missing => _tasmiText(
+        context,
+        'كلمة لم تظهر في التعرف',
+        'Word not recognized',
+      ),
+      TasmiWordMatchKind.extra => _tasmiText(
+        context,
+        'كلمة زائدة في التعرف',
+        'Extra recognized word',
+      ),
     };
     await showModalBottomSheet<void>(
       context: context,
@@ -1114,14 +1183,25 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
             if (word.expected.isNotEmpty)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(_tasmiText(sheetContext, 'النص المتوقع', 'Expected text')),
+                title: Text(
+                  _tasmiText(sheetContext, 'النص المتوقع', 'Expected text'),
+                ),
                 subtitle: Text(word.expected, textDirection: TextDirection.rtl),
               ),
             if (word.recognized != null)
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(_tasmiText(sheetContext, 'النص المتعرف عليه', 'Recognized text')),
-                subtitle: Text(word.recognized!, textDirection: TextDirection.rtl),
+                title: Text(
+                  _tasmiText(
+                    sheetContext,
+                    'النص المتعرف عليه',
+                    'Recognized text',
+                  ),
+                ),
+                subtitle: Text(
+                  word.recognized!,
+                  textDirection: TextDirection.rtl,
+                ),
               ),
             Text(
               _tasmiText(
@@ -1148,9 +1228,20 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
         ),
         child: Column(
           children: [
-            Text(value, style: TextStyle(color: color, fontWeight: FontWeight.w800, fontSize: 19)),
+            Text(
+              value,
+              style: TextStyle(
+                color: color,
+                fontWeight: FontWeight.w800,
+                fontSize: 19,
+              ),
+            ),
             const SizedBox(height: 3),
-            Text(label, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       ),
@@ -1196,19 +1287,34 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.auto_stories_outlined, color: Color(0xFFC5A46D), size: 32),
+                  const Icon(
+                    Icons.auto_stories_outlined,
+                    color: Color(0xFFC5A46D),
+                    size: 32,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _tasmiText(context, 'آيات تحتاج إلى مراجعة: $ayahsToReview', 'Ayahs to review: $ayahsToReview'),
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+                          _tasmiText(
+                            context,
+                            'آيات تحتاج إلى مراجعة: $ayahsToReview',
+                            'Ayahs to review: $ayahsToReview',
+                          ),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          _tasmiText(context, 'مدة الجلسة: $duration', 'Session duration: $duration'),
+                          _tasmiText(
+                            context,
+                            'مدة الجلسة: $duration',
+                            'Session duration: $duration',
+                          ),
                           style: const TextStyle(color: Color(0xFFD6E3D9)),
                         ),
                       ],
@@ -1230,13 +1336,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                         child: CircularProgressIndicator(
                           value: result.similarity,
                           strokeWidth: 8,
-                          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
                           color: const Color(0xFFC5A46D),
                         ),
                       ),
                       Text(
                         uncertain ? '—' : '$percent%',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                        style: Theme.of(context).textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
                       ),
                     ],
                   ),
@@ -1248,8 +1357,16 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                     children: [
                       Text(
                         uncertain
-                            ? _tasmiText(context, 'نتيجة غير كافية للتقدير', 'Insufficient data for a reliable estimate')
-                            : _tasmiText(context, 'نسبة المطابقة النصية', 'Text match percentage'),
+                            ? _tasmiText(
+                                context,
+                                'نتيجة غير كافية للتقدير',
+                                'Insufficient data for a reliable estimate',
+                              )
+                            : _tasmiText(
+                                context,
+                                'نسبة المطابقة النصية',
+                                'Text match percentage',
+                              ),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 4),
@@ -1269,16 +1386,32 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
             const SizedBox(height: 14),
             Row(
               children: [
-                _metricTile(_tasmiText(context, 'مطابق', 'Matched'), '$matched', Colors.green.shade700),
+                _metricTile(
+                  _tasmiText(context, 'مطابق', 'Matched'),
+                  '$matched',
+                  Colors.green.shade700,
+                ),
                 const SizedBox(width: 6),
-                _metricTile(_tasmiText(context, 'استبدال', 'Substitutions'), '${result.substitutions}', Colors.orange.shade800),
+                _metricTile(
+                  _tasmiText(context, 'استبدال', 'Substitutions'),
+                  '${result.substitutions}',
+                  Colors.orange.shade800,
+                ),
                 const SizedBox(width: 6),
-                _metricTile(_tasmiText(context, 'نقص / زيادة', 'Missing / extra'), '${result.omissions + result.additions}', Colors.blueGrey),
+                _metricTile(
+                  _tasmiText(context, 'نقص / زيادة', 'Missing / extra'),
+                  '${result.omissions + result.additions}',
+                  Colors.blueGrey,
+                ),
               ],
             ),
             const SizedBox(height: 12),
             Text(
-              _tasmiText(context, 'اضغط على أي كلمة لعرض تفاصيل المطابقة.', 'Tap any word to inspect its alignment details.'),
+              _tasmiText(
+                context,
+                'اضغط على أي كلمة لعرض تفاصيل المطابقة.',
+                'Tap any word to inspect its alignment details.',
+              ),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 6),
@@ -1289,7 +1422,8 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
               children: result.words.map((word) {
                 final label = switch (word.kind) {
                   TasmiWordMatchKind.matched => word.expected,
-                  TasmiWordMatchKind.substituted => '${word.expected} ← ${word.recognized}',
+                  TasmiWordMatchKind.substituted =>
+                    '${word.expected} ← ${word.recognized}',
                   TasmiWordMatchKind.missing => '${word.expected} · سقطت',
                   TasmiWordMatchKind.extra => '${word.recognized} · زائدة',
                 };
@@ -1299,7 +1433,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                   child: Chip(
                     label: Text(label),
                     backgroundColor: _color(word.kind).withValues(alpha: 0.10),
-                    side: BorderSide(color: _color(word.kind).withValues(alpha: 0.45)),
+                    side: BorderSide(
+                      color: _color(word.kind).withValues(alpha: 0.45),
+                    ),
                   ),
                 );
               }).toList(),
@@ -1452,7 +1588,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                                   setState(() => _hintNextWord = true);
                                 },
                           icon: const Icon(Icons.lightbulb_outline, size: 18),
-                          label: Text(_tasmiText(context, 'أول حرف / تلميح', 'First letter / hint')),
+                          label: Text(
+                            _tasmiText(
+                              context,
+                              'أول حرف / تلميح',
+                              'First letter / hint',
+                            ),
+                          ),
                         ),
                         OutlinedButton.icon(
                           onPressed: _showTargetText || _expectedText.isEmpty
@@ -1460,14 +1602,27 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen> with WidgetsBindingOb
                               : () {
                                   unawaited(HapticFeedback.selectionClick());
                                   setState(() {
-                                  _revealedWordCount = (_revealedWordCount + 1)
-                                      .clamp(0, _expectedText.trim().split(RegExp(r'\s+')).length)
-                                      .toInt();
-                                  _hintNextWord = false;
+                                    _revealedWordCount =
+                                        (_revealedWordCount + 1)
+                                            .clamp(
+                                              0,
+                                              _expectedText
+                                                  .trim()
+                                                  .split(RegExp(r'\s+'))
+                                                  .length,
+                                            )
+                                            .toInt();
+                                    _hintNextWord = false;
                                   });
                                 },
                           icon: const Icon(Icons.touch_app_outlined, size: 18),
-                          label: Text(_tasmiText(context, 'الكلمة التالية', 'Reveal next word')),
+                          label: Text(
+                            _tasmiText(
+                              context,
+                              'الكلمة التالية',
+                              'Reveal next word',
+                            ),
+                          ),
                         ),
                       ],
                     ),

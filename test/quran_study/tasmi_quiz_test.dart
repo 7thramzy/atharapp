@@ -11,19 +11,19 @@ void main() {
     expect(question.expectedCompletion, 'نفس ما عملت من خير');
   });
 
-  test('checks the completion using the existing Arabic text normalization', () {
-    final question = TasmiQuizQuestion.fromVerse(
-      'يَوْمَ تَجِدُ كُلُّ نَفْسٍ مَّا عَمِلَتْ مِنْ خَيْرٍ',
-      promptWordCount: 3,
-    );
-    expect(question.checkCompletion('نفس ما عملت من خير'), isTrue);
-    expect(question.checkCompletion('نفس ما عملت من شر'), isFalse);
-  });
+  test(
+    'checks the completion using the existing Arabic text normalization',
+    () {
+      final question = TasmiQuizQuestion.fromVerse(
+        'يَوْمَ تَجِدُ كُلُّ نَفْسٍ مَّا عَمِلَتْ مِنْ خَيْرٍ',
+        promptWordCount: 3,
+      );
+      expect(question.checkCompletion('نفس ما عملت من خير'), isTrue);
+      expect(question.checkCompletion('نفس ما عملت من شر'), isFalse);
+    },
+  );
 
   test('rejects a one-word verse that cannot be completed', () {
-    expect(
-      () => TasmiQuizQuestion.fromVerse('الم'),
-      throwsArgumentError,
-    );
+    expect(() => TasmiQuizQuestion.fromVerse('الم'), throwsArgumentError);
   });
 }
