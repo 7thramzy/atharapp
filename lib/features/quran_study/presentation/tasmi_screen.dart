@@ -741,6 +741,32 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
     );
   }
 
+  Future<void> _openQuiz() async {
+    if (_recording || _recognizing || _startAyah == null) return;
+    setState(() {
+      _quizMode = true;
+      _quizCorrect = null;
+      _quizAnswerController.clear();
+    });
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.only(
+            left: 16,
+            right: 16,
+            top: 8,
+            bottom: MediaQuery.viewInsetsOf(sheetContext).bottom + 20,
+          ),
+          child: SingleChildScrollView(child: _quizCard()),
+        ),
+      ),
+    );
+    if (mounted) setState(() => _quizMode = false);
+  }
+
   Widget _quizCard() {
     if (!_quizMode || _startAyah == null) return const SizedBox.shrink();
     final row = _ayahs.cast<Map<String, Object?>>().firstWhere(
@@ -1800,8 +1826,6 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                 ),
               ),
             ),
-            _quizCard(),
-            if (_quizMode) const SizedBox(height: 12),
             const SizedBox(height: 12),
             Card(
               child: Padding(
@@ -1868,14 +1892,9 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                   selected: _quizMode,
                   onSelected: _recording || _recognizing
                       ? null
-                      : (selected) => setState(() {
-                          _quizMode = selected;
-                          _quizCorrect = null;
-                          _quizAnswerController.clear();
-                          if (selected && _startAyah != null) {
-                            _endAyah = _startAyah;
-                          }
-                        }),
+                      : (selected) {
+                          if (selected) unawaited(_openQuiz());
+                        },
                 ),
                 ChoiceChip(
                   label: Text(
