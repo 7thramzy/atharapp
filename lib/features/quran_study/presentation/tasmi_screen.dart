@@ -1631,6 +1631,20 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
+                      _recognizing
+                          ? _tasmiText(context, 'يعالج الصوت الآن', 'Processing audio')
+                          : _recording
+                              ? (_waveformLevels.last < 0.075
+                                  ? _tasmiText(context, 'بانتظار الصوت', 'Waiting for audio')
+                                  : _tasmiText(context, 'يستمع الآن', 'Listening now'))
+                              : _ready
+                                  ? _tasmiText(context, 'جاهز للاستماع', 'Ready to listen')
+                                  : _tasmiText(context, 'المحرك غير جاهز', 'Engine not ready'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                    Text(
                       '${(_elapsedSeconds ~/ 60).toString().padLeft(2, '0')}:${(_elapsedSeconds % 60).toString().padLeft(2, '0')}',
                       style: Theme.of(context).textTheme.labelLarge,
                     ),
