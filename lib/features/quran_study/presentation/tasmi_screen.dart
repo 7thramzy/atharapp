@@ -533,6 +533,35 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
     }
   }
 
+  Future<void> _showSessionReport() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: FractionallySizedBox(
+          heightFactor: 0.88,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _tasmiText(sheetContext, 'تقرير جلسة التسميع', 'Recitation session report'),
+                  style: Theme.of(sheetContext).textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 12),
+                _comparisonCard(),
+                const SizedBox(height: 12),
+                _reviewCard(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _reviewCard() {
     if (!_reviewPending) return const SizedBox.shrink();
     return Card(
@@ -1841,7 +1870,14 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
               const SizedBox(height: 12),
               _liveWordsCard(),
             ],
-            if (_reviewPending) ...[const SizedBox(height: 12), _reviewCard()],
+            if (_reviewPending) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _showSessionReport,
+                icon: const Icon(Icons.assessment_outlined),
+                label: Text(_tasmiText(context, 'عرض تقرير الجلسة', 'View session report')),
+              ),
+            ],
             if (_recognizing) ...[
               const SizedBox(height: 12),
               const LinearProgressIndicator(),
