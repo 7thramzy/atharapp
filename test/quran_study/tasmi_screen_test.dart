@@ -26,6 +26,12 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    expect(find.byTooltip('بدء التسميع'), findsOneWidget);
+    expect(find.byTooltip('تلميح بالحرف الأول'), findsOneWidget);
+    expect(find.byTooltip('إظهار النص مؤقتاً'), findsOneWidget);
+    expect(find.byTooltip('تراجع عن آخر كلمة'), findsOneWidget);
+
     await tester.drag(find.byType(ListView), const Offset(0, -900));
     await tester.pumpAndSettle();
 
