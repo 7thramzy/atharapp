@@ -969,14 +969,29 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
             spacing: 6,
             runSpacing: 8,
             children: words
-                .map((word) {
+                .asMap()
+                .entries
+                .map((entry) {
+                  final index = entry.key;
+                  final word = entry.value;
                   final revealed =
                       word.visibility == TasmiWordVisibility.visible;
                   final hinted = word.visibility == TasmiWordVisibility.hinted;
                   final width = (word.source.runes.length * 9.0)
                       .clamp(34.0, 82.0)
                       .toDouble();
-                  return AnimatedContainer(
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: _recording || _recognizing || _showTargetText
+                        ? null
+                        : () {
+                            unawaited(HapticFeedback.selectionClick());
+                            setState(() {
+                              _revealedWordCount = index + 1;
+                              _hintNextWord = false;
+                            });
+                          },
+                    child: AnimatedContainer(
                     duration: const Duration(milliseconds: 160),
                     constraints: BoxConstraints(
                       minWidth: revealed ? 42 : width,
@@ -1014,6 +1029,7 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
+                    ),
                   );
                 })
                 .toList(growable: false),
@@ -1021,6 +1037,15 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
         ),
       ],
     );
+  }
+
+  void _undoLastReveal() {
+    if (_revealedWordCount <= 0 || _recording || _recognizing) return;
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      _revealedWordCount--;
+      _hintNextWord = false;
+    });
   }
 
   Future<void> _startRecording() async {
@@ -1478,6 +1503,85 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
           _tasmiText(context, 'التسميع التلقائي', 'Automatic tasmee'),
         ),
       ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 10),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+            ),
+          ),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: _tasmiText(context, 'تلميح بالحرف الأول', 'First-letter hint'),
+                onPressed: _showTargetText || _expectedText.isEmpty || _recording
+                    ? null
+                    : () {
+                        unawaited(HapticFeedback.selectionClick());
+                        setState(() => _hintNextWord = true);
+                      },
+                icon: const Icon(Icons.lightbulb_outline_rounded),
+              ),
+              IconButton(
+                tooltip: _showTargetText
+                    ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
+                    : _tasmiText(context, 'إظهار النص مؤقتاً', 'Reveal passage'),
+                onPressed: _recording || _recognizing
+                    ? null
+                    : () => setState(() => _showTargetText = !_showTargetText),
+                icon: Icon(_showTargetText ? Icons.visibility_off : Icons.visibility),
+              ),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${(_elapsedSeconds ~/ 60).toString().padLeft(2, '0')}:${(_elapsedSeconds % 60).toString().padLeft(2, '0')}',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: _waveformLevels.take(12).map((level) => Container(
+                        width: 3,
+                        height: 5 + level * 14,
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        decoration: BoxDecoration(
+                          color: _recording
+                              ? Theme.of(context).colorScheme.primary
+                              : Theme.of(context).colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      )).toList(growable: false),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton.filled(
+                tooltip: _recording
+                    ? _tasmiText(context, 'إنهاء التسميع', 'Stop recitation')
+                    : _tasmiText(context, 'بدء التسميع', 'Start recitation'),
+                onPressed: !_ready || _recognizing
+                    ? null
+                    : _recording
+                        ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
+                        : (_liveMode ? _startLiveRecording : _startRecording),
+                icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
+              ),
+              IconButton(
+                tooltip: _tasmiText(context, 'تراجع عن آخر كلمة', 'Undo last reveal'),
+                onPressed: _revealedWordCount > 0 && !_recording && !_recognizing
+                    ? _undoLastReveal
+                    : null,
+                icon: const Icon(Icons.undo_rounded),
+              ),
+            ],
+          ),
+        ),
+      ),
       body: AthaarPageBody(
         maxWidth: 760,
         child: ListView(
@@ -1733,35 +1837,6 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
             ),
             const SizedBox(height: 12),
             _recordingTelemetry(),
-            FilledButton.icon(
-              onPressed: !_ready || _recognizing
-                  ? null
-                  : _recording
-                  ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
-                  : (_liveMode ? _startLiveRecording : _startRecording),
-              icon: Icon(_recording ? Icons.stop_circle : Icons.mic),
-              label: Text(
-                _recording
-                    ? _tasmiText(
-                        context,
-                        _liveMode
-                            ? 'إنهاء التسميع الحي'
-                            : 'إنهاء التسميع ومراجعته',
-                        _liveMode ? 'Stop live tracking' : 'Stop and review',
-                      )
-                    : _recognizing
-                    ? _tasmiText(
-                        context,
-                        'جارٍ تحليل التلاوة…',
-                        'Analyzing recitation…',
-                      )
-                    : _tasmiText(
-                        context,
-                        _liveMode ? 'ابدأ التسميع الحي' : 'ابدأ التسجيل',
-                        _liveMode ? 'Start live recitation' : 'Start recording',
-                      ),
-              ),
-            ),
             if (_liveMode && _liveWords.isNotEmpty) ...[
               const SizedBox(height: 12),
               _liveWordsCard(),
