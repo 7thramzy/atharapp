@@ -1988,7 +1988,27 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                 color: Theme.of(context).colorScheme.errorContainer,
                 child: Padding(
                   padding: const EdgeInsets.all(12),
-                  child: Text(_error!),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(_error!),
+                      if (_error!.contains('ميكروفون') || _error!.contains('permission'))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: FilledButton.icon(
+                            onPressed: _recognizing
+                                ? null
+                                : (_liveMode ? _startLiveRecording : _startRecording),
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: Text(_tasmiText(
+                              context,
+                              'إعادة طلب إذن الميكروفون والمحاولة مجدداً',
+                              'Request microphone permission and retry',
+                            )),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ],
