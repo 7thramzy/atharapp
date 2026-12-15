@@ -19,43 +19,41 @@ Future<void> _pumpUi(WidgetTester tester) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets(
-    'keeps the Mushaf readable at maximum text scale in dark mode',
-    (tester) async {
-      tester.view.physicalSize = const Size(320, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+  testWidgets('keeps the Mushaf readable at maximum text scale in dark mode', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
 
-      final adapter = TanzilHafsRendererAdapter();
-      await adapter.initialize();
-      final database = AppDatabase.forTesting(NativeDatabase.memory());
-      await database.initializeDefaults();
-      addTearDown(database.close);
+    final adapter = TanzilHafsRendererAdapter();
+    await adapter.initialize();
+    final database = AppDatabase.forTesting(NativeDatabase.memory());
+    await database.initializeDefaults();
+    addTearDown(database.close);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appDatabaseProvider.overrideWith((ref) => database),
-            hafsRendererAdapterProvider.overrideWithValue(adapter),
-          ],
-          child: MediaQuery(
-            data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
-            child: MaterialApp(
-              theme: ThemeData.dark(),
-              home: const HafsMushafScreen(),
-            ),
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWith((ref) => database),
+          hafsRendererAdapterProvider.overrideWithValue(adapter),
+        ],
+        child: MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            home: const HafsMushafScreen(),
           ),
         ),
-      );
-      await _pumpUi(tester);
+      ),
+    );
+    await _pumpUi(tester);
 
-      expect(find.text('صفحة 1 / 604'), findsOneWidget);
-      expect(find.byType(PageView), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-    timeout: const Timeout(Duration(seconds: 45)),
-  );
+    expect(find.text('صفحة 1 / 604'), findsOneWidget);
+    expect(find.byType(PageView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  }, timeout: const Timeout(Duration(seconds: 45)));
 
   testWidgets(
     'renders reflowable Amiri Quran text with verse and word actions',

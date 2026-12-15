@@ -547,7 +547,11 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  _tasmiText(sheetContext, 'تقرير جلسة التسميع', 'Recitation session report'),
+                  _tasmiText(
+                    sheetContext,
+                    'تقرير جلسة التسميع',
+                    'Recitation session report',
+                  ),
                   style: Theme.of(sheetContext).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 12),
@@ -1047,43 +1051,43 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                             });
                           },
                     child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    constraints: BoxConstraints(
-                      minWidth: revealed ? 42 : width,
-                      minHeight: 42,
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: revealed
-                          ? Theme.of(context).colorScheme.primary
-                                .withValues(alpha: 0.10)
-                          : Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: hinted
-                            ? Theme.of(context).colorScheme.secondary
-                            : Theme.of(context).colorScheme.outlineVariant,
+                      duration: const Duration(milliseconds: 160),
+                      constraints: BoxConstraints(
+                        minWidth: revealed ? 42 : width,
+                        minHeight: 42,
                       ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Text(
-                      revealed
-                          ? word.display
-                          : hinted
-                          ? word.display
-                          : '',
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: 'AmiriQuran',
-                        fontSize: 20,
-                        color: Theme.of(context).colorScheme.onSurface,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 8,
                       ),
-                    ),
+                      decoration: BoxDecoration(
+                        color: revealed
+                            ? Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.10)
+                            : Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: hinted
+                              ? Theme.of(context).colorScheme.secondary
+                              : Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        revealed
+                            ? word.display
+                            : hinted
+                            ? word.display
+                            : '',
+                        textDirection: TextDirection.rtl,
+                        style: TextStyle(
+                          fontFamily: 'AmiriQuran',
+                          fontSize: 20,
+                          color: Theme.of(context).colorScheme.onSurface,
+                        ),
+                      ),
                     ),
                   );
                 })
@@ -1602,14 +1606,21 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
             border: Border(
-              top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
           ),
           child: Row(
             children: [
               IconButton(
-                tooltip: _tasmiText(context, 'تلميح بالحرف الأول', 'First-letter hint'),
-                onPressed: _showTargetText || _expectedText.isEmpty || _recording
+                tooltip: _tasmiText(
+                  context,
+                  'تلميح بالحرف الأول',
+                  'First-letter hint',
+                ),
+                onPressed:
+                    _showTargetText || _expectedText.isEmpty || _recording
                     ? null
                     : () {
                         unawaited(HapticFeedback.selectionClick());
@@ -1620,11 +1631,17 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
               IconButton(
                 tooltip: _showTargetText
                     ? _tasmiText(context, 'إخفاء النص', 'Hide passage')
-                    : _tasmiText(context, 'إظهار النص مؤقتاً', 'Reveal passage'),
+                    : _tasmiText(
+                        context,
+                        'إظهار النص مؤقتاً',
+                        'Reveal passage',
+                      ),
                 onPressed: _recording || _recognizing
                     ? null
                     : () => setState(() => _showTargetText = !_showTargetText),
-                icon: Icon(_showTargetText ? Icons.visibility_off : Icons.visibility),
+                icon: Icon(
+                  _showTargetText ? Icons.visibility_off : Icons.visibility,
+                ),
               ),
               Expanded(
                 child: Column(
@@ -1632,14 +1649,34 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                   children: [
                     Text(
                       _recognizing
-                          ? _tasmiText(context, 'يعالج الصوت الآن', 'Processing audio')
+                          ? _tasmiText(
+                              context,
+                              'يعالج الصوت الآن',
+                              'Processing audio',
+                            )
                           : _recording
-                              ? (_waveformLevels.last < 0.075
-                                  ? _tasmiText(context, 'بانتظار الصوت', 'Waiting for audio')
-                                  : _tasmiText(context, 'يستمع الآن', 'Listening now'))
-                              : _ready
-                                  ? _tasmiText(context, 'جاهز للاستماع', 'Ready to listen')
-                                  : _tasmiText(context, 'المحرك غير جاهز', 'Engine not ready'),
+                          ? (_waveformLevels.last < 0.075
+                                ? _tasmiText(
+                                    context,
+                                    'بانتظار الصوت',
+                                    'Waiting for audio',
+                                  )
+                                : _tasmiText(
+                                    context,
+                                    'يستمع الآن',
+                                    'Listening now',
+                                  ))
+                          : _ready
+                          ? _tasmiText(
+                              context,
+                              'جاهز للاستماع',
+                              'Ready to listen',
+                            )
+                          : _tasmiText(
+                              context,
+                              'المحرك غير جاهز',
+                              'Engine not ready',
+                            ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.labelSmall,
@@ -1651,17 +1688,24 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                     const SizedBox(height: 4),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: _waveformLevels.take(12).map((level) => Container(
-                        width: 3,
-                        height: 5 + level * 14,
-                        margin: const EdgeInsets.symmetric(horizontal: 1),
-                        decoration: BoxDecoration(
-                          color: _recording
-                              ? Theme.of(context).colorScheme.primary
-                              : Theme.of(context).colorScheme.outlineVariant,
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                      )).toList(growable: false),
+                      children: _waveformLevels
+                          .take(12)
+                          .map(
+                            (level) => Container(
+                              width: 3,
+                              height: 5 + level * 14,
+                              margin: const EdgeInsets.symmetric(horizontal: 1),
+                              decoration: BoxDecoration(
+                                color: _recording
+                                    ? Theme.of(context).colorScheme.primary
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                          )
+                          .toList(growable: false),
                     ),
                   ],
                 ),
@@ -1673,13 +1717,18 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                 onPressed: !_ready || _recognizing
                     ? null
                     : _recording
-                        ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
-                        : (_liveMode ? _startLiveRecording : _startRecording),
+                    ? (_liveMode ? _stopLiveRecording : _stopAndAnalyze)
+                    : (_liveMode ? _startLiveRecording : _startRecording),
                 icon: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded),
               ),
               IconButton(
-                tooltip: _tasmiText(context, 'تراجع عن آخر كلمة', 'Undo last reveal'),
-                onPressed: _revealedWordCount > 0 && !_recording && !_recognizing
+                tooltip: _tasmiText(
+                  context,
+                  'تراجع عن آخر كلمة',
+                  'Undo last reveal',
+                ),
+                onPressed:
+                    _revealedWordCount > 0 && !_recording && !_recognizing
                     ? _undoLastReveal
                     : null,
                 icon: const Icon(Icons.undo_rounded),
@@ -1945,7 +1994,13 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
               OutlinedButton.icon(
                 onPressed: _showSessionReport,
                 icon: const Icon(Icons.assessment_outlined),
-                label: Text(_tasmiText(context, 'عرض تقرير الجلسة', 'View session report')),
+                label: Text(
+                  _tasmiText(
+                    context,
+                    'عرض تقرير الجلسة',
+                    'View session report',
+                  ),
+                ),
               ),
             ],
             if (_recognizing) ...[
@@ -1992,19 +2047,24 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(_error!),
-                      if (_error!.contains('ميكروفون') || _error!.contains('permission'))
+                      if (_error!.contains('ميكروفون') ||
+                          _error!.contains('permission'))
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: FilledButton.icon(
                             onPressed: _recognizing
                                 ? null
-                                : (_liveMode ? _startLiveRecording : _startRecording),
+                                : (_liveMode
+                                      ? _startLiveRecording
+                                      : _startRecording),
                             icon: const Icon(Icons.refresh_rounded),
-                            label: Text(_tasmiText(
-                              context,
-                              'إعادة طلب إذن الميكروفون والمحاولة مجدداً',
-                              'Request microphone permission and retry',
-                            )),
+                            label: Text(
+                              _tasmiText(
+                                context,
+                                'إعادة طلب إذن الميكروفون والمحاولة مجدداً',
+                                'Request microphone permission and retry',
+                              ),
+                            ),
                           ),
                         ),
                     ],
