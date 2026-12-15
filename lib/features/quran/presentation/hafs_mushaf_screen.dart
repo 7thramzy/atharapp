@@ -532,6 +532,9 @@ class _TanzilTextPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final textScaler = MediaQuery.textScalerOf(context);
+    final markerFontSize = textScaler.scale(13);
+    final markerScale = (markerFontSize / 13).clamp(1.0, 2.5).toDouble();
     final ink = isDark ? const Color(0xFFF1EBDD) : const Color(0xFF29251F);
     final spans = <InlineSpan>[];
     final pageNumber = ayahs.isEmpty ? 0 : ayahs.first.pageNumber;
@@ -643,10 +646,16 @@ class _TanzilTextPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(24),
               onTap: () => onVerseTap(ayah.surahNumber, ayah.ayahNumber),
               child: Container(
-                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+                constraints: BoxConstraints(
+                  minWidth: 42 * markerScale,
+                  minHeight: 42 * markerScale,
+                ),
                 alignment: Alignment.center,
-                margin: const EdgeInsetsDirectional.only(start: 5, end: 3),
-                padding: const EdgeInsets.symmetric(horizontal: 7),
+                margin: EdgeInsetsDirectional.only(
+                  start: 5 * markerScale,
+                  end: 3 * markerScale,
+                ),
+                padding: EdgeInsets.symmetric(horizontal: 7 * markerScale),
                 decoration: BoxDecoration(
                   border: Border.all(
                     color: const Color(0xFFC5A46D),
@@ -659,7 +668,7 @@ class _TanzilTextPage extends StatelessWidget {
                   textDirection: TextDirection.rtl,
                   style: TextStyle(
                     fontFamily: 'AmiriQuran',
-                    fontSize: 13,
+                    fontSize: markerFontSize,
                     fontWeight: FontWeight.w700,
                     color: colorScheme.primary,
                   ),
