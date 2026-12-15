@@ -1200,6 +1200,38 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
     TasmiWordMatchKind.extra => Colors.amber.shade800,
   };
 
+  Widget _comparisonValueCard(
+    BuildContext sheetContext,
+    String label,
+    String value,
+    Color accent,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: accent.withValues(alpha: 0.55)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(label, style: Theme.of(sheetContext).textTheme.labelMedium),
+          const SizedBox(height: 8),
+          Text(
+            value,
+            textDirection: TextDirection.rtl,
+            textAlign: TextAlign.center,
+            style: Theme.of(sheetContext).textTheme.titleLarge?.copyWith(
+              fontFamily: 'AmiriQuran',
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _showComparisonWordDetails(TasmiWordComparison word) async {
     final kind = switch (word.kind) {
       TasmiWordMatchKind.matched => _tasmiText(
@@ -1234,29 +1266,34 @@ class _TasmiScreenState extends ConsumerState<TasmiScreen>
           children: [
             Text(kind, style: Theme.of(sheetContext).textTheme.titleLarge),
             const SizedBox(height: 16),
-            if (word.expected.isNotEmpty)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  _tasmiText(sheetContext, 'النص المتوقع', 'Expected text'),
-                ),
-                subtitle: Text(word.expected, textDirection: TextDirection.rtl),
+            Directionality(
+              textDirection: TextDirection.rtl,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (word.expected.isNotEmpty)
+                    Expanded(
+                      child: _comparisonValueCard(
+                        sheetContext,
+                        _tasmiText(sheetContext, 'المتوقع', 'Expected'),
+                        word.expected,
+                        Theme.of(sheetContext).colorScheme.primary,
+                      ),
+                    ),
+                  if (word.expected.isNotEmpty && word.recognized != null)
+                    const SizedBox(width: 8),
+                  if (word.recognized != null)
+                    Expanded(
+                      child: _comparisonValueCard(
+                        sheetContext,
+                        _tasmiText(sheetContext, 'المسموع', 'Recognized'),
+                        word.recognized!,
+                        Theme.of(sheetContext).colorScheme.tertiary,
+                      ),
+                    ),
+                ],
               ),
-            if (word.recognized != null)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  _tasmiText(
-                    sheetContext,
-                    'النص المتعرف عليه',
-                    'Recognized text',
-                  ),
-                ),
-                subtitle: Text(
-                  word.recognized!,
-                  textDirection: TextDirection.rtl,
-                ),
-              ),
+            ),
             Text(
               _tasmiText(
                 sheetContext,
