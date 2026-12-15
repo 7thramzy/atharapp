@@ -26,6 +26,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
 
     expect(find.text('التسميع الحي'), findsOneWidget);
     expect(find.text('التسجيل ثم التحليل'), findsOneWidget);
@@ -34,6 +36,37 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('التسجيل ثم التحليل'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Tasmi screen opens an offline verse completion quiz', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          athaarFeatureStoreProvider.overrideWithValue(_FakeFeatureStore()),
+        ],
+        child: MaterialApp(
+          locale: const Locale('ar'),
+          supportedLocales: const [Locale('ar')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          home: const TasmiScreen(
+            surahNumber: 1,
+            initialAyah: 1,
+            surahName: 'الفاتحة',
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('اختبر حفظك'));
+    await tester.pumpAndSettle();
+    expect(find.text('أكمل الآية'), findsOneWidget);
+    expect(find.textContaining('بِسْمِ اللَّهِ'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

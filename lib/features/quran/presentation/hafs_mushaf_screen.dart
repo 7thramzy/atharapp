@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 
 import 'package:athaar/core/database/athaar_feature_store.dart';
 import 'package:athaar/core/design_system/athaar_components.dart';
@@ -485,135 +486,228 @@ class _TanzilTextPage extends StatelessWidget {
   )
   onWordTap;
 
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      key: ValueKey(ayahs.isEmpty ? 'empty' : ayahs.first.pageNumber),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
-      itemCount: ayahs.length,
-      itemBuilder: (context, index) {
-        final ayah = ayahs[index];
-        final surah = adapter.surahByNumber(ayah.surahNumber);
-        final isSelected =
-            selectedAyah?.surahNumber == ayah.surahNumber &&
-            selectedAyah?.ayahNumber == ayah.ayahNumber;
+  static String _arabicIndicNumber(int value) => value
+      .toString()
+      .split('')
+      .map((digit) => '٠١٢٣٤٥٦٧٨٩'[int.parse(digit)])
+      .join();
+
+  static final LinkedHashMap<int, List<_CachedAyahLayout>> _pageLayoutCache =
+      LinkedHashMap<int, List<_CachedAyahLayout>>();
+
+  static List<_CachedAyahLayout> _layoutForPage(
+    int pageNumber,
+    List<HafsAyah> ayahs,
+    HafsRendererAdapter adapter,
+  ) {
+    final cacheKey = Object.hash(identityHashCode(adapter), pageNumber);
+    final cached = _pageLayoutCache.remove(cacheKey);
+    if (cached != null) {
+      _pageLayoutCache[pageNumber] = cached;
+      return cached;
+    }
+    final layout = List<_CachedAyahLayout>.unmodifiable(
+      ayahs.map((ayah) {
         final displayText = SurahBasmalaHeader.displayAyahText(
           surahNumber: ayah.surahNumber,
           ayahNumber: ayah.ayahNumber,
           text: ayah.textUthmani,
         );
-        final words = displayText.trim().split(RegExp(r'\s+'));
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (ayah.ayahNumber == 1 && surah != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12, top: 8),
+        return _CachedAyahLayout(
+          ayah: ayah,
+          surahName: adapter.surahByNumber(ayah.surahNumber)?.nameArabic,
+          words: List<String>.unmodifiable(
+            displayText.trim().split(RegExp(r'\s+')),
+          ),
+        );
+      }),
+    );
+    _pageLayoutCache[cacheKey] = layout;
+    if (_pageLayoutCache.length > 12) {
+      _pageLayoutCache.remove(_pageLayoutCache.keys.first);
+    }
+    return layout;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final ink = isDark ? const Color(0xFFF1EBDD) : const Color(0xFF29251F);
+    final spans = <InlineSpan>[];
+    final pageNumber = ayahs.isEmpty ? 0 : ayahs.first.pageNumber;
+    final pageLayout = _layoutForPage(pageNumber, ayahs, adapter);
+
+    for (final layout in pageLayout) {
+      final ayah = layout.ayah;
+      final words = layout.words;
+
+      if (ayah.ayahNumber == 1 && layout.surahName != null) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 18, bottom: 8),
                 child: Center(
                   child: Text(
-                    surah.nameArabic,
+                    layout.surahName!,
                     textDirection: TextDirection.rtl,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontFamily: 'AmiriQuran',
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
+                      color: colorScheme.primary,
                     ),
                   ),
                 ),
               ),
-            if (ayah.ayahNumber == 1 &&
-                SurahBasmalaHeader.shouldDisplay(ayah.surahNumber))
-              const SurahBasmalaHeader(),
-            Material(
-              color: isSelected
-                  ? Theme.of(context).colorScheme.secondaryContainer
-                        .withValues(alpha: 0.55)
-                  : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
+
+      if (ayah.ayahNumber == 1 &&
+          SurahBasmalaHeader.shouldDisplay(ayah.surahNumber)) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: const SurahBasmalaHeader(),
+              ),
+            ),
+          ),
+        );
+      }
+
+      for (var wordIndex = 0; wordIndex < words.length; wordIndex++) {
+        final isWordSelected =
+            selectedAyah?.surahNumber == ayah.surahNumber &&
+            selectedAyah?.ayahNumber == ayah.ayahNumber &&
+            selectedAyah?.wordIndex == wordIndex;
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: Semantics(
+              button: true,
+              label:
+                  'سورة ${ayah.surahNumber}، آية ${ayah.ayahNumber}، ${words[wordIndex]}',
               child: InkWell(
-                borderRadius: BorderRadius.circular(12),
-                onTap: () => onVerseTap(ayah.surahNumber, ayah.ayahNumber),
-                onLongPress: () =>
-                    onVerseTap(ayah.surahNumber, ayah.ayahNumber),
-                child: Padding(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => onWordTap(
+                  ayah.surahNumber,
+                  ayah.ayahNumber,
+                  wordIndex,
+                  words[wordIndex],
+                ),
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 44),
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
+                    horizontal: 2,
+                    vertical: 4,
                   ),
-                  child: Wrap(
+                  decoration: BoxDecoration(
+                    color: isWordSelected
+                        ? colorScheme.tertiaryContainer
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    words[wordIndex],
                     textDirection: TextDirection.rtl,
-                    alignment: WrapAlignment.start,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 2,
-                    runSpacing: 4,
-                    children: [
-                      for (
-                        var wordIndex = 0;
-                        wordIndex < words.length;
-                        wordIndex++
-                      )
-                        InkWell(
-                          borderRadius: BorderRadius.circular(6),
-                          onTap: () => onWordTap(
-                            ayah.surahNumber,
-                            ayah.ayahNumber,
-                            wordIndex,
-                            words[wordIndex],
-                          ),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 2,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  selectedAyah?.surahNumber ==
-                                          ayah.surahNumber &&
-                                      selectedAyah?.ayahNumber ==
-                                          ayah.ayahNumber &&
-                                      selectedAyah?.wordIndex == wordIndex
-                                  ? Theme.of(context)
-                                        .colorScheme
-                                        .tertiaryContainer
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Text(
-                              words[wordIndex],
-                              textDirection: TextDirection.rtl,
-                              style: TextStyle(
-                                fontFamily: 'AmiriQuran',
-                                fontSize: 27,
-                                height: 1.85,
-                                color: isDark
-                                    ? const Color(0xFFF1EBDD)
-                                    : const Color(0xFF29251F),
-                              ),
-                            ),
-                          ),
-                        ),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 5),
-                        child: Text(
-                          '۞ ${ayah.ayahNumber}',
-                          textDirection: TextDirection.rtl,
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Theme.of(context).colorScheme.primary,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                    ],
+                    style: TextStyle(
+                      fontFamily: 'AmiriQuran',
+                      fontSize: 27,
+                      height: 1.9,
+                      color: ink,
+                    ),
                   ),
                 ),
               ),
             ),
-            const Divider(height: 8),
-          ],
+          ),
         );
-      },
+        spans.add(const TextSpan(text: ' '));
+      }
+
+      spans.add(
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Semantics(
+            button: true,
+            label: 'تحديد الآية ${ayah.ayahNumber}',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(24),
+              onTap: () => onVerseTap(ayah.surahNumber, ayah.ayahNumber),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 42, minHeight: 42),
+                alignment: Alignment.center,
+                margin: const EdgeInsetsDirectional.only(start: 5, end: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: const Color(0xFFC5A46D),
+                    width: 1.2,
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '﴿${_arabicIndicNumber(ayah.ayahNumber)}﴾',
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: 'AmiriQuran',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colorScheme.primary,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      spans.add(const TextSpan(text: '  '));
+    }
+
+    return ColoredBox(
+      color: isDark ? const Color(0xFF171F1A) : const Color(0xFFFAF8F2),
+      child: SingleChildScrollView(
+        key: ValueKey(ayahs.isEmpty ? 'empty' : ayahs.first.pageNumber),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: RichText(
+            textScaler: MediaQuery.textScalerOf(context),
+            textAlign: TextAlign.justify,
+            text: TextSpan(
+              style: TextStyle(
+                fontFamily: 'AmiriQuran',
+                fontSize: 27,
+                height: 2.05,
+                color: ink,
+              ),
+              children: spans,
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+class _CachedAyahLayout {
+  const _CachedAyahLayout({
+    required this.ayah,
+    required this.surahName,
+    required this.words,
+  });
+
+  final HafsAyah ayah;
+  final String? surahName;
+  final List<String> words;
 }
 
 class _SelectedAyahPanel extends StatelessWidget {
