@@ -256,3 +256,10 @@ The remaining visible product gaps are narrower than the old branch suggests:
 - tests do not establish real file I/O, interrupted file operations, physical-device storage behavior, or every failure/rollback case.
 
 Therefore, issue #67 should **extend the existing current-main implementation**, not reintroduce the old branch wholesale or rewrite the already-integrated service.
+
+
+### Admin notification dispatcher — live deployment blocker
+
+The latest scheduled dispatcher run inspected (#89, 2026-12-28 08:46 UTC) failed in the `Dispatch queued FCM campaigns` step. The Firestore error is `FAILED_PRECONDITION: The query requires an index` for collection group `notificationCampaigns` with `status ASCENDING`, `scheduledFor ASCENDING` (Firestore also appends `__name__ ASCENDING`). The same failure appears in several recent scheduled runs.
+
+The repository already declares this composite index in `firestore.indexes.json`, and `firebase.json` points to that file. The evidence therefore points to the index not being deployed/ready in the configured Firebase project `qrcode-4be6b`, rather than the index definition being absent from Git. Required operational action: deploy the declared Firestore indexes to that project (for example, `firebase deploy --only firestore:indexes --project qrcode-4be6b`), wait for index readiness, then rerun the dispatcher and verify a scheduled campaign. This changes live Firebase infrastructure and was **not** performed as part of this documentation PR.
