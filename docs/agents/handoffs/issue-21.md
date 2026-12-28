@@ -29,7 +29,7 @@
 - Recheck run #2224 and attach exact-head CI results.
 - Verify current packaged assets/dependencies against stale QCF entries in `docs/CONTENT_SOURCES.md`.
 - Complete physical-device Quran, audio, Tasmi, notifications, backup/restore, accessibility and install/upgrade checks.
-- Implement issue #67 on a fresh main-based branch; do not merge the old backup branch wholesale.
+- Extend the existing main-based backup service for issue #67 with file save/import and pre-restore preview/merge behavior; do not duplicate or merge the old backup branch wholesale.
 - Complete owner-controlled signing, privacy/store setup and branch protection.
 
 ## Next action
