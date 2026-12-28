@@ -1,8 +1,8 @@
 # Athaar project status
 
-**Last refreshed:** 2026-12-04  
-**Main commit at refresh:** `482d318599fa97f1ad537e40e70b002daadc860b`  
-**Phase:** feature integration, exact-head CI, content-rights review, and physical-device acceptance.  
+**Last refreshed:** 2026-12-28  
+**Main commit at refresh:** `1d09f4e79853844aff5d1a9c4becbe34ee9eb71d`  
+**Phase:** release-readiness reconciliation, exact-head CI, content-rights review, and physical-device acceptance.  
 **Release status:** test builds only; not a public/store release candidate.
 
 ## Product and architecture
@@ -33,25 +33,26 @@ The approved maximum-offline first-release plan is documented in `docs/OFFLINE_F
 
 The following older PRs were closed as superseded after their relevant files/features were verified on main or ported to current-main PRs: #14, #27, #28, #45, #47, #57, #69, #71, #73, and #76. Their closure does not mean every broader product/release gate is complete.
 
-## Active integration work
+## Current integration work (rechecked 2026-12-28)
 
-| PR | Work | Current gate |
-| #93 | Offline-first Android/iOS launch with admin push | Local-only user data plus optional FCM topic broadcasts and admin campaign console; restoration CI and device acceptance pending |
-|---|---|---|
-| #84 | Adaptive Android launcher icons | Rebased onto current main; icon generation, transparency/XML validation, and platform builds running |
-| #88 | Approved product audit/execution plan | Documentation and agent-reading-list update; CI running |
-| #89 | Complete QCF/Hafs 604-page mapping integrity test | CI running; physical visual QA remains separate |
-| #13 | Private local voice recording | Old branch is divergent; needs a current-main rebase and exact-head review before merge |
-| #24 | Legacy release-readiness bundle | Stale/diverged; its audio/icon/page-map scope is being superseded by #80, #84, and #89 plus current main release workflows. Do not merge the old branch as-is |
-| #43 | TajweedFormer V4 experiment | Blocked on owner-provisioned SDK credentials/signing and device evaluation. Not an approved production tasmi engine; do not claim Tajweed scoring |
+- **Open pull requests:** none at the time of this refresh.
+- **Latest merged feature:** PR #105, premium connected Mushaf reader and offline Tasmi experience, merged 2026-12-15 (merge commit `9e9abe0674c85a8b9bfa438697e0b633d8a243cf`).
+- **Recent merged work:** #93 offline-first Android/iOS with admin broadcasts; #96 offline reciter catalogue cache; #98 explicit tafsir/translation downloads; #99 licensed Amiri Quran + Tanzil renderer; #100 navigation/download hub; #101 live word-by-word Tasmi; #102 memorization, mistakes and spaced review; #103 separate basmala rendering; #104 standalone offline text reader; #105 premium Mushaf/Tasmi experience.
+- **Open release issue:** #21. The old checklist still contains pre-#99 QCF assumptions and pre-#105 Tasmi wording; use the current audit at `docs/qa/release-readiness-audit.md`.
+- **Open backup issue:** #67. PR #81 integrated the backup/restore navigation and lifecycle, but the separate full local user-data export/restore acceptance in #67 is still open. Do not mark backup as complete based on route integration alone.
+- **Current main CI:** GitHub Actions run #2224 for `1d09f4e` was queued when checked on 2026-12-28; no successful result is claimed here.
+- **Branch protection:** GitHub reports `main` as not protected. The project workflow still requires PR review and exact-head checks operationally; protection rules should be enabled by the repository owner.
+
+The following are historical snapshots, not current active PRs: PRs #50–#56 and the older #13/#24/#43 workstreams. Recheck each issue and current-main implementation before assigning new work.
 
 ## Build and release evidence
 
-- The test-release workflow now uses a unique tag per main commit, avoiding collisions with an existing release tag.
-- A universal Android test APK was built and verified from commit `7f2420f51959c0eaf8f6fc2ec0c9003afe23e429`; it is test/debug-signed, not a Play Store production build.
-- The test-release workflow now publishes an ARM64-only APK to avoid carrying unused ABIs. A fresh build for the post-#80 main commit `482d318599fa97f1ad537e40e70b002daadc860b` is pending CI at this refresh.
-- Flutter CI for the latest main changes is still running. Do not describe the current main head as fully green until the latest run completes, including iOS, Android, Windows, and Web.
-- Android and Windows production signing workflows are manual-only. Production signing requires owner-managed secrets/certificates; no secrets are committed. An iOS App Store/TestFlight signing workflow and Apple certificates/profiles are not configured. No production-signed package is claimed.
+- Latest main head at this refresh: `1d09f4e79853844aff5d1a9c4becbe34ee9eb71d` (2026-12-15).
+- GitHub Actions Flutter CI run #2224 for this exact head was **queued** at 2026-12-28 19:22 UTC. Do not claim the head is green until its run completes and required jobs are reviewed.
+- The earlier ARM64 Android test APK at `7f2420f` is a debug/test-signed artifact, not a Play Store production build; it is not evidence of a current signed release candidate.
+- Android/Windows production signing requires owner-managed credentials/certificates. No production-signed package is verified in this refresh.
+- iOS App Store/TestFlight signing and Apple certificates/profiles are not verified as configured. Windows installer signing is also not verified.
+- No physical-device QA evidence was supplied for Mushaf rendering, microphone/Tasmi, background audio, notifications, backup/restore, or clean install/upgrade in this refresh.
 
 ## Content and release blockers
 
@@ -68,3 +69,12 @@ The following older PRs were closed as superseded after their relevant files/fea
 A feature is complete only when it is merged into main, the exact relevant CI checks pass, content rights and provenance are documented where applicable, offline behavior is tested where promised, user data is preserved, and physical-device acceptance is recorded for audio, Quran rendering, notifications, and installation. CI alone is not proof of device-level correctness.
 
 **Overall status:** the app has a substantially integrated offline-first foundation and several core features merged. It is still in integration and release-readiness QA, not ready for a public store launch.
+
+
+## Reconciliation notes — 2026-12-28
+
+- PR #99 replaced the QCF page renderer/package with an Athaar-owned reflowable Tanzil text renderer using Amiri Quran Regular 1.003 under SIL OFL 1.1. The resulting 604 groups are logical/reflowable text pages, **not** a claim of reproducing the printed Madinah Mushaf line layout. The old QCF-package blocker in the content register should be reconciled against the current dependency/assets before release; do not treat the old QCF checklist as current implementation truth.
+- PR #105 adds the connected Mushaf presentation, offline text-alignment Tasmi flow, verse-completion quiz, and session report. The result is not a Tajweed or makharij grade. Physical-device validation remains outstanding.
+- PR #81 integrated the backup/restore route and lifecycle, but issue #67 still defines the broader local archive export/restore/reset acceptance; keep that gate open.
+- OpenDua v0.0.4 is integrated as a local catalogue, but entries remain unreviewed pending qualified scholarly review; technical import is not scholarly approval.
+- Al-Jami' Al-Wajiz is the currently rights-cleared tafsir pack for verbatim distribution under its recorded CC BY-ND 4.0 conditions. Other editions remain blocked unless their exact rights are cleared.
