@@ -3,7 +3,16 @@
 **Coordinator:** project owner / integration lead  
 **Board rule:** only the coordinator edits this shared file. Agents claim work on the corresponding GitHub issue and maintain a unique handoff file.
 
-## Active work
+## Current active work (reconciled 2026-12-28)
+
+| ID | GitHub issue | Workstream | Status | Owner | Branch / reserved paths | Dependencies |
+|---|---|---|---|---|---|---|
+| REL-21 | [#21 Public release readiness](https://github.com/7thramzy/atharapp/issues/21) | Refresh release evidence and unblock the first safe public candidate | REVIEW — PR #106 open | Integration coordinator | agent/integration/21-release-readiness-refresh; `docs/STATUS.md`, `docs/agents/WORK_BOARD.md`, `docs/qa/release-readiness-audit.md`, `docs/agents/handoffs/issue-21.md` | Current main `1d09f4e`; exact-head CI and physical-device/content-rights gates |
+| SRC-A | [#2 Quran text and Mushaf fonts](https://github.com/7thramzy/atharapp/issues/2) | Rights dossier for exact Quran text and UI/script fonts | READY — verify issue state before claiming | Unclaimed | docs/content-reviews/quran-text.md; docs/content-reviews/mushaf-fonts.md | Current renderer uses Tanzil + Amiri Quran; reconcile old QCF notes |
+| SRC-B | [#3 Tafsir and translations](https://github.com/7thramzy/atharapp/issues/3) | Exact-resource licenses for tafsir and translations | OPEN / REVIEW | Unclaimed | docs/content-reviews/tafsir-translations.md | Preserve Al-Jami' Al-Wajiz rights boundary; review every other edition separately |
+| SRC-C | [#4 Recitations and audio](https://github.com/7thramzy/atharapp/issues/4) | Provider and per-reciter rights for streaming/download/offline use | OPEN / REVIEW | Unclaimed | docs/content-reviews/recitations.md | No rehosting/bundling; validate current provider terms |
+
+## Original foundation planning snapshot (historical; reconcile before new assignment)
 
 | ID | GitHub issue | Workstream | Status | Owner | Branch / reserved paths | Dependencies |
 |---|---|---|---|---|---|---|
@@ -12,7 +21,7 @@
 | SRC-B | [#3 Tafsir and translations](https://github.com/7thramzy/atharapp/issues/3) | Exact-resource licenses for tafsir and translations | READY | Unclaimed | docs/content-reviews/tafsir-translations.md | None |
 | SRC-C | [#4 Recitations and audio](https://github.com/7thramzy/atharapp/issues/4) | Provider and per-reciter rights for streaming/download/offline use | READY | Unclaimed | docs/content-reviews/recitations.md | None |
 
-## Planned after M1
+## Long-range workstreams (planning baseline; several now implemented on main)
 
 | ID | Workstream | Status | Proposed owner | Reserved paths | Dependency |
 |---|---|---|---|---|---|
@@ -45,14 +54,14 @@
 - No agent is considered active until a claim is recorded on its GitHub issue.
 
 
-## 2026-12-02 — Full first-release programme
+## 2026-12-02 — Archived first-release programme snapshot (not current PR status)
 
 The project owner has approved maximum offline-first behavior and completion of all agreed features before the first public release. The coordinator owns this programme and tracks execution against:
 
 - `docs/qa/offline-complete-first-release-plan.md`
 - `docs/qa/offline-first-acceptance-test-plan.md`
 
-### Current integration PRs (rechecked 2026-12-02)
+### Historical integration PR snapshot (rechecked 2026-12-02; no longer current)
 
 | PR | Workstream | Status | Reserved paths / immediate gate |
 |---|---|---|---|
@@ -66,7 +75,7 @@ The project owner has approved maximum offline-first behavior and completion of 
 
 Do not merge these PRs automatically. Each needs clean scope, resolved review comments, exact-head required CI, and explicit owner approval.
 
-### Release programme workstreams
+### Release programme workstreams — reconcile against 2026-12-28 audit
 
 | ID | Workstream | Status | Dependency / exit gate |
 |---|---|---|---|
@@ -85,3 +94,14 @@ Do not merge these PRs automatically. Each needs clean scope, resolved review co
 | REL-11 | Signed Android/Windows/iOS release candidates | BLOCKED | Secrets/accounts, signed artifacts, checksums, device/store QA |
 
 Only the coordinator may update this board. Agents must claim a GitHub issue and reserve paths before starting new work. Shared database, app bootstrap, design-system, dependency, workflow, source-register, status, and board files remain single-owner paths.
+
+
+## 2026-12-28 — Current integration reconciliation
+
+- Current main: `1d09f4e79853844aff5d1a9c4becbe34ee9eb71d`; no open PRs were returned by the repository query.
+- Latest feature merge is PR #105 (2026-12-15). PRs #93, #96, #98, #99, #100, #101, #102, #103, #104 and #105 are merged.
+- The prior M1 shell and QUR-BAS basmala rows are no longer active tasks: M1 is on main; the basmala fix is merged in #103.
+- Do not revive the stale `agent/qa/offline-first-audit`, `feat/backup/local-user-data-backup`, `agent/accessibility/reading-a11y-audit`, `agent/tafsir/63-offline-pack-store-main-rebased`, or `agent/ux/persistent-accessible-text-scaling` branches as merge candidates. They are 114–136 commits behind main and touch database/bootstrap/design-system/settings paths. Re-implement or cherry-pick only reviewed, isolated changes on a fresh branch after the owning issue and file reservations are confirmed.
+- Issue #67 (local user-data backup/export/restore/reset) remains open. Main already contains the JSON backup service, transactional restore, wipe/reset and regression tests. Issue #67 remains open for file-based save/import, pre-restore preview/merge choice, complete rollback/corruption coverage and physical-device acceptance.
+- The latest main CI run #2224 was queued when checked; update this board only after exact-head results are available.
+- Main branch protection is disabled in GitHub at this check; owner action is required to enable required PR review/status checks.

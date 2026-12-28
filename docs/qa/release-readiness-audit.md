@@ -154,3 +154,112 @@ The audit above is a historical read-only audit of `origin/main` at `ae01a081`. 
 - The branch still requires latest exact-head CI, Apple signing secrets, physical-device QA, and App Store metadata/review. The workflow is not present on `main` until the pull request is reviewed and merged.
 
 The release signing inventory for this feature branch uses these iOS GitHub Environment secrets: `APPLE_TEAM_ID`, `IOS_DISTRIBUTION_CERTIFICATE_BASE64`, `IOS_DISTRIBUTION_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, and `IOS_KEYCHAIN_PASSWORD`. This supersedes the older unimplemented iOS secret list in the historical audit above.
+
+
+---
+
+# Revalidation — 2026-12-28
+
+**Current main inspected:** `1d09f4e79853844aff5d1a9c4becbe34ee9eb71d` (2026-12-15).  
+**Purpose:** Refresh the 2026-12-01 audit against the current integration line. The original platform workflow/signing findings remain useful, but the old audited base and pre-#99 QCF assumptions are not current.
+
+## Executive decision
+
+**Not ready for public/store release.** The app now has substantially more functionality merged, but current-head CI, content/source reconciliation, physical-device QA, backup/restore acceptance, and production signing remain open.
+
+## Current repository state
+
+- No open pull requests were returned by the GitHub repository query.
+- Latest feature PR #105 was merged on 2026-12-15.
+- GitHub Actions Flutter CI run #2224 for the audited main SHA was queued at 2026-12-28 19:22 UTC. Recheck the run before claiming CI is green.
+- GitHub reports `main` as not protected. Required review/status checks are not enforced by branch protection at this time.
+- This refresh did not execute Flutter commands or physical-device tests.
+
+## Merged implementation since the original audit
+
+Verified merged PRs include:
+- #93 offline-first Android/iOS with admin push broadcasts;
+- #96 reciter catalogue cache;
+- #98 explicit tafsir/translation downloads;
+- #99 licensed Amiri Quran + Tanzil reflowable renderer;
+- #100 simplified navigation/download hub;
+- #101 live word-by-word Tasmi;
+- #102 memorization, confirmed mistakes and spaced review;
+- #103 separate basmala rendering;
+- #104 standalone offline downloaded-text reader;
+- #105 premium connected Mushaf and offline Tasmi quiz/report.
+
+Earlier merged foundations include #77 sharing/points, #80 background audio, #81 backup/reminders/content-manifest/admin-notification lifecycle, #82 adhkar catalogue, #83 offline tafsir pack store, #84 Android icon, #85 word-meaning rights review and #89 page-group integrity tests.
+
+## Current blockers
+
+### Quran renderer and page integrity
+PR #99 removed the `qcf_quran_plus` dependency and replaced its renderer with an Athaar-owned reflowable Tanzil text renderer using Amiri Quran Regular 1.003 under SIL OFL 1.1. The implementation intentionally does **not** claim to reproduce printed Madinah Mushaf line layout. The old QCF-specific blocker in `docs/CONTENT_SOURCES.md` and this audit's earlier sections must be reconciled against the current packaged dependency/assets. Do not claim the rights register is updated until that comparison is completed.
+
+The 604 logical page groups still need current-head automated revalidation plus human and physical-device checks for RTL, shaping, page boundaries, markers, selection, text scaling, themes, scrolling and performance.
+
+### Offline first launch and adhkar
+OpenDua v0.0.4 is integrated as a 267-entry / 132-chapter catalogue, but entries remain unreviewed pending qualified scholarly review. The content register describes an initial successful online import followed by offline reuse; that is not proof that a fresh install in airplane mode has the full catalogue. Test this exact acceptance path.
+
+### Backup and restore
+PR #81 provides backup/restore navigation and lifecycle integration. Issue #67 remains open for complete local user-data export, restore, reset and acceptance. The former `feat/backup/local-user-data-backup` branch is 3 commits ahead and 115 behind main; do not merge it wholesale. Implement/rebase only on a fresh main-based branch after checking ownership and current Drift contracts.
+
+### Tafsir, translation and lexicon
+Al-Jami' Al-Wajiz is the currently rights-cleared tafsir edition for verbatim redistribution under its recorded CC BY-ND 4.0 terms. Other editions remain individually gated. Arabic word meanings must not be invented or represented as authoritative from generated text.
+
+### Audio and Tasmi
+PRs #80/#96 provide playback/download foundations; physical-device checks remain necessary for background lifecycle, interruptions, Bluetooth/headset behavior, resume, offline playback and deletion. PRs #101/#105 provide text matching and study UX, not Tajweed/makharij/harakah grading. Keep uncertainty visible and do not upload recordings or rehost provider audio.
+
+### Privacy, accessibility and production release
+Verify public privacy disclosures, actual permissions/data flows, source/licence screen, support/reporting path, backup/deletion behavior and accessibility on devices. Android production AAB, iOS signed Archive/TestFlight and Windows signed installer are not evidenced as completed. Owner-managed signing credentials and store setup remain required.
+
+## Stale branch triage
+
+| Branch | Ahead | Behind | Paths / risk | Decision |
+|---|---:|---:|---|---|
+| `agent/qa/offline-first-audit` | 5 | 136 | Drift database root, app bootstrap, migration tests | Do not merge; coordinate database/integration owners and re-author current-main tests |
+| `feat/backup/local-user-data-backup` | 3 | 115 | Backup service/screen/tests | Reference only for open issue #67; rebuild on current main |
+| `agent/accessibility/reading-a11y-audit` | 3 | 136 | Design system, home, settings | Port only individually verified changes after a current audit |
+| `agent/tafsir/63-offline-pack-store-main-rebased` | 6 | 114 | Tafsir store/tests | Superseded by merged #83; do not reintroduce |
+| `agent/ux/persistent-accessible-text-scaling` | 6 | 136 | App shell/settings | Review current behavior before any selective port |
+
+These comparisons are branch ancestry and changed-path evidence, not test evidence.
+
+## Execution order
+
+1. Recheck exact-head CI for `1d09f4e` and enable branch protection.
+2. Revalidate Quran/page integrity and finish physical-device Mushaf QA.
+3. Implement issue #67 on a fresh main-based branch with complete round-trip/corruption/rollback tests.
+4. Verify first-launch airplane-mode behavior and scholarly review state for adhkar.
+5. Complete physical-device audio/Tasmi, notifications, accessibility and install/upgrade QA.
+6. Reconcile `docs/CONTENT_SOURCES.md` with the current Amiri renderer and packaged assets.
+7. Finish signing, privacy/store disclosures and owner release approval.
+
+## Evidence boundary
+
+This is a GitHub metadata/document review. It does not prove successful Flutter execution, legal advice, real-device correctness, or availability of owner-held signing credentials. Keep those gates open until evidence is attached.
+
+
+### Backup implementation — code inspection clarification
+
+A focused read of current-main `lib/features/backup/data/local_backup_service.dart`, `backup_restore_screen.dart` and the backup tests shows that the core implementation is already present:
+- schema-versioned JSON envelope with SHA-256 payload checksum;
+- export of user-owned settings, reading position, bookmarks, notes, memorization, custom adhkar, reminders, activity points, recitation sessions/mistakes and review schedule;
+- exclusion of canonical Quran/OpenDua reference content;
+- schema-v1 compatibility, transactional restore/upsert, and user-data wipe that preserves reference data;
+- tests for round-trip, legacy-v1, tamper/checksum rejection, idempotency and wipe preservation.
+
+The remaining visible product gaps are narrower than the old branch suggests:
+- export currently generates JSON for copy/share as text; it does not provide a dedicated file-save action;
+- restore currently accepts pasted JSON/clipboard text; a file-picker import path is not evidenced;
+- the screen does not show a parsed backup preview and explicit replace/merge confirmation before restore;
+- tests do not establish real file I/O, interrupted file operations, physical-device storage behavior, or every failure/rollback case.
+
+Therefore, issue #67 should **extend the existing current-main implementation**, not reintroduce the old branch wholesale or rewrite the already-integrated service.
+
+
+### Admin notification dispatcher — live deployment blocker
+
+The latest scheduled dispatcher run inspected (#89, 2026-12-28 08:46 UTC) failed in the `Dispatch queued FCM campaigns` step. The Firestore error is `FAILED_PRECONDITION: The query requires an index` for collection group `notificationCampaigns` with `status ASCENDING`, `scheduledFor ASCENDING` (Firestore also appends `__name__ ASCENDING`). The same failure appears in several recent scheduled runs.
+
+The repository already declares this composite index in `firestore.indexes.json`, and `firebase.json` points to that file. The evidence therefore points to the index not being deployed/ready in the configured Firebase project `qrcode-4be6b`, rather than the index definition being absent from Git. Required operational action: deploy the declared Firestore indexes to that project (for example, `firebase deploy --only firestore:indexes --project qrcode-4be6b`), wait for index readiness, then rerun the dispatcher and verify a scheduled campaign. This changes live Firebase infrastructure and was **not** performed as part of this documentation PR.
