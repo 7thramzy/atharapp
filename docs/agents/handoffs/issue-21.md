@@ -17,7 +17,8 @@
 - Verified no open PRs were returned by the repository query.
 - Verified issue #21 and issue #67 remain open.
 - Compared five stale branches with main; each is more than 110 commits behind.
-- GitHub Actions run #2224 for the audited main SHA was queued at 2026-12-28 19:22 UTC.
+- Flutter CI run #2223 passed for exact main SHA `1d09f4e` on 2026-12-15; PR #106 run #2234 is queued for the documentation head.
+- Scheduled notification dispatcher run #89 failed because the live Firestore project requires the composite `notificationCampaigns(status, scheduledFor)` index. The index is already declared in `firestore.indexes.json`; deployment to Firebase project `qrcode-4be6b` remains a manual infrastructure action and was not performed.
 - GitHub reports main branch protection disabled.
 - No Flutter commands, platform builds, or physical-device tests were run in this documentation-only change.
 
@@ -30,6 +31,7 @@
 - Verify current packaged assets/dependencies against stale QCF entries in `docs/CONTENT_SOURCES.md`.
 - Complete physical-device Quran, audio, Tasmi, notifications, backup/restore, accessibility and install/upgrade checks.
 - Extend the existing main-based backup service for issue #67 with file save/import and pre-restore preview/merge behavior; do not duplicate or merge the old backup branch wholesale.
+- Deploy the existing Firestore composite index and rerun scheduled notification dispatch.
 - Complete owner-controlled signing, privacy/store setup and branch protection.
 
 ## Next action
