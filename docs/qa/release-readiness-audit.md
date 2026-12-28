@@ -238,3 +238,21 @@ These comparisons are branch ancestry and changed-path evidence, not test eviden
 ## Evidence boundary
 
 This is a GitHub metadata/document review. It does not prove successful Flutter execution, legal advice, real-device correctness, or availability of owner-held signing credentials. Keep those gates open until evidence is attached.
+
+
+### Backup implementation — code inspection clarification
+
+A focused read of current-main `lib/features/backup/data/local_backup_service.dart`, `backup_restore_screen.dart` and the backup tests shows that the core implementation is already present:
+- schema-versioned JSON envelope with SHA-256 payload checksum;
+- export of user-owned settings, reading position, bookmarks, notes, memorization, custom adhkar, reminders, activity points, recitation sessions/mistakes and review schedule;
+- exclusion of canonical Quran/OpenDua reference content;
+- schema-v1 compatibility, transactional restore/upsert, and user-data wipe that preserves reference data;
+- tests for round-trip, legacy-v1, tamper/checksum rejection, idempotency and wipe preservation.
+
+The remaining visible product gaps are narrower than the old branch suggests:
+- export currently generates JSON for copy/share as text; it does not provide a dedicated file-save action;
+- restore currently accepts pasted JSON/clipboard text; a file-picker import path is not evidenced;
+- the screen does not show a parsed backup preview and explicit replace/merge confirmation before restore;
+- tests do not establish real file I/O, interrupted file operations, physical-device storage behavior, or every failure/rollback case.
+
+Therefore, issue #67 should **extend the existing current-main implementation**, not reintroduce the old branch wholesale or rewrite the already-integrated service.
