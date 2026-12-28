@@ -17,7 +17,7 @@
 - Verified no open PRs were returned by the repository query.
 - Verified issue #21 and issue #67 remain open.
 - Compared five stale branches with main; each is more than 110 commits behind.
-- Flutter CI run #2223 passed for exact main SHA `1d09f4e` on 2026-12-15; PR #106 run #2234 is queued for the documentation head.
+- Flutter CI run #2223 passed for exact main SHA `1d09f4e` on 2026-12-15; PR #106 has a separate pending exact-head run (recheck latest run after final doc commit).
 - Scheduled notification dispatcher run #89 failed because the live Firestore project requires the composite `notificationCampaigns(status, scheduledFor)` index. The index is already declared in `firestore.indexes.json`; deployment to Firebase project `qrcode-4be6b` remains a manual infrastructure action and was not performed.
 - GitHub reports main branch protection disabled.
 - No Flutter commands, platform builds, or physical-device tests were run in this documentation-only change.
